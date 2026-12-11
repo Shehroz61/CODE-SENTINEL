@@ -28,6 +28,7 @@ import type { ChildProcess, WritableStream } from "child_process";
 import { dirname, resolve } from "path";
 import { encodeFrame, FrameDecoder } from "./framing";
 import type { RpcResponse } from "./types";
+import { terminateProcess } from "./processCleanup";
 
 const REQUEST_TIMEOUT_MS = 60_000;
 // At most three applicable scanners run serially, with a 30-second budget
@@ -55,6 +56,8 @@ export interface InitializeResult {
   scanners?: Array<{ name?: unknown; version?: unknown }>;
 }
 
+export const ENGINE_RELEASE = "0.7.1";
+const STARTUP_TIMEOUT_MS = 8_000;
 /** 0.2.0 predates the package version field and advertised semantic scanner 3. */
 export function compatibleEngineVersion(result: InitializeResult): string | null {
   if (result.name !== "sentinel-engine" || result.protocolVersion !== 1 ||
@@ -80,9 +83,10 @@ export function engineCapabilityStatus(info: InitializeResult) {
     ...(capabilities?.historyEvidence === true ? [] : ["current History comparisons and extras/hash-lock inventory support"]),
   ];
   const label = info.engineVersion === undefined ? version + " (inferred from legacy capabilities)" : version;
-  return { version, upgrade: missing.length > 0, message: "Code Sentinel engine " + label + " verified." +
+  const upgrade = version === null || !version.startsWith("0.7.") || version === "0.7.0";
+  return { version, upgrade, message: "Code Sentinel engine " + label + " verified." +
     (missing.length ? " Unavailable: " + missing.join(", ") +
-      ". Install the engine wheel from this extension's release bundle and select Recheck engine." : "") };
+      "." : "") + (upgrade ? " Select Update Engine to use the bundled " + ENGINE_RELEASE + " companion." : "") };
 }
 
 export class EngineError extends Error {
@@ -112,7 +116,7 @@ export class EngineClient {
   private readonly pending = new Map<number, PendingRequest>();
   private readonly stderrTail: string[] = [];
   private readonly exitPromise: Promise<void>;
-  private startPromise: Promise<void> | undefined;
+  private startPromise: Promise<InitializeResult> | undefined;
   private stopPromise: Promise<void> | undefined;
   private nextId = 1;
   private disposed = false;
@@ -209,7 +213,7 @@ export class EngineClient {
 
   request<T>(method: string, params: Record<string, unknown>): Promise<T> {
     const session = this.startPromise ?? this.startSession();
-    return session.then(() => this.send<T>(method, params));
+    return session.then((info) => method === "initialize" ? info as T : this.send<T>(method, params));
   }
 
   /**
@@ -223,13 +227,17 @@ export class EngineClient {
 
   // -- internals ---------------------------------------------------------
 
-  private startSession(): Promise<void> {
-    this.startPromise = this.performHandshake();
+  private startSession(): Promise<InitializeResult> {
+    this.startPromise = this.performHandshake().catch(async (error: unknown) => {
+      await this.stop();
+      throw error;
+    });
     return this.startPromise;
   }
 
-  private async performHandshake(): Promise<void> {
-    const result = await this.send<InitializeResult>("initialize", {});
+  private async performHandshake(): Promise<InitializeResult> {
+    const deadline = Date.now() + STARTUP_TIMEOUT_MS;
+    const result = await this.send<InitializeResult>("initialize", {}, STARTUP_TIMEOUT_MS);
     if (result === null || typeof result !== "object") {
       throw new EngineStartupError(
         "the engine answered initialize with an unexpected payload"
@@ -246,10 +254,11 @@ export class EngineClient {
     if (compatibleEngineVersion(result) === null) {
       throw new EngineStartupError("unsupported engine release; install the matching companion engine");
     }
+    await this.send("initialized", {}, Math.max(1, deadline - Date.now()));
+    const pong = await this.send<{ ok?: unknown }>("ping", {}, Math.max(1, deadline - Date.now()));
+    if (pong?.ok !== true) throw this.startupFailure("the engine answered its startup ping with an unexpected payload");
     this.handshakeDone = true;
-    // `initialized` is a notification in this protocol; its answer, if any, is
-    // not part of a request's result.
-    this.send<unknown>("initialized", {}).catch(() => undefined);
+    return result;
   }
 
   private async stopInternal(): Promise<void> {
@@ -269,7 +278,7 @@ export class EngineClient {
       return;
     }
     if (!(await this.waitForExit(EXIT_GRACE_MS))) {
-      this.child.kill();
+      await terminateProcess(this.child);
       await this.waitForExit(EXIT_GRACE_MS);
     }
   }
@@ -318,7 +327,7 @@ export class EngineClient {
     }
   }
 
-  private send<T>(method: string, params: Record<string, unknown>): Promise<T> {
+  private send<T>(method: string, params: Record<string, unknown>, startupBudget?: number): Promise<T> {
     if (this.disposed) {
       return Promise.reject(new Error("the engine client is closed"));
     }
@@ -326,12 +335,13 @@ export class EngineClient {
     const id = this.nextId;
     this.nextId += 1;
 
-    const timeout = method === "initialize" || (!this.handshakeDone && method === "ping") ? 8_000 :
-      method === "scan.file" && params.profile === "all" ? MULTI_SCAN_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+    const timeout = startupBudget ?? (method === "scan.file" && params.profile === "all" ? MULTI_SCAN_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(new Error("engine request '" + method + "' timed out"));
+        reject(startupBudget !== undefined
+          ? this.startupFailure("engine startup timed out waiting for " + method + " (" + STARTUP_TIMEOUT_MS / 1000 + " s startup deadline)")
+          : new Error("engine request '" + method + "' timed out"));
       }, timeout);
 
       this.pending.set(id, {
@@ -345,8 +355,11 @@ export class EngineClient {
   }
 
   private onData(chunk: string): void {
-    for (const frame of this.decoder.push(chunk)) {
-      this.dispatch(frame as RpcResponse);
+    try {
+      for (const frame of this.decoder.push(chunk)) this.dispatch(frame as RpcResponse);
+    } catch {
+      this.failAll(this.startupFailure("the engine returned invalid protocol framing"));
+      void this.stop();
     }
   }
 

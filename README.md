@@ -17,14 +17,11 @@ CODE SENTINEL is a VS Code extension for static Python security analysis. A loca
 
 ## Install on Windows
 
-Use **64-bit CPython 3.14** and **VS Code 1.146 or later**. Extract the **0.7.0 offline Windows bundle**, keep its contents together, and run these commands from that folder.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Code-Sentinel-Engine.ps1
-code --install-extension .\code-sentinel-0.7.0.vsix --force
-```
-
-See [Installation](docs/installation.md) for interpreter discovery, upgrades, optional components, and source builds.
+Use **64-bit CPython 3.14** and **VS Code 1.146 or later**. Install the 0.7.1 VSIX,
+open a trusted workspace, and approve **Install / Update / Repair Engine**. The
+extension installs and verifies the matching engine in an isolated per-user
+environment. Setup normally fetches required packages from PyPI. Core scanning
+works offline after setup. [Installation and optional tools](docs/installation.md)
 
 ## Quick start
 
@@ -41,7 +38,7 @@ See [Installation](docs/installation.md) for interpreter discovery, upgrades, op
 
 The TypeScript extension manages the workspace UI, diagnostics, and engine lifecycle. The Python engine runs applicable static analyzers and exchanges framed JSON-RPC messages over stdio. It never executes the analyzed project. [Architecture](docs/architecture.md)
 
-The 0.7.0 release verification recorded **448 passing automated tests** and **two skipped opt-in live PyPI checks**. In the 59-case Mutation Lab, semantic case recall was **14/14** under completed coverage and **14/24** conservatively. The evaluation records scanner-specific results, exact sink localization, and the limited real-model sample. [Evaluation and reproduction](docs/evaluation.md)
+The 0.7.1 release verification recorded **450 passing automated tests** and **two skipped opt-in live PyPI checks**. In the 59-case Mutation Lab, semantic case recall was **14/14** under completed coverage and **14/24** conservatively. The evaluation records scanner-specific results, exact sink localization, and the limited real-model sample. [Evaluation and reproduction](docs/evaluation.md)
 
 ## Scope
 

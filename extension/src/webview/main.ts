@@ -252,14 +252,21 @@ function renderDependencyInventory(): void {
 
 function renderEngineSetup(): void {
   if (!state?.engineSetup) return;
-  const { phase, message } = state.engineSetup;
-  byId("engine-onboarding").hidden = (phase === "ready" && !state.engineSetup.upgrade) || !state.workspace.trusted;
+  const { phase, message, upgrade, fallback, canInstall, customConfigured, installing } = state.engineSetup;
+  byId("engine-onboarding").hidden = (phase === "ready" && !upgrade && !fallback) || !state.workspace.trusted;
   setText(byId("engine-title"), state.engineSetup.upgrade ? "Analysis engine update" : "Set up the analysis engine");
   setText(byId("engine-overview-status"), message);
   setText(byId("engine-settings-status"), message);
   for (const id of ["choose-engine", "check-engine", "engine-recheck"]) {
     byId<HTMLButtonElement>(id).disabled = phase === "checking" || !state.workspace.trusted ||
       state.scan.phase === "running" || state.fileScan?.phase === "running";
+  }
+  for (const id of ["engine-setup", "engine-setup-settings", "automatic-engine"]) {
+    const control = byId<HTMLButtonElement>(id);
+    control.hidden = id === "automatic-engine" ? !customConfigured : !canInstall;
+    control.disabled = phase === "checking" || !state.workspace.trusted || state.scan.phase === "running" || state.fileScan?.phase === "running";
+    if (id !== "automatic-engine") setText(control, installing ? "Setting up engine…" : upgrade ? "Update Engine" :
+      phase === "ready" || fallback ? "Repair Engine" : "Install / Repair Engine");
   }
 }
 
@@ -1015,6 +1022,8 @@ const fixedActions: Record<string, WebviewMessage> = {
   "manage-suppressions": { type: "manageSuppressions" }, "undo-last-fix": { type: "undoLastFix" },
   "run-diagnostics": { type: "runDiagnostics" }, "open-settings": { type: "openSettings" },
   "choose-engine": { type: "chooseEngine" }, "check-engine": { type: "runDiagnostics" },
+  "engine-setup": { type: "setupEngine" }, "engine-setup-settings": { type: "setupEngine" },
+  "automatic-engine": { type: "useAutomaticEngine" },
   "engine-recheck": { type: "runDiagnostics" },
   "ai-summary": { type: "summarizeAi" }, "ai-cancel": { type: "cancelAi" }, "ai-cancel-settings": { type: "cancelAi" },
   "ai-refresh": { type: "refreshAiModels" }, "ai-test": { type: "testAi" },

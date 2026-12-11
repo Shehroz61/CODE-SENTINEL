@@ -19,7 +19,7 @@ import { WorkspaceView } from "./workspaceView";
 let controller: WorkspaceController | undefined;
 
 export function activate(context: vscode.ExtensionContext): void {
-  const active = new WorkspaceController(context.storageUri?.fsPath, context.secrets);
+  const active = new WorkspaceController(context.storageUri?.fsPath, context.secrets, context.extensionPath, context.globalStorageUri.fsPath);
   controller = active;
 
   const view = new WorkspaceView(
@@ -57,6 +57,8 @@ export function activate(context: vscode.ExtensionContext): void {
     ["codeSentinel.cancelScan", () => active.cancelScan()],
     ["codeSentinel.runDiagnostics", () => active.runDiagnostics(true)],
     ["codeSentinel.chooseEngine", () => active.chooseEngine()],
+    ["codeSentinel.setupEngine", () => active.setupEngine()],
+    ["codeSentinel.useAutomaticEngine", () => active.useAutomaticEngine()],
     ["codeSentinel.openAssistant", () => view.openAssistant()],
     ["codeSentinel.useAssistantSelection", async () => {
       if (active.useAssistantSelection()) await view.openAssistant();

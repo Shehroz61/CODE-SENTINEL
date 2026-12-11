@@ -342,7 +342,8 @@ export interface WorkspaceState {
   /** Monotonic; the view uses it to ignore an out-of-order update. */
   revision: number;
   workspace: WorkspaceInfo;
-  engineSetup: { phase: "unchecked" | "checking" | "ready" | "unavailable"; message: string; upgrade?: boolean };
+  engineSetup: { phase: "unchecked" | "checking" | "ready" | "unavailable"; message: string;
+    upgrade?: boolean; fallback?: boolean; canInstall?: boolean; customConfigured?: boolean; installing?: boolean };
   activeFile: string | null;
   fileScan: { phase: "running" | "completed" | "partial" | "cancelled" | "failed"; detail: string } | null;
   stalePaths: string[];
@@ -411,6 +412,8 @@ export type WebviewMessage =
   | { type: "cancelScan" }
   | { type: "runDiagnostics" }
   | { type: "chooseEngine" }
+  | { type: "setupEngine" }
+  | { type: "useAutomaticEngine" }
   | { type: "openSettings" }
   | { type: "showOutput" }
   | { type: "testAi" }

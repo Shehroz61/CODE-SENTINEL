@@ -306,8 +306,10 @@ export class AiController {
     const operation = this.begin(null, "Checking AI connection…");
     let status = "Cloud connection was declined. No provider request was sent.";
     let models = this.view.models;
+    let localOllama = false;
     try {
       const target = endpointFor(settings)!;
+      localOllama = target.mode !== "cloud" && target.protocol === "ollama";
       if (target.mode === "cloud" && !(await this.authorize("connection", target.origin))) return;
       if (operation.signal.aborted) return;
       const key = target.protocol === "ollama" ? undefined : await this.secrets.get(credentialId(target));
@@ -325,6 +327,9 @@ export class AiController {
       }
     } catch (error) {
       status = safeError(error);
+      if (localOllama && /Could not reach|timed out/.test(status)) {
+        status = "Ollama is not responding. Start Ollama, then refresh models. Scanning works with AI disabled.";
+      }
       models = [];
       if (this.operation !== operation && selectModel && !operation.signal.aborted) {
         void vscode.window.showWarningMessage("CODE SENTINEL: " + status);
@@ -344,9 +349,9 @@ export class AiController {
   }
 
   private connectionStatus(settings: AiSettings, models: readonly AiModel[]): string {
-    if (!models.length) return "Endpoint reachable. No eligible models were reported.";
+    if (!models.length) return "Provider reachable. No eligible chat models were found. Install a model in your provider, then refresh the list.";
     if (settings.model && !models.some(({ name }) => name === settings.model)) {
-      return "The configured model is unavailable. Select an available model.";
+      return "Provider reachable. The configured model is unavailable. Select one from the available models.";
     }
     const selected = this.selectedModel(settings, models);
     return selected ? "Endpoint reachable · " + selected : "Endpoint reachable. Select a model to use it.";

@@ -46,6 +46,8 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | null {
       return { type };
     case "scanActiveFile":
     case "chooseEngine":
+    case "setupEngine":
+    case "useAutomaticEngine":
     case "assistantSelection":
     case "assistantSecondOpinion":
     case "assistantNew":

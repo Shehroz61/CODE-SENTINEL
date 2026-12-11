@@ -1,6 +1,15 @@
 # Evaluation and reproduction
 
-## Release verification
+## 0.7.1 installation verification
+
+The release regression sweep recorded **450 passing tests** (258 Python, 162 Node, and
+30 native VS Code Host), with two live PyPI checks skipped. Packaged tests verified recovery
+from a dependency installation failure, upgrade with a configured older interpreter,
+stale-path fallback, and reuse after restarting in a different workspace with AI unreachable.
+The setup smoke used a local wheelhouse. The research and inference measurements below are
+from 0.7.0.
+
+## 0.7.0 release verification
 
 The 0.7.0 release was measured on Windows 11 with 64-bit CPython 3.14 and VS Code 1.150.0.
 

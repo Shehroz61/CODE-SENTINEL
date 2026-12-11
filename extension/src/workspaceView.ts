@@ -163,6 +163,12 @@ export class WorkspaceView implements vscode.WebviewViewProvider {
       case "chooseEngine":
         await this.controller.chooseEngine();
         return;
+      case "setupEngine":
+        await this.controller.setupEngine();
+        return;
+      case "useAutomaticEngine":
+        await this.controller.useAutomaticEngine();
+        return;
       case "openFinding":
         await this.controller.openFinding(message.id);
         return;

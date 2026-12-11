@@ -69,7 +69,8 @@ export function renderWorkspaceHtml(
         <h2 id="engine-title">Set up the analysis engine</h2>
         <p class="status-detail" id="engine-overview-status" role="status"></p>
         <div class="scan-actions">
-          <button type="button" class="button button-primary" id="engine-guide">Engine setup</button>
+          <button type="button" class="button button-primary" id="engine-setup">Install Engine</button>
+          <button type="button" class="button button-secondary" id="engine-guide">Setup help</button>
           <button type="button" class="button button-secondary" id="engine-recheck">Recheck engine</button>
         </div>
       </section>
@@ -259,7 +260,9 @@ export function renderWorkspaceHtml(
           </ol>
         </details>
         <div class="scan-actions">
-          <button type="button" class="button button-primary" id="choose-engine">Choose interpreter</button>
+          <button type="button" class="button button-primary" id="engine-setup-settings">Install Engine</button>
+          <button type="button" class="button button-secondary" id="automatic-engine">Use automatic discovery</button>
+          <button type="button" class="button button-secondary" id="choose-engine">Choose interpreter</button>
           <button type="button" class="button button-secondary" id="check-engine">Recheck engine</button>
         </div>
       </section>

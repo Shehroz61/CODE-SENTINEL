@@ -2,7 +2,7 @@
   "name": "code-sentinel",
   "displayName": "CODE SENTINEL",
   "description": "Local Python security analysis inside VS Code, with optional public dependency advisory lookup.",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "publisher": "code-sentinel-fyp",
   "private": true,
   "license": "UNLICENSED",
@@ -38,6 +38,14 @@
   ],
   "contributes": {
     "commands": [
+      {
+        "command": "codeSentinel.setupEngine",
+        "title": "Code Sentinel: Install / Update / Repair Engine"
+      },
+      {
+        "command": "codeSentinel.useAutomaticEngine",
+        "title": "Code Sentinel: Use Automatic Engine Discovery"
+      },
       {
         "command": "codeSentinel.chooseEngine",
         "title": "Code Sentinel: Choose Engine Interpreter"
@@ -250,6 +258,7 @@
     }
   },
   "scripts": {
+    "prepackage:rc": "node -e \"const fs=require('fs'); const {version}=require('./package.json'); for(const file of ['install-engine.ps1','sentinel_engine-'+version+'-py3-none-any.whl']) if(!fs.existsSync('engine-setup/'+file)) throw Error('Stage the matching engine with scripts/stage-engine-setup.ps1 before packaging')\"",
     "package:rc": "vsce package --allow-missing-repository --skip-license",
     "build": "node esbuild.mjs",
     "types": "tsc --noEmit",

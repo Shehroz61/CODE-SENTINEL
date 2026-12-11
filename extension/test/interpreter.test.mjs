@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { engineInterpreters, engineSetupMessage } from "../dist/interpreter.mjs";
+import { engineInterpreters, engineSetupMessage, MANAGED_POINTER } from "../dist/interpreter.mjs";
 import { compatibleEngineVersion, engineCapabilityStatus } from "../dist/engineClient.mjs";
 
 const windows = process.platform === "win32";
@@ -25,13 +25,26 @@ function fixture(run) {
   }
 }
 
-test("an explicit absolute user setting wins and a relative one cannot launch", () => fixture((root, touch) => {
+test("an explicit interpreter is tried before the managed engine; an invalid relative setting is not launched", () => fixture((root, touch) => {
   const managed = path.join(root, "managed");
-  touch("managed", ...installPython);
+  const installed = touch("managed", ...installPython);
   const picked = path.join(root, "chosen", python);
   const env = { SENTINEL_ENGINE_HOME: managed };
-  assert.deepEqual(engineInterpreters(picked, [], env), [{ pythonPath: picked, source: "setting" }]);
-  assert.deepEqual(engineInterpreters("./python", [], env), []);
+  assert.deepEqual(engineInterpreters(picked, [], env), [
+    { pythonPath: picked, source: "setting" }, { pythonPath: installed, source: "installed" },
+  ]);
+  assert.deepEqual(engineInterpreters("./python", [], env), [{ pythonPath: installed, source: "installed" }]);
+}));
+
+test("managed pointer takes precedence and cannot redirect discovery outside its engine root", () => fixture((root, touch) => {
+  const current = touch("managed", "runtime-a1b2c3", "Scripts", "python.exe");
+  const legacy = touch("managed", ...installPython);
+  const marker = touch("managed", MANAGED_POINTER);
+  const env = { SENTINEL_ENGINE_HOME: path.join(root, "managed") };
+  writeFileSync(marker, "runtime-a1b2c3");
+  assert.deepEqual(engineInterpreters("", [], env).map(({ pythonPath }) => pythonPath), [current, legacy]);
+  writeFileSync(marker, "../untrusted");
+  assert.deepEqual(engineInterpreters("", [], env).map(({ pythonPath }) => pythonPath), [legacy]);
 }));
 
 test("a managed installation is discovered from an unrelated workspace", () => fixture((root, touch) => {
@@ -59,6 +72,8 @@ test("startup diagnostics distinguish missing engines, dependencies, Python and 
   assert.match(engineSetupMessage(new Error("spawn python ENOENT")), /Python could not be found/);
   assert.match(engineSetupMessage(new Error("unsupported engine protocol version: 0")), /incompatible/);
   assert.match(engineSetupMessage(new Error("unsupported engine release")), /incompatible/);
+  assert.match(engineSetupMessage(new Error("engine startup timed out waiting for initialize")), /did not answer.*Repair Engine/);
+  assert.match(engineSetupMessage(new Error("Unable to write into user settings.")), /passed verification.*could not save/);
 });
 
 test("compatibility recognizes verified legacy engines and requires current engine capabilities", () => {
@@ -78,10 +93,11 @@ test("compatibility recognizes verified legacy engines and requires current engi
     changeImpact: true, dependencyInventory: true, perFindingHistory: true, historyEvidence: true } };
   assert.equal(compatibleEngineVersion(current), "0.7.0");
   assert.equal(compatibleEngineVersion({ ...current, capabilities: { ...current.capabilities, historyEvidence: false } }), null);
-  assert.equal(engineCapabilityStatus(current).upgrade, false);
+  assert.equal(engineCapabilityStatus(current).upgrade, true);
+  assert.equal(engineCapabilityStatus({ ...current, engineVersion: "0.7.1" }).upgrade, false);
   const older = engineCapabilityStatus({ ...common, engineVersion: "0.3.0" });
   assert.equal(older.upgrade, true);
-  assert.match(older.message, /engine 0\.3\.0.*change impact.*dependency inventory.*History.*Recheck engine/);
+  assert.match(older.message, /engine 0\.3\.0.*change impact.*dependency inventory.*History.*Update Engine/);
   assert.match(engineCapabilityStatus({ ...common, scanners: [{ name: "semantic", version: "3" }] }).message,
     /inferred from legacy capabilities/);
   assert.equal(compatibleEngineVersion({ ...common, engineVersion: "0.2.1" }), "0.2.1");

@@ -6,16 +6,7 @@ Follow the [Windows installation guide](installation.md) to install the matching
 
 ## Scanner setup
 
-| Check | Configuration |
-|---|---|
-| Bandit and semantic analysis | Installed with the engine. Covers the core Python workflow. |
-| [Opengrep](https://github.com/opengrep/opengrep/releases/tag/v2.1.0) | Optional Windows executable. Put it on PATH or set `SENTINEL_OPENGREP` to its full path. |
-| [Gitleaks](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) | Optional Windows executable. Put it on PATH or set `SENTINEL_GITLEAKS` to its full path. |
-| pip-audit | Optional. Install `pip-audit==2.10.1` in the engine environment and enable **Code Sentinel: Dependency Audit** if exact package pins may be sent to public PyPI. |
-
-Restart VS Code after changing environment variables. The optional
-scanners are installed separately. No executable, model or advisory
-lookup is required for the core demo.
+Use the [optional tools guide](installation.md#optional-tools) for Opengrep, Gitleaks, pip-audit, and Ollama.
 
 ## Run and review a scan
 

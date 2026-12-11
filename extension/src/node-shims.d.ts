@@ -49,6 +49,8 @@ declare module "child_process" {
 
   export interface ChildProcess {
     pid: number | undefined;
+    readonly exitCode: number | null;
+    readonly signalCode: string | null;
     stdin: WritableStream | null;
     stdout: ReadableStream | null;
     stderr: ReadableStream | null;
@@ -63,6 +65,8 @@ declare module "child_process" {
   export interface SpawnOptions {
     cwd?: string;
     env?: { [key: string]: string | undefined };
+    windowsHide?: boolean;
+    stdio?: "ignore";
   }
 
   export function spawn(
@@ -70,6 +74,9 @@ declare module "child_process" {
     args?: readonly string[],
     options?: SpawnOptions
   ): ChildProcess;
+  export function execFile(command: string, args: readonly string[],
+    options: { cwd?: string; windowsHide?: boolean; timeout?: number; maxBuffer?: number },
+    callback: (error: Error | null, stdout: string) => void): ChildProcess;
 }
 
 declare module "fs" {
@@ -95,7 +102,9 @@ declare module "fs" {
     writeFile(path: string, data: string, options: { encoding: "utf8"; flag: "wx" }): Promise<void>;
     writeFile(path: string, data: Uint8Array, options: { mode: number; flag: "w" | "wx" }): Promise<void>;
     mkdtemp(prefix: string): Promise<string>;
-    rm(path: string, options: { recursive: true; force: true; maxRetries: number; retryDelay: number }): Promise<void>;
+    mkdir(path: string, options: { recursive: true }): Promise<string | undefined>;
+    rename(oldPath: string, newPath: string): Promise<void>;
+    rm(path: string, options: { recursive: boolean; force: true; maxRetries: number; retryDelay: number }): Promise<void>;
   };
   export const constants: { O_RDONLY: number; O_NONBLOCK?: number; O_NOFOLLOW?: number };
 }

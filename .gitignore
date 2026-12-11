@@ -6,7 +6,6 @@
 .sentinel/
 benchmark/mutation/.generated/
 .verify/
-docs/evidence/pip-dry-run-report.json
 .freebuff/
 .agents/
 .codex/
@@ -27,6 +26,7 @@ venv/
 
 # Node / VS Code extension
 node_modules/
+extension/engine-setup/
 dist/
 out/
 *.vsix

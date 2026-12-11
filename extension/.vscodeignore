@@ -8,3 +8,6 @@ esbuild.mjs
 tsconfig.json
 *.map
 .vscode/**
+engine-setup/**
+!engine-setup/install-engine.ps1
+!engine-setup/sentinel_engine-0.7.1-py3-none-any.whl

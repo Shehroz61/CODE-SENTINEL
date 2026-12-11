@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$Python,
+    [switch]$Launcher,
     [string]$Wheel,
     [string]$Wheelhouse,
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'CodeSentinel/engine')
@@ -19,7 +20,7 @@ if (-not $Wheelhouse -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'whee
     $Wheelhouse = Join-Path $PSScriptRoot 'wheelhouse'
 }
 
-$bootstrapArgs = @()
+$bootstrapArgs = if ($Launcher) { @('-3.14') } else { @() }
 if (-not $Python) {
     $launcher = Get-Command py.exe -ErrorAction SilentlyContinue
     if (-not $launcher) {
@@ -42,9 +43,13 @@ if ((Test-Path -LiteralPath $InstallDir) -and
 & $Python @bootstrapArgs -I -m venv $InstallDir
 if ($LASTEXITCODE -ne 0) { throw 'Python could not create the isolated engine environment.' }
 $engine = Join-Path $InstallDir 'Scripts/python.exe'
-$installation = @('-I', '-m', 'pip', '--isolated', 'install', '--disable-pip-version-check', '--only-binary=:all:', '--upgrade', $Wheel)
+$env:PIP_CONFIG_FILE = 'nul'
+$installation = @('-I', '-m', 'pip', '--isolated', '--no-input', 'install', '--disable-pip-version-check',
+    '--only-binary=:all:', '--retries', '2', '--timeout', '15', '--upgrade', $Wheel)
 if ($Wheelhouse) {
     $installation += @('--no-index', '--find-links', (Resolve-Path -LiteralPath $Wheelhouse).Path)
+} else {
+    $installation += @('--index-url', 'https://pypi.org/simple')
 }
 & $engine @installation
 if ($LASTEXITCODE -ne 0) { throw 'Engine install failed. Check your Python version and wheel directory, then retry.' }

@@ -38,7 +38,8 @@ import {
   rangeFor,
   toDiagnostic,
 } from "./diagnostics";
-import { EngineClient, EngineError, EngineStartupError, engineCapabilityStatus, type InitializeResult } from "./engineClient";
+import { ENGINE_RELEASE, EngineClient, EngineError, EngineStartupError, engineCapabilityStatus, type InitializeResult } from "./engineClient";
+import { EngineInstallError, installManagedEngine } from "./engineInstall";
 import {
   compareFindings,
   correlateFindings,
@@ -188,6 +189,8 @@ export class WorkspaceController {
   private verifiedEngine: { setting: string; choice: InterpreterChoice; info: InitializeInfo } | undefined;
   private engineFailure: { setting: string; message: string } | undefined;
   private engineSetup: WorkspaceState["engineSetup"] = { phase: "unchecked", message: "Engine verification is pending." };
+  private engineInstall: { abort: AbortController; done?: Promise<void> } | undefined;
+  private automaticForSetting = "";
   private scanRunning = false;
   private scanToken: vscode.CancellationTokenSource | undefined;
   private scanCancelled = false;
@@ -238,7 +241,16 @@ export class WorkspaceController {
   private assistantFindingId: string | undefined;
   private assistantSourceUri: string | undefined;
 
-  constructor(private readonly storageDirectory: string | undefined, secrets: vscode.SecretStorage) {
+  constructor(private readonly storageDirectory: string | undefined, secrets: vscode.SecretStorage,
+    private readonly extensionPath: string, private readonly enginePreferencesDirectory: string) {
+    try {
+      const marker = path.join(enginePreferencesDirectory, "automatic-engine.txt");
+      const stat = fs.lstatSync(marker);
+      if (stat.isFile() && stat.size === 64) {
+        const key = fs.readFileSync(marker, "utf8");
+        if (/^[a-f0-9]{64}$/.test(key)) this.automaticForSetting = key;
+      }
+    } catch { /* The default is to honor a compatible custom setting. */ }
     this.ai = new AiController(secrets, () => this.notify(true));
     this.collection = vscode.languages.createDiagnosticCollection("code-sentinel");
     this.channel = vscode.window.createOutputChannel("CODE SENTINEL");
@@ -316,13 +328,13 @@ export class WorkspaceController {
           this.cancelChangeImpact();
           if (!this.simulationTask) this.fixSimulation = undefined;
           this.engineFailure = undefined;
-          if (this.verifiedEngine?.choice.pythonPath !== this.configuredPython()) {
+          if (this.verifiedEngine?.setting !== this.effectivePython() && !this.engineInstall) {
             this.engineSetup = { phase: "unchecked", message: "Check the updated engine configuration before scanning." };
             this.notify(true);
           }
         }
       }),
-      vscode.workspace.onDidGrantWorkspaceTrust(() => this.ai.resetSettings()),
+      vscode.workspace.onDidGrantWorkspaceTrust(() => { this.ai.resetSettings(); void this.runDiagnostics(true); }),
       vscode.languages.registerHoverProvider(
         { language: "python" },
         { provideHover: (document, position) => this.hoverAt(document, position) }
@@ -366,7 +378,8 @@ export class WorkspaceController {
         selectedId: selection,
         trusted: vscode.workspace.isTrusted,
       },
-      engineSetup: this.engineSetup,
+      engineSetup: { ...this.engineSetup, canInstall: this.canInstallEngine(),
+        customConfigured: this.effectivePython() !== "", installing: this.engineInstall !== undefined },
       activeFile: scannable && activeFile ? path.basename(activeFile.fsPath) : null,
       fileScan: this.fileScan,
       stalePaths: scan === this.scan ? [...this.stalePaths] : [],
@@ -1083,14 +1096,14 @@ export class WorkspaceController {
   }
 
   async chooseEngine(): Promise<void> {
-    if (this.scanRunning || this.fixBusy || this.suppressionBusy || this.healthChecking || !vscode.workspace.isTrusted) return;
+    if (this.installIsBusy() || !vscode.workspace.isTrusted) return;
     const selection = await vscode.window.showOpenDialog({
       title: "Choose Python from a trusted Code Sentinel engine installation",
       openLabel: "Verify interpreter", canSelectFiles: true, canSelectFolders: false, canSelectMany: false,
       ...(process.platform === "win32" ? { filters: { "Python executable": ["exe"] } } : {}),
     });
     const uri = selection?.[0];
-    if (!uri || uri.scheme !== "file" || !vscode.workspace.isTrusted || this.scanRunning || this.healthChecking) return;
+    if (!uri || uri.scheme !== "file" || !vscode.workspace.isTrusted || this.installIsBusy()) return;
     if (!/^python(?:3(?:\.14)?)?(?:\.exe)?$/i.test(path.basename(uri.fsPath))) {
       void vscode.window.showWarningMessage("Code Sentinel: Choose the Python console executable, such as python.exe.");
       return;
@@ -1102,17 +1115,19 @@ export class WorkspaceController {
     const workspace = this.targetFolder()?.uri.fsPath ?? path.dirname(process.execPath);
     let probe: EngineClient | undefined;
     let saved = false;
+    let verified = false;
     try {
       probe = new EngineClient(uri.fsPath, workspace, () => undefined);
       this.engineProbe = probe;
       await probe.request("initialize", {});
-      await probe.request("ping", {});
+      verified = true;
       if (this.disposed || !vscode.workspace.isTrusted) return;
       await vscode.workspace.getConfiguration("codeSentinel").update("pythonPath", uri.fsPath, vscode.ConfigurationTarget.Global);
+      await this.saveAutomaticEngine("");
       saved = true;
     } catch (error) {
       this.channel.appendLine("[engine setup] " + firstLine(error));
-      const reason = engineSetupMessage(error);
+      const reason = verified ? engineSetupMessage(new Error("Unable to write into user settings")) : engineSetupMessage(error);
       this.engineSetup = previous.phase === "ready" ? previous : { phase: "unavailable", message: reason };
       void vscode.window.showWarningMessage("Code Sentinel: " + reason);
     } finally {
@@ -1127,8 +1142,111 @@ export class WorkspaceController {
     if (saved) await this.runDiagnostics(true);
   }
 
+  private canInstallEngine(): boolean {
+    return process.platform === "win32" && !vscode.env.remoteName;
+  }
+
+  private installIsBusy(): boolean {
+    return !!this.engineInstall || this.healthChecking || this.scanRunning || this.fixBusy || this.suppressionBusy || this.disposed;
+  }
+
+  private engineSettingKey(value: string): string {
+    return sha256Text(process.platform === "win32" ? path.normalize(value).toLowerCase() : value);
+  }
+
+  private async saveAutomaticEngine(key: string): Promise<void> {
+    await fs.promises.mkdir(this.enginePreferencesDirectory, { recursive: true });
+    const pending = path.join(this.enginePreferencesDirectory, ".automatic-" + randomUUID());
+    try {
+      await fs.promises.writeFile(pending, key, { encoding: "utf8", flag: "wx" });
+      await fs.promises.rename(pending, path.join(this.enginePreferencesDirectory, "automatic-engine.txt"));
+      this.automaticForSetting = key;
+    } finally {
+      await fs.promises.rm(pending, { recursive: false, force: true, maxRetries: 2, retryDelay: 100 }).catch(() => undefined);
+    }
+  }
+
+  async useAutomaticEngine(): Promise<void> {
+    if (this.installIsBusy() || !vscode.workspace.isTrusted || !this.effectivePython()) return;
+    await this.saveAutomaticEngine(this.engineSettingKey(this.configuredPython()));
+    this.engineFailure = undefined;
+    await this.runDiagnostics(true);
+  }
+
+  async setupEngine(): Promise<boolean> {
+    if (!this.canInstallEngine() || !vscode.workspace.isTrusted || this.installIsBusy()) return false;
+    const action = "Install managed engine";
+    const approved = await vscode.window.showWarningMessage("Set up the Code Sentinel engine?", {
+      modal: true, detail: "Code Sentinel will use the engine wheel included with this extension and install required Python packages " +
+        "from PyPI or a preconfigured local wheelhouse. Setup creates a per-user isolated environment and preserves your custom interpreter setting. " +
+        "Your workspace contents are not sent. Dependency advisory lookups and AI remain separate choices.",
+    }, action);
+    if (approved !== action || !vscode.workspace.isTrusted || this.installIsBusy()) return false;
+    const setting = this.configuredPython();
+    const previous = this.engineSetup;
+    const task: { abort: AbortController; done?: Promise<void> } = { abort: new AbortController() };
+    this.engineInstall = task;
+    this.engineSetup = { phase: "checking", message: "Preparing managed engine setup…" };
+    this.notify(true);
+    const roots = (vscode.workspace.workspaceFolders ?? []).filter(({ uri }) => uri.scheme === "file").map(({ uri }) => uri.fsPath);
+    let installed = false;
+    try {
+      task.done = Promise.resolve(vscode.window.withProgress({
+        location: vscode.ProgressLocation.Notification, title: "Code Sentinel engine setup", cancellable: true,
+      }, async (progress, token) => {
+        const cancel = token.onCancellationRequested(() => task.abort.abort());
+        try {
+          if (token.isCancellationRequested) task.abort.abort();
+          await installManagedEngine(this.extensionPath, roots, task.abort.signal, (message) => {
+            progress.report({ message });
+            this.engineSetup = { phase: "checking", message };
+            this.notify(true);
+          }, async (python, workspace) => {
+            if (this.disposed || !vscode.workspace.isTrusted) throw new EngineInstallError("Trust the workspace before verifying the engine.");
+            const probe = new EngineClient(python, workspace, () => undefined);
+            const onAbort = () => { void probe.stop(); };
+            task.abort.signal.addEventListener("abort", onAbort, { once: true });
+            try {
+              task.abort.signal.throwIfAborted();
+              const info = await probe.request<InitializeInfo>("initialize", {});
+              if (info.engineVersion !== ENGINE_RELEASE) throw new EngineInstallError("The installed engine does not match this extension.");
+            } finally {
+              task.abort.signal.removeEventListener("abort", onAbort);
+              await probe.stop();
+            }
+          });
+          if (setting === this.configuredPython() && setting) {
+            await this.saveAutomaticEngine(this.engineSettingKey(setting));
+          }
+          this.engineFailure = undefined;
+          this.verifiedEngine = undefined;
+          await this.stopClient();
+          installed = true;
+        } finally {
+          cancel.dispose();
+        }
+      }));
+      await task.done;
+    } catch (error) {
+      const cancelled = task.abort.signal.aborted;
+      const message = cancelled ? "Engine setup cancelled. You can retry at any time." :
+        error instanceof EngineInstallError ? error.message : engineSetupMessage(error);
+      if (!cancelled && !this.disposed) {
+        const choice = await vscode.window.showWarningMessage("Code Sentinel: " + message,
+          ...(error instanceof EngineInstallError && error.needsPython ? ["Get Python"] : []));
+        if (choice === "Get Python") void vscode.env.openExternal(vscode.Uri.parse("https://www.python.org/downloads/windows/"));
+      }
+      this.engineSetup = previous.phase === "ready" ? { ...previous, message } : { phase: "unavailable", message };
+    } finally {
+      this.engineInstall = undefined;
+      this.notify(true);
+    }
+    if (installed && !this.disposed) await this.runDiagnostics(true);
+    return installed && this.engineSetup.phase === "ready";
+  }
+
   async runDiagnostics(retry = false): Promise<void> {
-    if (this.healthChecking || this.scanRunning) return;
+    if (this.healthChecking || this.scanRunning || this.engineInstall) return;
     this.healthChecking = true;
     if (retry) this.engineFailure = undefined;
     this.notify(true);
@@ -1967,6 +2085,8 @@ export class WorkspaceController {
     this.disposed = true;
     clearTimeout(this.saveScanTimer);
     this.ai.dispose();
+    this.engineInstall?.abort.abort();
+    await this.engineInstall?.done?.catch(() => undefined);
     this.cancelFixSimulation();
     this.cancelChangeImpact();
     await this.simulationTask?.done;
@@ -2478,11 +2598,17 @@ export class WorkspaceController {
     return typeof value === "string" ? value.trim() : "";
   }
 
+  private effectivePython(): string {
+    const configured = this.configuredPython();
+    return configured && this.automaticForSetting === this.engineSettingKey(configured) ? "" : configured;
+  }
+
   private async ensureClient(workspace: string): Promise<EngineClient> {
     if (!vscode.workspace.isTrusted || this.disposed) {
       throw new EngineStartupError("Trust this workspace before using the local engine.");
     }
-    const setting = this.configuredPython();
+    if (this.engineInstall) throw new EngineStartupError("Engine setup is in progress. Wait for setup to finish before scanning.");
+    const setting = this.effectivePython();
     if (this.engineFailure?.setting === setting) throw new EngineStartupError(this.engineFailure.message);
     if (this.engineStart) {
       await this.engineStart;
@@ -2505,15 +2631,15 @@ export class WorkspaceController {
     this.engineSetup = { phase: "checking", message: "Verifying the local analysis engine…" };
     this.notify(true);
     await this.stopClient();
-    const stillCurrent = () => !this.disposed && vscode.workspace.isTrusted && this.configuredPython() === setting &&
+    const stillCurrent = () => !this.disposed && vscode.workspace.isTrusted && this.effectivePython() === setting &&
       !(this.scanRunning && this.scanCancelled);
     const choices = engineInterpreters(setting, this.folderInfos().map(({ id }) => vscode.Uri.parse(id))
       .filter(({ scheme }) => scheme === "file").map(({ fsPath }) => fsPath));
     const preferred = this.verifiedEngine?.setting === setting
       ? choices.find(({ pythonPath }) => pythonPath === this.verifiedEngine?.choice.pythonPath) : undefined;
     if (preferred) choices.splice(0, choices.length, preferred, ...choices.filter((choice) => choice !== preferred));
-    let message = setting ? "Choose the full path to a Python executable in Settings." :
-      "No Python installation was found. Install Python 3.14 and the companion engine, then recheck.";
+    let message = setting ? "The configured interpreter is unavailable. Select Install Engine or Use Automatic Discovery." :
+      "No compatible engine was found. Select Install Engine to set up the managed companion.";
     const historyDb = this.storageDirectory === undefined ? undefined : path.join(this.storageDirectory, "findings.sqlite3");
     for (const choice of choices) {
       if (!stillCurrent()) break;
@@ -2523,7 +2649,6 @@ export class WorkspaceController {
         client = new EngineClient(choice.pythonPath, workspace, (line) => this.channel.appendLine(line), historyDb);
         this.client = client;
         const info = await client.request<InitializeInfo>("initialize", {});
-        await client.request("ping", {});
         if (!stillCurrent() || this.client !== client) throw new Error("Engine startup interrupted.");
         this.verifiedEngine = { setting, choice, info };
         if (historyDb) {
@@ -2537,7 +2662,10 @@ export class WorkspaceController {
           }
         }
         if (!stillCurrent() || this.client !== client) throw new Error("Engine startup interrupted.");
-        this.engineSetup = { phase: "ready", ...engineCapabilityStatus(info) };
+        const capability = engineCapabilityStatus(info);
+        const fallback = setting && choice.source !== "setting" ?
+          " The configured interpreter could not start. Using " + (choice.source === "installed" ? "the managed engine." : "an engine found on PATH.") : "";
+        this.engineSetup = { phase: "ready", ...capability, fallback: !!fallback, message: capability.message + fallback };
         this.notify(true);
         return client;
       } catch (error) {
@@ -2568,13 +2696,14 @@ export class WorkspaceController {
         .showErrorMessage(
           "CODE SENTINEL: the analysis engine could not be started. " +
             summary +
-            " Use the release installer or verify an interpreter in Code Sentinel Settings. See the CODE SENTINEL output channel.",
-          "Show Output"
+            " See the CODE SENTINEL output channel.",
+          ...(this.canInstallEngine() && !this.engineInstall ? ["Set Up Engine", "Show Output"] : ["Show Output"])
         )
         .then((choice) => {
           if (choice === "Show Output") {
             this.channel.show(true);
           }
+          if (choice === "Set Up Engine") void this.setupEngine();
         });
       return;
     }
