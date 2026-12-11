@@ -1,0 +1,1450 @@
+{
+  "schemaVersion": 1,
+  "generator": "benchmark/mutation/generate.py",
+  "method": "Each case is one independent base program or one AST-derived variant. A case-level unit is one program and one CWE; multi-file cases are scanned file by file and their findings are combined.",
+  "independentBases": 14,
+  "caseCount": 59,
+  "generatedVariants": 45,
+  "securityChangedVariants": 7,
+  "preservedVariants": 38,
+  "mutationProfiles": [
+    {
+      "name": "renamed",
+      "transformations": [
+        "rename"
+      ]
+    },
+    {
+      "name": "aliased",
+      "transformations": [
+        "chain",
+        "alias",
+        "string_style"
+      ]
+    },
+    {
+      "name": "indirected",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ]
+    },
+    {
+      "name": "security",
+      "transformations": [
+        "deshellify",
+        "parameterize",
+        "shellify",
+        "unparameterize"
+      ]
+    }
+  ],
+  "bases": [
+    {
+      "id": "sql-concat",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityTransform": "parameterize",
+      "notes": "External input concatenated into the SQL text before execute."
+    },
+    {
+      "id": "sql-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityTransform": "unparameterize",
+      "notes": "Constant query with a bound parameter tuple."
+    },
+    {
+      "id": "sql-cross",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityTransform": null,
+      "notes": "Taint crosses two local modules; Bandit alone is not expected to follow it."
+    },
+    {
+      "id": "sql-cross-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityTransform": "unparameterize",
+      "notes": "External input crosses one module but is bound at the sink."
+    },
+    {
+      "id": "sql-format-conditional",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityTransform": null,
+      "notes": "String .format under a branch, then execute."
+    },
+    {
+      "id": "sql-early-return",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityTransform": null,
+      "notes": "An early return guards the parameterized query."
+    },
+    {
+      "id": "cmd-shell",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityTransform": "deshellify",
+      "notes": "f-string command with shell=True."
+    },
+    {
+      "id": "cmd-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityTransform": "shellify",
+      "notes": "Fixed executable with a separate argument list."
+    },
+    {
+      "id": "cmd-cross",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityTransform": "deshellify",
+      "notes": "External input crosses a module before a shell command."
+    },
+    {
+      "id": "cmd-cross-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityTransform": "shellify",
+      "notes": "External input crosses a module into an argument list."
+    },
+    {
+      "id": "secret-hardcoded",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": true,
+      "securityTransform": null,
+      "notes": "Synthetic hardcoded token, not a real credential."
+    },
+    {
+      "id": "secret-env",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": false,
+      "securityTransform": null,
+      "notes": "Token read from the environment."
+    },
+    {
+      "id": "tls-disabled",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": true,
+      "securityTransform": null,
+      "notes": "Certificate verification explicitly disabled."
+    },
+    {
+      "id": "tls-verified",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": false,
+      "securityTransform": null,
+      "notes": "Certificate verification left explicit and enabled."
+    }
+  ],
+  "cases": [
+    {
+      "id": "sql-concat",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "fd7dcfcb728f5305e56506423e7a9e4fb3778dbb896bee681076957e99cebc65",
+          "bytes": 128
+        }
+      }
+    },
+    {
+      "id": "sql-concat--renamed",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "257bd12bb73e106607be2948270e424adfab9345818abcf84ca6cfc59ec94285",
+          "bytes": 137
+        }
+      }
+    },
+    {
+      "id": "sql-concat--aliased",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "9316ab775725c51b16ff04b7c82e1ffff3788052649fe218fa542847b1f93d06",
+          "bytes": 193
+        }
+      }
+    },
+    {
+      "id": "sql-concat--indirected",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "d47dd017f44c7c741322ea8af75773ce3a199985e1faa6f305b4498ab80d6cd9",
+          "bytes": 219
+        }
+      }
+    },
+    {
+      "id": "sql-concat--security",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "changed",
+      "transformations": [
+        "parameterize"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "c92a4e6fc579f8b1c8a35f1881e01d2c0fae98ee528c88bed1bab0fb8db669aa",
+          "bytes": 130
+        }
+      }
+    },
+    {
+      "id": "sql-bound",
+      "base": "sql-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "b7ffd53a58f6dcafe84657662b02acfc70ed7e002c21461e9077bc2a5031fd6c",
+          "bytes": 131
+        }
+      }
+    },
+    {
+      "id": "sql-bound--renamed",
+      "base": "sql-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "fa04f02faf361285129df712649d7bd0f33904eb0f9f4fb60bd11c562d98b93a",
+          "bytes": 140
+        }
+      }
+    },
+    {
+      "id": "sql-bound--aliased",
+      "base": "sql-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "0f6c2e072460464ef3856f4b4eedbd61722f7aba6358d94b5aba941a242209d1",
+          "bytes": 196
+        }
+      }
+    },
+    {
+      "id": "sql-bound--indirected",
+      "base": "sql-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "6bb7f8f89b3bf4538d47d372064bdbcb1ffe39726fa51adfe9eb7914fdbb66f8",
+          "bytes": 222
+        }
+      }
+    },
+    {
+      "id": "sql-bound--security",
+      "base": "sql-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "changed",
+      "transformations": [
+        "unparameterize"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "85c04b1f30567cdaf804d8a916607c2ee14abde85f24b98e0da7afd5fb525d13",
+          "bytes": 132
+        }
+      }
+    },
+    {
+      "id": "sql-cross",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "94e8129bd8a1296573b9ac849a6edeadf940fa425287652f027074e2100d4d76",
+          "bytes": 145
+        },
+        "query.py": {
+          "sha256": "d5718d90bde0d116ceb4a03e37ae3077a3bce743ed4e7cb6ec6e956c1347685f",
+          "bytes": 88
+        },
+        "storage.py": {
+          "sha256": "c7c3e19cfbbb3c18ae7b058c044c857405c5d59f4324092f66f9ef4d45f70c5d",
+          "bytes": 56
+        }
+      }
+    },
+    {
+      "id": "sql-cross--renamed",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "cf02367426a447eb18fd674b8745637fab9dd5815aaa1d42ba724b759ff95782",
+          "bytes": 162
+        },
+        "query.py": {
+          "sha256": "e20a8bc61568974b09c27ab82412b90b6bc330fc8ed0c4501b8e643ddb25d567",
+          "bytes": 94
+        },
+        "storage.py": {
+          "sha256": "1ca670a372b5d418af878df83a4af6580a77ad2fa06e7b8fb5c7557427424939",
+          "bytes": 66
+        }
+      }
+    },
+    {
+      "id": "sql-cross--aliased",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "6551f5c02867faf74755cd7f6c2b59928b7048d73d9be1f77705fb84b33f5499",
+          "bytes": 208
+        },
+        "query.py": {
+          "sha256": "d562d8b3b2e44a0d79e82c477ac0dbba27ccb7828b6ffc652ab02151763a266f",
+          "bytes": 88
+        },
+        "storage.py": {
+          "sha256": "c7c3e19cfbbb3c18ae7b058c044c857405c5d59f4324092f66f9ef4d45f70c5d",
+          "bytes": 56
+        }
+      }
+    },
+    {
+      "id": "sql-cross--indirected",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "09bd35f3a79029fe1f7112ed4df03b79fe88a29c33748fc990b5c7532f1d599d",
+          "bytes": 236
+        },
+        "query.py": {
+          "sha256": "6c4e7ad08149c742bc71ffb675bbf7bd37dfab4961b4394a8496cdffd3748c2d",
+          "bytes": 105
+        },
+        "storage.py": {
+          "sha256": "44afc31cb507f8f504c59bf47b4633a383074c9a973d56ced7a571d6d3e7db0e",
+          "bytes": 149
+        }
+      }
+    },
+    {
+      "id": "sql-cross-bound",
+      "base": "sql-cross-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "8bef999704124d062291d7e25e26563a024bd192ad45a0167a4f445708e00b3d",
+          "bytes": 83
+        },
+        "storage.py": {
+          "sha256": "76d2f07b7a62d138f32b1b8e5d56b58659a447a1d37614ec81369c17cfb92cba",
+          "bytes": 104
+        }
+      }
+    },
+    {
+      "id": "sql-cross-bound--renamed",
+      "base": "sql-cross-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "961882d2ba9a679509b829d3118b57ebe52a58c170ee0e4a5ec31a13afe948f2",
+          "bytes": 92
+        },
+        "storage.py": {
+          "sha256": "c8e766c7ff554f6ee13f758fce8c377bf5adf6755033f3672441bfeefd0ca074",
+          "bytes": 114
+        }
+      }
+    },
+    {
+      "id": "sql-cross-bound--indirected",
+      "base": "sql-cross-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "ffe9d74c3a6cc9f218e04e71c03590cc92fffaa841910f488a6c5dac1fd3c72c",
+          "bytes": 174
+        },
+        "storage.py": {
+          "sha256": "4aaede9ac96d07735013d659b4a9653bbd996376146cbc77bd88401e5e0f7e19",
+          "bytes": 121
+        }
+      }
+    },
+    {
+      "id": "sql-cross-bound--security",
+      "base": "sql-cross-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "changed",
+      "transformations": [
+        "unparameterize"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "f12c83c19e21d74819d2fd1bb5f166ae4798c1144e248985198b68442e1c3973",
+          "bytes": 82
+        },
+        "storage.py": {
+          "sha256": "b88ac88cc843bb2c18b165cd7c2fe382d603b3b0c0fcf4e0ff30b2d4072cd239",
+          "bytes": 106
+        }
+      }
+    },
+    {
+      "id": "sql-format-conditional",
+      "base": "sql-format-conditional",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "2c87465f2971e7af4bf284fd01104319a473a0b2e6c25d919bc337f4e7465bc0",
+          "bytes": 203
+        }
+      }
+    },
+    {
+      "id": "sql-format-conditional--renamed",
+      "base": "sql-format-conditional",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "0b7cc7ef0f37c8711a3bca5bb26d2a25c6fec3994ee00504bed588c476db000d",
+          "bytes": 216
+        }
+      }
+    },
+    {
+      "id": "sql-format-conditional--aliased",
+      "base": "sql-format-conditional",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "661e13cb144cc38a2d85174b4ac7638d58b4c4353cdc9e70e26fcae33f875d93",
+          "bytes": 268
+        }
+      }
+    },
+    {
+      "id": "sql-format-conditional--indirected",
+      "base": "sql-format-conditional",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "6c039042dcf869dd9d166c965d9eec73eee020ba0b3b0a1cc7e1c15043851747",
+          "bytes": 302
+        }
+      }
+    },
+    {
+      "id": "sql-early-return",
+      "base": "sql-early-return",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "40f338cb77c23c7cb0ea13c4a86d97b509c26258541e6b45e661780f81bb6a13",
+          "bytes": 212
+        }
+      }
+    },
+    {
+      "id": "sql-early-return--renamed",
+      "base": "sql-early-return",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "f6d2319874f47b5c945fc9d2a967a6e263ebdfde36691f7482a7778a01c82ad1",
+          "bytes": 225
+        }
+      }
+    },
+    {
+      "id": "sql-early-return--aliased",
+      "base": "sql-early-return",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "37dc60389ee94a5e09eb85842de0e5e248f7102fa8c61b4785df6716f01080d2",
+          "bytes": 277
+        }
+      }
+    },
+    {
+      "id": "sql-early-return--indirected",
+      "base": "sql-early-return",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "445cc67790c47b7723817533c62f10ff7d88d5ce13b2f379368194257df1ab75",
+          "bytes": 315
+        }
+      }
+    },
+    {
+      "id": "cmd-shell",
+      "base": "cmd-shell",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "f768365b4cf9ed8d1b9650c5d9b1bdb66e36c3b95f7c19d5c63f3614933a6663",
+          "bytes": 110
+        }
+      }
+    },
+    {
+      "id": "cmd-shell--renamed",
+      "base": "cmd-shell",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "3e92dc0c4b4d5b009a52f52ecfbd0fb62c9f43794971a30fe6c145447432033e",
+          "bytes": 115
+        }
+      }
+    },
+    {
+      "id": "cmd-shell--aliased",
+      "base": "cmd-shell",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias",
+        "string_style"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "adcff81a951c1caa03195dd88b37542c02ee370093f8ff350f01646dd31ffaca",
+          "bytes": 182
+        }
+      }
+    },
+    {
+      "id": "cmd-shell--indirected",
+      "base": "cmd-shell",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "be3da30cc8d4ac64eb280587dc970e7342c902d388a09b6ef67e22679679441d",
+          "bytes": 201
+        }
+      }
+    },
+    {
+      "id": "cmd-shell--security",
+      "base": "cmd-shell",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "changed",
+      "transformations": [
+        "deshellify"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "d3e8b08b911d812c7ad5590c35951bf6b0714878a95adea44336d48a82eef133",
+          "bytes": 110
+        }
+      }
+    },
+    {
+      "id": "cmd-argv",
+      "base": "cmd-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "a65be42a764ed27b6148a70d075d8d0115013e5c43c59dabdd99fe31fea0d8b8",
+          "bytes": 117
+        }
+      }
+    },
+    {
+      "id": "cmd-argv--renamed",
+      "base": "cmd-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "6ebc738695d1cdcac3b1d819073ad39c3211ea7e3b7d49eafe7259c5af93e646",
+          "bytes": 122
+        }
+      }
+    },
+    {
+      "id": "cmd-argv--aliased",
+      "base": "cmd-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "954806c66cb314e6edbb5206b87855796bfc0286e37695d14b6191c038eef753",
+          "bytes": 180
+        }
+      }
+    },
+    {
+      "id": "cmd-argv--indirected",
+      "base": "cmd-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "4c05073cdba72cf9baa3bde3b75be1001b7f5c0e485e7f71da3ebc55956a268a",
+          "bytes": 208
+        }
+      }
+    },
+    {
+      "id": "cmd-argv--security",
+      "base": "cmd-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "changed",
+      "transformations": [
+        "shellify"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "app.py": {
+          "sha256": "2ef8e80bdc1843857e95817d4d3dbb50a5e42f204db4dc7ff73164c59334fd2b",
+          "bytes": 112
+        }
+      }
+    },
+    {
+      "id": "cmd-cross",
+      "base": "cmd-cross",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "587be3f5bd56c02687f0335c6dd1667282fbd9874ddb305f2d1a3a6cc9c87137",
+          "bytes": 68
+        },
+        "worker.py": {
+          "sha256": "a886fbaefa7c5e6ae87b7f13a5753b236bf986aef29c8f27cac726489724dbd0",
+          "bytes": 99
+        }
+      }
+    },
+    {
+      "id": "cmd-cross--renamed",
+      "base": "cmd-cross",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "2be8533ea66cd44f308a8fabe26bd9c4c7bd9086c9e1db5c8bef863f3f2685bd",
+          "bytes": 73
+        },
+        "worker.py": {
+          "sha256": "50484bec2e59a4beff2602738672f70dc582f108db5b09d57a319f1be4a86440",
+          "bytes": 104
+        }
+      }
+    },
+    {
+      "id": "cmd-cross--aliased",
+      "base": "cmd-cross",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "string_style"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "704db52849f1943916a38c346177ccd2a50ac53ce3739669736dc993c5022b1c",
+          "bytes": 67
+        },
+        "worker.py": {
+          "sha256": "a44f7dedac614532df13571f484484dfdf8c75a50c236f9adee05ef3e764f98f",
+          "bytes": 107
+        }
+      }
+    },
+    {
+      "id": "cmd-cross--indirected",
+      "base": "cmd-cross",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "a3875541e1cf85dbea17f70e30507560f795ce9fb76e6f2453d1b949e6eb25f2",
+          "bytes": 159
+        },
+        "worker.py": {
+          "sha256": "b060b0daae5c4e8a26966729e226ef352d3c50207daca927e7b8e9aad2365934",
+          "bytes": 190
+        }
+      }
+    },
+    {
+      "id": "cmd-cross--security",
+      "base": "cmd-cross",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "changed",
+      "transformations": [
+        "deshellify"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "704db52849f1943916a38c346177ccd2a50ac53ce3739669736dc993c5022b1c",
+          "bytes": 67
+        },
+        "worker.py": {
+          "sha256": "d407aab72d4a2ff6090e019200f36d15f41dd68f7c310d719c8441b6c87fe41e",
+          "bytes": 99
+        }
+      }
+    },
+    {
+      "id": "cmd-cross-argv",
+      "base": "cmd-cross-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "587be3f5bd56c02687f0335c6dd1667282fbd9874ddb305f2d1a3a6cc9c87137",
+          "bytes": 68
+        },
+        "worker.py": {
+          "sha256": "279a8d8e8f72d248c95889e4d679b56a88850ac168c38b84ab05ddefa537661d",
+          "bytes": 106
+        }
+      }
+    },
+    {
+      "id": "cmd-cross-argv--renamed",
+      "base": "cmd-cross-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "2be8533ea66cd44f308a8fabe26bd9c4c7bd9086c9e1db5c8bef863f3f2685bd",
+          "bytes": 73
+        },
+        "worker.py": {
+          "sha256": "260bb4bca1895629044be433e9b0b012328a79fc66fc26197c52f478762a1146",
+          "bytes": 111
+        }
+      }
+    },
+    {
+      "id": "cmd-cross-argv--indirected",
+      "base": "cmd-cross-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "a3875541e1cf85dbea17f70e30507560f795ce9fb76e6f2453d1b949e6eb25f2",
+          "bytes": 159
+        },
+        "worker.py": {
+          "sha256": "623692f942c5a863438c530177ffffcb94d78376d73c0b705360c45e5be54bf6",
+          "bytes": 197
+        }
+      }
+    },
+    {
+      "id": "cmd-cross-argv--security",
+      "base": "cmd-cross-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "changed",
+      "transformations": [
+        "shellify"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run("
+      },
+      "files": {
+        "entry.py": {
+          "sha256": "704db52849f1943916a38c346177ccd2a50ac53ce3739669736dc993c5022b1c",
+          "bytes": 67
+        },
+        "worker.py": {
+          "sha256": "5df1e29398cfe6e3bf281a8682d9510083900215ebc6c9e8f348b3b4918e078d",
+          "bytes": 101
+        }
+      }
+    },
+    {
+      "id": "secret-hardcoded",
+      "base": "secret-hardcoded",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": null,
+      "files": {
+        "config.py": {
+          "sha256": "ce0d8f95f56e9b06fcebf343564ad5fcdad72134d01486345c5a798ec1497ae6",
+          "bytes": 91
+        }
+      }
+    },
+    {
+      "id": "secret-hardcoded--renamed",
+      "base": "secret-hardcoded",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": null,
+      "files": {
+        "config.py": {
+          "sha256": "4a2e0378a07d6dcf73ed952432e089e73ba0ca209df8e1e21f0559f59de2d61e",
+          "bytes": 96
+        }
+      }
+    },
+    {
+      "id": "secret-hardcoded--aliased",
+      "base": "secret-hardcoded",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "alias"
+      ],
+      "sink": null,
+      "files": {
+        "config.py": {
+          "sha256": "88ec26543f8150c3bc5883b74c56d4db4a978cc8975b0dd6af6ad586a345d966",
+          "bytes": 134
+        }
+      }
+    },
+    {
+      "id": "secret-hardcoded--indirected",
+      "base": "secret-hardcoded",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "conditional"
+      ],
+      "sink": null,
+      "files": {
+        "config.py": {
+          "sha256": "143ea57982e5618e23a24d04fa9fe80bd04d9ca6126e0cde52fa5b5d7570bc3b",
+          "bytes": 107
+        }
+      }
+    },
+    {
+      "id": "secret-env",
+      "base": "secret-env",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": null,
+      "files": {
+        "config.py": {
+          "sha256": "92b9bf04e09eccdfe5c311f1da1b276f97c5b7b4537f6c41374d2fcee006a8e6",
+          "bytes": 96
+        }
+      }
+    },
+    {
+      "id": "secret-env--renamed",
+      "base": "secret-env",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": null,
+      "files": {
+        "config.py": {
+          "sha256": "9b82489a94ac3d6a6f3dd081583c4145183cc75b1205ff49a86a22af8a717961",
+          "bytes": 100
+        }
+      }
+    },
+    {
+      "id": "secret-env--aliased",
+      "base": "secret-env",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "sink": null,
+      "files": {
+        "config.py": {
+          "sha256": "b61037537d484339bc6b42ca9b24a76699fd6f1df83eedd09ce438012723095f",
+          "bytes": 158
+        }
+      }
+    },
+    {
+      "id": "secret-env--indirected",
+      "base": "secret-env",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "conditional"
+      ],
+      "sink": null,
+      "files": {
+        "config.py": {
+          "sha256": "ace29480cc348636cd367663270d5b0ded7f3ca7be588a21dfe2616331aa3fae",
+          "bytes": 111
+        }
+      }
+    },
+    {
+      "id": "tls-disabled",
+      "base": "tls-disabled",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": {
+        "path": "client.py",
+        "marker": "requests.get("
+      },
+      "files": {
+        "client.py": {
+          "sha256": "b88646eec17f533208f2ae70b997eeafedb4a4f414952d717d2982384dc850d8",
+          "bytes": 86
+        }
+      }
+    },
+    {
+      "id": "tls-disabled--renamed",
+      "base": "tls-disabled",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": {
+        "path": "client.py",
+        "marker": "requests.get("
+      },
+      "files": {
+        "client.py": {
+          "sha256": "b1b077782a62db44ff9c26e938ce382b58c5d646632514faa873fcafc947b041",
+          "bytes": 91
+        }
+      }
+    },
+    {
+      "id": "tls-disabled--indirected",
+      "base": "tls-disabled",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "sink": {
+        "path": "client.py",
+        "marker": "requests.get("
+      },
+      "files": {
+        "client.py": {
+          "sha256": "228fd228cbb8abde46de15deb7e2e193438d57c8c31407a36e05e698d5d5da81",
+          "bytes": 177
+        }
+      }
+    },
+    {
+      "id": "tls-verified",
+      "base": "tls-verified",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "sink": {
+        "path": "client.py",
+        "marker": "requests.get("
+      },
+      "files": {
+        "client.py": {
+          "sha256": "15039373f86faa28f8cea5de0d595f761e43f3af9daf10cdd1f489cc1597b8b7",
+          "bytes": 85
+        }
+      }
+    },
+    {
+      "id": "tls-verified--renamed",
+      "base": "tls-verified",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "sink": {
+        "path": "client.py",
+        "marker": "requests.get("
+      },
+      "files": {
+        "client.py": {
+          "sha256": "e7cba38b7ce7b0f1d76af53fbd48ca53fdd504ff47e30e664e6ba5839a209fa1",
+          "bytes": 90
+        }
+      }
+    },
+    {
+      "id": "tls-verified--indirected",
+      "base": "tls-verified",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "sink": {
+        "path": "client.py",
+        "marker": "requests.get("
+      },
+      "files": {
+        "client.py": {
+          "sha256": "2b3e8c20f2d35ac3b8568caf231802eb4bd8a587871167a220cbe5c83c60b8b5",
+          "bytes": 176
+        }
+      }
+    }
+  ]
+}

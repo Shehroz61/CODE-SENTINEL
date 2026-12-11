@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {"id": "sql-local", "files": ["sql_local.py"], "cwe": 89, "expected": true, "sink": ["sql_local.py", 6]},
+    {"id": "sql-bound", "files": ["sql_bound.py"], "cwe": 89, "expected": false},
+    {"id": "sql-cross", "files": ["sql_cross/entry.py", "sql_cross/query.py", "sql_cross/storage.py"], "cwe": 89, "expected": true, "sink": ["sql_cross/storage.py", 5]},
+    {"id": "sql-cross-safe", "files": ["sql_cross_safe/entry.py", "sql_cross_safe/storage.py"], "cwe": 89, "expected": false},
+    {"id": "command-local", "files": ["command_local.py"], "cwe": 78, "expected": true, "sink": ["command_local.py", 8]},
+    {"id": "command-argv", "files": ["command_argv.py"], "cwe": 78, "expected": false},
+    {"id": "command-cross", "files": ["command_cross/entry.py", "command_cross/worker.py"], "cwe": 78, "expected": true, "sink": ["command_cross/worker.py", 7]},
+    {"id": "command-cross-safe", "files": ["command_cross_safe/entry.py", "command_cross_safe/worker.py"], "cwe": 78, "expected": false}
+  ]
+}

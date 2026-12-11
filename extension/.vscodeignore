@@ -1,0 +1,10 @@
+# Keep a packaged VSIX to the built artefact only.
+# Publishing is NOT part of M0 (release decision D12 is pending).
+src/**
+test/**
+test-host/**
+node_modules/**
+esbuild.mjs
+tsconfig.json
+*.map
+.vscode/**

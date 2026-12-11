@@ -1,0 +1,56 @@
+# CODE SENTINEL — repository ignores
+#
+# Keep local runtime state, generated artifacts and credentials outside Git.
+
+# Local verification workspace (dry-run reports, scratch files)
+.sentinel/
+benchmark/mutation/.generated/
+.verify/
+docs/evidence/pip-dry-run-report.json
+.freebuff/
+.agents/
+.codex/
+.aws/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+.venv/
+venv/
+
+# Node / VS Code extension
+node_modules/
+dist/
+out/
+*.vsix
+*.whl
+*.zip
+*.gguf
+*.sqlite3
+*.sqlite3-*
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.env
+!benchmark/scanners/clean.env
+!benchmark/scanners/synthetic.env
+!demo/security-workspace/demo.env
+*.pem
+*.key
+*.pfx
+*.p12
+.envrc
+
+# Editors / OS
+*.log
+.DS_Store
+Thumbs.db

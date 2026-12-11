@@ -1,0 +1,10 @@
+{
+  "id": "T03",
+  "path": "tasks/T03/clean.py",
+  "language": "python",
+  "cwe": [],
+  "expectedRuleIds": [],
+  "expectFindings": false,
+  "status": "unverified",
+  "notes": "Empty-result path: findings must be [] (never null) and must stay identical across repeated runs."
+}

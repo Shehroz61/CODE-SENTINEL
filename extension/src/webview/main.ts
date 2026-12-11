@@ -1,0 +1,1135 @@
+import {
+  SEVERITIES, SEVERITY_LABELS, countBySeverity, filterFindings, findingScanner, findingTitle,
+  formatLocation, groupFindings, priorityScore, severityPolicyCounts, sortFindings,
+  type FindingFilters, type FindingGroupKey, type FindingSortKey, type SortDirection,
+} from "../findingModel";
+import { guidanceFor, SQL_PARAMETER_GUIDANCE } from "../remediation";
+import { CONVERSATION_AI_SUBJECT, PROJECT_AI_SUBJECT, type AiAnswer, type AiFindingTask, type AiMode, type AiSectionKind,
+  type FindingView, type HealthItem, type Severity, type WebviewMessage, type WorkspaceSnapshot } from "../types";
+
+declare function acquireVsCodeApi(): { postMessage(message: WebviewMessage): void };
+const api = acquireVsCodeApi();
+
+const tabs = ["overview", "findings", "history", "assistant", "settings"] as const;
+type Tab = typeof tabs[number];
+type ViewState = WorkspaceSnapshot & { scan: { findings: FindingView[] } };
+const pageSize = 40;
+const severityLabels = { ...SEVERITY_LABELS, undefined: "Unrated" };
+const modeLabels: Record<AiMode, string> = { off: "Disabled", auto: "Automatic", local: "Local", cloud: "Cloud" };
+const filters: FindingFilters = { search: "", severities: [...SEVERITIES], minConfidence: "any" };
+let state: ViewState | null = null;
+let tab: Tab = "overview";
+let selectedId: string | null = null;
+let detailOpen = false;
+let page = 0;
+let sortKey: FindingSortKey = "priority";
+let sortDirection: SortDirection = "desc";
+let groupKey: FindingGroupKey = "none";
+let showSuppressed = false;
+let stalePaths = new Set<string>();
+let lastResults: { findings: FindingView[]; key: string } | undefined;
+let lastDetail = "";
+let lastCoverage = "";
+let lastHealth = "";
+let lastFolder = "";
+let lastHistory = "";
+let lastModels = "";
+let lastProject = "";
+let lastAssistantTurns: WorkspaceSnapshot["ai"]["assistant"]["turns"] | undefined;
+let lastAssistantContext = "";
+let lastCounts: FindingView[] | undefined;
+let lastCountStale = "";
+
+function byId<T extends HTMLElement = HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K, className?: string, text?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function setText(node: HTMLElement, value: string): void {
+  if (node.textContent !== value) node.textContent = value;
+}
+
+function action(label: string, run: () => void, style = "secondary"): HTMLButtonElement {
+  const button = element("button", "button button-" + style, label);
+  button.type = "button";
+  button.addEventListener("click", run);
+  return button;
+}
+
+function plural(count: number, word: string): string {
+  return String(count) + " " + word + (count === 1 ? "" : "s");
+}
+
+function formatDuration(ms: number): string {
+  return ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(ms < 10_000 ? 2 : 1) + " s";
+}
+
+function formatDate(date: string): string {
+  return new Date(date).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+}
+
+function severityBadge(severity: Severity): HTMLElement {
+  return element("span", "severity-badge sev-" + severity, severityLabels[severity]);
+}
+
+function stale(finding: FindingView): boolean {
+  return stalePaths.has(finding.path) || (finding.trace?.some(({ path }) => stalePaths.has(path)) ?? false);
+}
+
+window.addEventListener("message", (event: MessageEvent) => {
+  const data = event.data as { type?: string; state?: WorkspaceSnapshot } | null;
+  if (data?.type === "showAssistant") {
+    selectTab("assistant", true);
+    return;
+  }
+  if (data?.type !== "state" || !data.state || (state && data.state.revision < state.revision)) return;
+  const next = data.state;
+  const findings = next.scan.findings ?? state?.scan.findings;
+  if (findings === undefined) return;
+  const changedFolder = state !== null && state.workspace.selectedId !== next.workspace.selectedId;
+  const changedFindings = findings !== state?.scan.findings;
+  state = { ...next, scan: { ...next.scan, findings } };
+  stalePaths = new Set(next.stalePaths);
+  if (changedFolder || (changedFindings && selectedId && !findings.some(({ id }) => id === selectedId))) {
+    if (detailOpen && tab === "findings" && byId("finding-detail").contains(document.activeElement)) {
+      byId("tab-findings").focus();
+    }
+    selectedId = null;
+    detailOpen = false;
+    if (changedFolder) page = 0;
+  }
+  renderWorkspace();
+  renderEngineSetup();
+  renderScan();
+  renderAi();
+  if (tab === "findings") {
+    renderResults();
+    renderDetail();
+  }
+  if (tab === "history") renderHistory();
+  if (tab === "assistant") renderAssistant();
+  if (tab === "settings") renderHealth();
+});
+
+function renderWorkspace(): void {
+  if (!state) return;
+  const { folders, selectedId } = state.workspace;
+  const name = byId("workspace-name");
+  const select = byId<HTMLSelectElement>("workspace-select");
+  name.hidden = folders.length > 1;
+  select.hidden = folders.length <= 1;
+  setText(name, folders[0]?.name ?? "No folder open");
+  const signature = JSON.stringify(folders);
+  if (signature !== lastFolder) {
+    select.replaceChildren(...folders.map((folder) => new Option(folder.name, folder.id)));
+    lastFolder = signature;
+  }
+  if (selectedId) select.value = selectedId;
+  select.disabled = state.scan.phase === "running" || state.fileScan?.phase === "running";
+}
+
+function renderScan(): void {
+  if (!state) return;
+  const { scan, fileScan, workspace, activeFile } = state;
+  const running = scan.phase === "running";
+  const busy = running || fileScan?.phase === "running";
+  const ready = workspace.trusted && workspace.folders.length > 0;
+  const engineReady = !state.engineSetup || state.engineSetup.phase === "ready";
+  const lines: Record<typeof scan.phase, string> = {
+    idle: !workspace.folders.length ? "Open a folder to get started" :
+      !workspace.trusted ? "Workspace is in Restricted Mode" : engineReady ? "Ready to scan" : "Scanner setup required",
+    running: "Scanning project…",
+    completed: scan.counts.discovered ? "Project scan complete" : "No supported files found",
+    partial: "Project scan finished with limited coverage",
+    cancelled: "Project scan cancelled",
+    failed: "Project scan failed",
+  };
+  let detail = "";
+  if (scan.phase === "idle") {
+    detail = !workspace.folders.length ? "Open a local folder containing Python source, dependencies or supported configuration files." :
+      !workspace.trusted ? "Review Workspace Trust in VS Code before launching the local engine." :
+      engineReady ? "Check Python source and supported project files with the local engine." :
+        "Scanning, history and suppression are available once the engine is verified.";
+  } else if (scan.finishedAt !== null) {
+    const parts = [formatDate(scan.finishedAt), plural(scan.counts.scanned, "file") + " analyzed"];
+    if (scan.counts.skipped) parts.push(plural(scan.counts.skipped, "file") + " skipped");
+    if (scan.counts.failed) parts.push(plural(scan.counts.failed, "file") + " failed");
+    if (scan.durationMs !== null) parts.push(formatDuration(scan.durationMs));
+    detail = parts.join(" · ");
+    if (scan.phase === "cancelled") detail += ". Results cover files processed before cancellation.";
+    if (scan.phase === "partial") detail += ". Expand scanner coverage for gaps.";
+    if (scan.phase === "failed") detail += ". Run engine diagnostics and retry.";
+    if (scan.findingsRefreshed) detail += " Includes later file scans.";
+  }
+  setText(byId("status-line"), lines[scan.phase]);
+  setText(byId("status-detail"), detail);
+  const scanButton = byId<HTMLButtonElement>("scan-button");
+  scanButton.disabled = busy || !ready || !engineReady;
+  const fileButton = byId<HTMLButtonElement>("scan-file");
+  fileButton.disabled = busy || !ready || !engineReady || !activeFile;
+  fileButton.title = activeFile ?? "Open a supported file in this workspace";
+  setText(byId("file-status"), fileScan?.detail ?? "");
+  byId("cancel-button").hidden = !busy;
+  byId("banner").hidden = !engineReady || (scan.phase !== "failed" && fileScan?.phase !== "failed" &&
+    !(state.health.level === "error" && ready && !busy));
+  byId("progress-block").hidden = !running;
+  if (running) {
+    const progress = byId<HTMLProgressElement>("scan-progress");
+    if (scan.counts.discovered > 0) {
+      progress.max = scan.counts.discovered;
+      progress.value = scan.counts.processed;
+    } else {
+      progress.removeAttribute("value");
+    }
+    setText(byId("progress-text"), scan.counts.discovered ? scan.counts.processed + " / " + scan.counts.discovered + " files" : "Finding files…");
+  }
+  byId("severity-summary").hidden = scan.finishedAt === null || scan.phase === "failed";
+  const staleKey = JSON.stringify(state.stalePaths);
+  if (lastCounts !== scan.findings || lastCountStale !== staleKey) {
+    lastCounts = scan.findings;
+    lastCountStale = staleKey;
+    const active = scan.findings.filter((finding) => !finding.suppression && !stale(finding));
+    const counts = countBySeverity(active);
+    const suppressed = scan.findings.filter((finding) => finding.suppression).length;
+    const staleCount = scan.findings.filter((finding) => !finding.suppression && stale(finding)).length;
+    const badges = SEVERITIES.map((severity) => {
+      const item = element("li", "sev-" + severity);
+      item.append(element("strong", undefined, String(counts[severity])), element("span", undefined, severityLabels[severity]));
+      return item;
+    });
+    byId("severity-counts").replaceChildren(...badges);
+    setText(byId("suppressed-count"), [
+      suppressed ? suppressed + " suppressed" : "",
+      staleCount ? staleCount + " need a re-scan" : "",
+    ].filter(Boolean).join(" · "));
+  }
+  byId("view-findings").hidden = !scan.findings.length;
+  const threshold = state.policyThreshold;
+  byId("policy-summary").hidden = !threshold || !workspace.trusted;
+  if (threshold && workspace.trusted) {
+    const label = severityLabels[threshold] + " or higher. ";
+    if (!scan.finishedAt || scan.phase === "running" || scan.phase === "failed" || !scan.counts.scanned) {
+      setText(byId("policy-result"), label + "A project scan with observed results is needed.");
+    } else {
+      const { active, suppressed, outdated } = severityPolicyCounts(scan.findings, threshold, stale);
+      setText(byId("policy-result"), label + active + " active and " + suppressed + " suppressed within observed results." +
+        (outdated ? " " + outdated + " at this threshold need a re-scan." : "") +
+        (scan.phase === "completed" ? "" : " Coverage was limited."));
+    }
+  }
+  renderCoverage();
+  renderDependencyInventory();
+}
+
+function renderDependencyInventory(): void {
+  const inventory = state?.dependencyInventory;
+  byId("dependency-inventory").hidden = !inventory;
+  if (!inventory) return;
+  const total = inventory.pinned + inventory.unresolved;
+  setText(byId("dependency-inventory-label"), "Dependency inventory · " + plural(total, "component"));
+  setText(byId("dependency-summary"), [
+    plural(inventory.manifests, "manifest") + " in the last project scan",
+    inventory.pinned + " exact · " + inventory.unresolved + " unresolved",
+    inventory.checked + " fully checked for advisories · " + inventory.advisories + " advisory IDs observed",
+    ...Object.entries(inventory.advisoryCoverage ?? {}).map(([status, count]) =>
+      plural(count, "manifest") + " with " + status.replaceAll("-", " ") + " advisory coverage"),
+    ...(inventory.limited ? [plural(inventory.unread, "manifest") + " unread · " + inventory.omitted + " declarations omitted or dynamic · limited inventory"] : []),
+    ...(total > inventory.preview.length ? ["Showing " + inventory.preview.length + " of " + total] : []),
+  ].join(". ") + ". Declared dependencies only.");
+  byId("dependency-preview").replaceChildren(...inventory.preview.map((entry) => element("li", undefined,
+    entry.name + " · " + (entry.version ?? "Version unresolved") + " · " +
+    (entry.advisories ? entry.advisories + " advisory IDs observed" : entry.checked ? "Advisory check complete" : "Advisory coverage unconfirmed"))));
+  byId<HTMLButtonElement>("export-sbom").disabled = !state?.workspace.trusted || state.scan.phase === "running";
+}
+
+function renderEngineSetup(): void {
+  if (!state?.engineSetup) return;
+  const { phase, message } = state.engineSetup;
+  byId("engine-onboarding").hidden = (phase === "ready" && !state.engineSetup.upgrade) || !state.workspace.trusted;
+  setText(byId("engine-title"), state.engineSetup.upgrade ? "Analysis engine update" : "Set up the analysis engine");
+  setText(byId("engine-overview-status"), message);
+  setText(byId("engine-settings-status"), message);
+  for (const id of ["choose-engine", "check-engine", "engine-recheck"]) {
+    byId<HTMLButtonElement>(id).disabled = phase === "checking" || !state.workspace.trusted ||
+      state.scan.phase === "running" || state.fileScan?.phase === "running";
+  }
+}
+
+function renderCoverage(): void {
+  if (!state) return;
+  const { scan } = state;
+  const details = byId("scanner-coverage");
+  details.hidden = scan.scanners.length === 0 && !scan.fileLimitReached && !scan.invalidFindings && !scan.coverageOmissions?.length;
+  const limited = scan.scanners.filter(({ counts }) => counts.partial || counts.failed || counts.unavailable || counts.disabled).length;
+  const signature = JSON.stringify([scan.scanners, scan.fileLimitReached, scan.invalidFindings, scan.coverageOmissions]);
+  if (signature === lastCoverage) return;
+  lastCoverage = signature;
+  setText(byId("coverage-summary"), "Scanner coverage map" + (limited ? " · " + limited + " limited" : ""));
+  setText(byId("coverage-notes"), [
+    scan.fileLimitReached ? "The project exceeded the file limit. Some files were not scanned." : "",
+    scan.invalidFindings ? "Some scanner records could not be read." : "",
+    "Counts reflect file checks. A completed check covers the scanner's supported patterns.",
+  ].filter(Boolean).join(" "));
+  const labels = { complete: "Completed", partial: "Partial", failed: "Failed", unavailable: "Unavailable", disabled: "Disabled", "not-applicable": "Outside supported scope" } as const;
+  const rows = scan.scanners.map(({ name, version, counts, details, locations }) => {
+    const row = element("li");
+    row.appendChild(element("strong", undefined, name + (version ? " " + version : "")));
+    const groups = element("div", "coverage-groups");
+    for (const status of Object.keys(labels) as Array<keyof typeof labels>) {
+      const count = counts[status];
+      if (!count) continue;
+      const sample = locations?.[status] ?? [];
+      const group = element("section", "coverage-group");
+      group.appendChild(element("strong", undefined, `${labels[status]} · ${count}`));
+      if (sample.length) group.appendChild(element("p", "status-detail coverage-paths", sample.join(" · ") +
+        (count > sample.length ? ` · ${count - sample.length} more` : "")));
+      groups.appendChild(group);
+    }
+    row.appendChild(groups);
+    if (details.length) row.appendChild(element("p", "status-detail", details.join(" ")));
+    const next = counts.unavailable ? "Check scanner installation in Settings, then re-scan." :
+      counts.failed ? "Check the scanner and affected files, then re-scan." :
+        counts.partial ? (name === "semantic" ? "Review unresolved constructs at the listed files and check related findings." : "Review the reported limits and inspect affected files.") :
+          counts.disabled && name === "pip-audit" ? "Enable dependency advisory lookup in Settings if you want these checks." : null;
+    if (next) row.appendChild(element("p", "status-detail", next));
+    return row;
+  });
+  if (scan.coverageOmissions?.length) {
+    const row = element("li");
+    row.append(element("strong", undefined, "File skips and failures"), ...scan.coverageOmissions.map(({ path, reason }) =>
+      element("p", "status-detail coverage-paths", path + " · " + reason)));
+    rows.push(row);
+  }
+  byId("coverage-list").replaceChildren(...rows);
+}
+
+function renderResults(): void {
+  if (!state) return;
+  const { findings, phase } = state.scan;
+  const list = byId("findings-list");
+  const empty = byId("empty-state");
+  const key = JSON.stringify([findings.length ? null : phase, showSuppressed, filters, sortKey, sortDirection, groupKey, page, state.stalePaths]);
+  if (lastResults?.findings === findings && lastResults.key === key) return;
+  lastResults = { findings, key };
+  byId("toolbar").hidden = findings.length === 0;
+  const candidates = showSuppressed ? findings : findings.filter((finding) => !finding.suppression);
+  const visible = sortFindings(filterFindings(candidates, filters), sortKey, sortDirection);
+  const pages = Math.max(1, Math.ceil(visible.length / pageSize));
+  page = Math.min(page, pages - 1);
+  const from = page * pageSize;
+  const to = Math.min(from + pageSize, visible.length);
+  setText(byId("result-count"), findings.length
+    ? (visible.length > pageSize ? (from + 1) + "–" + to + " of " : "") + visible.length + (visible.length === 1 ? " match" : " matches")
+    : "");
+  // Slice across groups so group order and counts stay consistent across pages.
+  const nodes: HTMLElement[] = [];
+  let offset = 0;
+  for (const group of groupFindings(visible, groupKey)) {
+    const current = group.findings.slice(Math.max(0, from - offset), Math.max(0, to - offset));
+    offset += group.count;
+    if (!current.length) continue;
+    const section = element("section");
+    if (group.label) {
+      const heading = element("h3", "group-title");
+      heading.append(element("span", undefined, group.label), element("span", "group-count", String(group.count)));
+      section.appendChild(heading);
+    }
+    const rows = element("ul", "group-list");
+    rows.append(...current.map(findingRow));
+    section.appendChild(rows);
+    nodes.push(section);
+  }
+  const focusedId = (list.contains(document.activeElement) ? document.activeElement as HTMLElement : null)?.dataset.id;
+  list.replaceChildren(...nodes);
+  if (focusedId) (rowFor(focusedId) ?? byId("search")).focus({ preventScroll: true });
+  highlightRow();
+  byId("pagination").hidden = pages < 2;
+  setText(byId("page-number"), (page + 1) + " / " + pages);
+  byId<HTMLButtonElement>("prev-page").disabled = page === 0;
+  byId<HTMLButtonElement>("next-page").disabled = page + 1 >= pages;
+  empty.hidden = visible.length > 0;
+  if (visible.length) return;
+  if (candidates.length) {
+    empty.replaceChildren(element("h2", undefined, "No findings match"), action("Clear filters", clearFilters));
+  } else if (findings.length) {
+    empty.replaceChildren(element("h2", undefined, "All findings are suppressed"),
+      action("Show suppressed findings", () => {
+        showSuppressed = true;
+        byId<HTMLInputElement>("show-suppressed").checked = true;
+        renderResults();
+        byId("search").focus();
+      }));
+  } else {
+    const title = phase === "idle" ? "Run a project scan to see findings" :
+      phase === "running" ? "Project scan in progress" : "No findings recorded";
+    const body = phase === "completed" || phase === "partial"
+      ? "Review scanner coverage to see which checks ran." : "Active-file results also appear in VS Code Problems.";
+    empty.replaceChildren(element("h2", undefined, title), element("p", "detail-note", body),
+      action("Open overview", () => selectTab("overview", true)));
+  }
+}
+
+function clearFilters(): void {
+  filters.search = "";
+  filters.severities = [...SEVERITIES];
+  filters.minConfidence = "any";
+  byId<HTMLInputElement>("search").value = "";
+  byId<HTMLSelectElement>("confidence").value = "any";
+  syncSeverityChips();
+  changeFilters();
+  byId("search").focus();
+}
+
+function findingRow(finding: FindingView): HTMLLIElement {
+  const item = element("li", "finding-item");
+  const row = action("", () => {
+    selectedId = finding.id;
+    detailOpen = true;
+    highlightRow();
+    renderDetail();
+    if (window.matchMedia("(max-width: 679px)").matches) focusDetail();
+  });
+  row.className = "finding-row sev-" + finding.severity;
+  row.dataset.id = finding.id;
+  const meta = element("span", "finding-meta");
+  meta.appendChild(severityBadge(finding.severity));
+  const labels = [
+    finding.suppression ? "Suppressed" : "",
+    stale(finding) ? "Needs re-scan" : "",
+    finding.fix?.status === "available" && !finding.suppression && !stale(finding) ? "Fix preview available" : "",
+  ];
+  for (const label of labels.filter(Boolean)) meta.appendChild(element("span", "meta-text", label));
+  row.append(element("span", "finding-title", findingTitle(finding)),
+    element("span", "finding-location meta-text", formatLocation(finding)), meta);
+  item.appendChild(row);
+  return item;
+}
+
+function rowFor(id: string): HTMLElement | undefined {
+  return Array.from(byId("findings-list").querySelectorAll<HTMLElement>(".finding-row")).find((row) => row.dataset.id === id);
+}
+
+function highlightRow(): void {
+  const list = byId("findings-list");
+  const old = list.querySelector(".is-selected");
+  old?.classList.remove("is-selected");
+  old?.removeAttribute("aria-current");
+  const selected = selectedId && rowFor(selectedId);
+  if (selected) {
+    selected.classList.add("is-selected");
+    selected.setAttribute("aria-current", "true");
+  }
+}
+
+function focusDetail(): void {
+  byId("finding-detail").focus({ preventScroll: true });
+  byId("finding-detail").scrollIntoView({ block: "start" });
+}
+
+function closeDetail(): void {
+  detailOpen = false;
+  renderDetail();
+  const row = selectedId ? rowFor(selectedId) : undefined;
+  (row ?? (byId("toolbar").hidden ? byId("tab-findings") : byId("search"))).focus();
+}
+
+function renderDetail(): void {
+  const detail = byId("finding-detail");
+  detail.hidden = !detailOpen;
+  detail.parentElement?.classList.toggle("detail-open", detailOpen);
+  if (!detailOpen || !state) return;
+  const finding = state.scan.findings.find(({ id }) => id === selectedId);
+  if (!finding) return;
+  const ai = state.ai;
+  const aiResult = ai.result?.subject === finding.id && ai.result.task !== "summary" ? ai.result : null;
+  const scanner = state.scan.scanners.find(({ name }) => name === findingScanner(finding.ruleId));
+  const counts = scanner?.counts;
+  const limitedTrace = state.scan.phase === "partial" || state.scan.fileLimitReached ||
+    Boolean(counts?.partial || counts?.failed || counts?.unavailable || counts?.disabled);
+  const outdated = stale(finding);
+  const simulation = state.fixSimulation?.id === finding.id ? state.fixSimulation : undefined;
+  const impact = state.changeImpact?.id === finding.id ? state.changeImpact : undefined;
+  const canChange = state.workspace.trusted && state.scan.phase !== "running" && state.fileScan?.phase !== "running" &&
+    state.fixSimulation?.phase !== "running" && state.changeImpact?.phase !== "running";
+  const canSimulate = canChange && state.engineSetup.phase === "ready" && !state.healthChecking;
+  const showImpact = finding.path.toLowerCase().endsWith(".py") && state.changeImpactAvailable;
+  const signature = JSON.stringify([finding, scanner?.version, limitedTrace, outdated, canChange, canSimulate,
+    simulation, showImpact, impact, ai.mode, ai.busy, ai.pending === finding.id, aiResult]);
+  if (signature === lastDetail) return;
+  lastDetail = signature;
+
+  const sameFinding = detail.dataset.findingId === finding.id;
+  const openPanels = new Set(sameFinding
+    ? Array.from(detail.querySelectorAll<HTMLDetailsElement>("details[open][id]")).map(({ id }) => id) : []);
+  const focusId = sameFinding && detail.contains(document.activeElement) ? (document.activeElement as HTMLElement)?.id : "";
+  const previousQuestion = sameFinding ? detail.querySelector<HTMLSelectElement>("#ai-question")?.value : undefined;
+  const header = element("div", "detail-header");
+  header.appendChild(severityBadge(finding.severity));
+  if (finding.suppression) header.appendChild(element("span", "meta-text", "Suppressed"));
+  if (outdated) header.appendChild(element("span", "meta-text", "Needs re-scan"));
+  const back = action("Back to findings", closeDetail, "link");
+  back.classList.add("back-to-findings");
+  const source = action("Open source", () => api.postMessage({ type: "openFinding", id: finding.id }), "primary");
+  source.id = "open-source";
+  const primary = element("div", "scan-actions");
+  primary.appendChild(source);
+  if (!outdated) {
+    primary.appendChild(action("Discuss with Assistant", () => {
+      api.postMessage({ type: "assistantFinding", id: finding.id });
+      selectTab("assistant", true);
+    }, "link"));
+  }
+  const fix = finding.fix;
+  if (fix?.status === "available" && !outdated && !finding.suppression) {
+    const preview = action("Preview fix", () => api.postMessage({ type: "previewFix", id: finding.id }));
+    preview.id = "preview-fix";
+    preview.disabled = !canChange;
+    primary.appendChild(preview);
+    const simulate = action("Simulate fix", () => api.postMessage({ type: "simulateFix", id: finding.id }));
+    simulate.id = "simulate-fix";
+    simulate.disabled = !canSimulate;
+    primary.appendChild(simulate);
+  }
+  const status = outdated ? "A file in this finding changed after analysis. Scan again to refresh the evidence." :
+    finding.suppression ? "Suppression reason: " + finding.suppression.reason : "";
+  const guidance = guidanceFor(finding);
+  const cause = element("section", "detail-section");
+  cause.append(element("h3", undefined, "Why it matters"), element("p", "detail-body", guidance.summary));
+  const response = element("section", "detail-section");
+  const steps = element("ol", "guidance-steps");
+  steps.append(...guidance.steps.map((step) => element("li", undefined, step)));
+  response.append(element("h3", undefined, "What to do"), steps);
+  const description = element("p", "detail-body", finding.message);
+  const location = element("p", "finding-location detail-note", formatLocation(finding));
+
+  const technical = element("details", "disclosure");
+  technical.id = "finding-technical";
+  technical.open = openPanels.has(technical.id);
+  const meta = element("dl", "detail-meta");
+  appendMeta(meta, "Rule", finding.ruleId + (finding.ruleName ? " · " + finding.ruleName : ""));
+  appendMeta(meta, "Weakness (CWE)", finding.cwe === null ? "Unreported" : "CWE-" + finding.cwe);
+  appendMeta(meta, "Scanner", findingScanner(finding.ruleId) + (scanner?.version ? " " + scanner.version : ""));
+  appendMeta(meta, "Confidence", severityLabels[finding.confidence]);
+  appendMeta(meta, "Priority", priorityScore(finding) + " / 93. Based on severity, confidence, trace evidence and scanner agreement.");
+  if (finding.lineRange.length > 1) appendMeta(meta, "Also reported on", finding.lineRange.join(", "));
+  technical.append(element("summary", undefined, "Technical details"), meta);
+  if (fix && (fix.status !== "available" || !finding.suppression && !outdated)) {
+    technical.appendChild(element("p", "detail-note", fix.reason));
+  }
+  const nodes: HTMLElement[] = [back, header, element("h2", "detail-title", findingTitle(finding)), description, location, primary];
+  if (status) nodes.push(element("p", "detail-note", status));
+  if (simulation && (!outdated || simulation.phase === "running")) {
+    const result = element("section", "detail-section");
+    result.appendChild(element("h3", undefined, "What-if remediation"));
+    const details = element("div");
+    details.setAttribute("role", "status");
+    if (simulation.phase === "completed") {
+      const { before, after, added, removed, checks } = simulation.comparison;
+      const summary = element("dl", "detail-meta");
+      appendMeta(summary, "Original", plural(before.findings, "finding") + " across comparable checks");
+      appendMeta(summary, "Candidate", plural(after.findings, "finding") + " across comparable checks");
+      appendMeta(summary, "Target at this line", !before.target ? "Original scan did not reproduce the target" :
+        after.target ? "Still reported in the candidate" : "No longer reported in the candidate");
+      details.append(summary, element("p", "detail-note", "Single-file checks in isolation. Project-wide analysis and advisory lookups were outside this comparison. Deltas require complete checks with matching versions."));
+      const coverage = element("ul", "coverage-list");
+      for (const check of checks) {
+        coverage.appendChild(element("li", undefined, `${check.name} · original ${check.before.replaceAll("-", " ")} (${check.beforeFindings}) · candidate ${check.after.replaceAll("-", " ")} (${check.afterFindings})` +
+          (check.comparable ? " · compared" : " · excluded from delta")));
+      }
+      details.appendChild(coverage);
+      for (const [label, { groups, locations }] of [["Added", added], ["Removed", removed]] as const) {
+        if (!groups) continue;
+        const list = element("ul", "reference-list");
+        list.append(...locations.map(({ ruleId, line, count }) =>
+          element("li", undefined, ruleId + " · line " + line + (count > 1 ? " · " + plural(count, "observation") : ""))));
+        details.append(element("p", "detail-note", label + " · grouping by rule and line"), list);
+        if (groups > locations.length) details.appendChild(element("p", "detail-note", "Showing " + locations.length + " of " + groups + " groups."));
+      }
+    } else {
+      details.appendChild(element("p", "detail-note", simulation.message));
+    }
+    result.appendChild(details);
+    if (showImpact && simulation.phase === "completed") {
+      result.appendChild(action("Review potential change impact", () => {
+        const panel = document.getElementById("change-impact") as HTMLDetailsElement | null;
+        if (panel) {
+          panel.open = true;
+          byId("change-impact-summary").focus();
+        }
+      }, "link"));
+    }
+    if (simulation.phase === "running") {
+      const cancel = action("Cancel simulation", () => api.postMessage({ type: "cancelFixSimulation" }));
+      cancel.id = "cancel-fix-simulation";
+      result.appendChild(cancel);
+    }
+    nodes.push(result);
+  }
+  nodes.push(cause, response);
+  if (finding.trace?.length) {
+    const evidence = evidenceGraph(finding, finding.trace, scanner?.version, Boolean(limitedTrace));
+    evidence.open = openPanels.has(evidence.id);
+    nodes.push(evidence);
+  }
+  if (showImpact || impact) {
+    const panel = element("details", "disclosure");
+    panel.id = "change-impact";
+    panel.open = openPanels.has(panel.id);
+    const summary = element("summary", undefined, "Potential change impact");
+    summary.id = "change-impact-summary";
+    const check = action("Check local import relationships", () => api.postMessage({ type: "inspectChangeImpact", id: finding.id }));
+    check.id = "run-change-impact";
+    check.disabled = !canSimulate || !showImpact || outdated;
+    panel.append(summary, element("p", "detail-note", "Look for files that import this saved Python file directly or through other files. " +
+      "Dynamic imports, runtime behavior and files outside the bounded search are beyond this check."), check);
+    if (impact && (!outdated || impact.phase === "running")) {
+      const status = element("div");
+      status.setAttribute("role", "status");
+      panel.appendChild(status);
+      if (impact.phase === "completed") {
+        const { filesInspected, filesSkipped, limited, relationships } = impact.result;
+        status.appendChild(element("p", "detail-note", plural(filesInspected, "Python file") + " inspected" +
+          (filesSkipped ? " · " + plural(filesSkipped, "file") + " skipped" : "") +
+          (limited ? " · Search or binding coverage limited" : "") + "."));
+        if (!relationships.length) {
+          status.appendChild(element("p", "detail-note", "This check found no supported local import relationships."));
+        }
+        const list = element("ul", "evidence-observations");
+        for (const [index, edge] of relationships.entries()) {
+          const row = element("li", "evidence-node");
+          const link = action(edge.path + ":" + edge.line, () => api.postMessage({ type: "openImpactLocation", id: finding.id, index }), "link");
+          link.id = "impact-location-" + index;
+          link.setAttribute("aria-label", "Open import at " + edge.path + ":" + edge.line);
+          row.append(link, element("span", "meta-text", "Imports " + edge.imports + (edge.hops === 1 ? " · Direct" : " · " + edge.hops + " hops")));
+          for (const [caller, site] of edge.callers.entries()) {
+            const call = action(site.function + "() · line " + site.line,
+              () => api.postMessage({ type: "openImpactLocation", id: finding.id, index, caller }), "link");
+            call.id = "impact-caller-" + index + "-" + caller;
+            call.setAttribute("aria-label", "Open call using the import in " + site.function + " at " + edge.path + ":" + site.line);
+            row.appendChild(call);
+          }
+          list.appendChild(row);
+        }
+        if (list.childElementCount) panel.appendChild(list);
+      } else {
+        status.appendChild(element("p", "detail-note", impact.message));
+      }
+      if (impact.phase === "running") {
+        const cancel = action("Cancel change impact check", () => api.postMessage({ type: "cancelChangeImpact" }));
+        cancel.id = "cancel-change-impact";
+        panel.appendChild(cancel);
+      }
+    }
+    nodes.push(panel);
+  }
+  nodes.push(technical);
+
+  const assistance = element("details", "disclosure");
+  assistance.id = "finding-assistance";
+  assistance.open = openPanels.has(assistance.id);
+  assistance.appendChild(element("summary", undefined, "Finding assistance"));
+  appendFindingAi(assistance, finding, aiResult, previousQuestion, outdated);
+  nodes.push(assistance);
+  const suppression = action(finding.suppression ? "Restore finding" : "Suppress finding",
+    () => api.postMessage({ type: "toggleSuppression", id: finding.id }), "link");
+  suppression.id = "toggle-suppression";
+  suppression.disabled = !canChange || (outdated && !finding.suppression);
+  suppression.classList.add("detail-section");
+  nodes.push(suppression);
+  detail.replaceChildren(...nodes);
+  detail.dataset.findingId = finding.id;
+  if (focusId) {
+    const target = document.getElementById(focusId);
+    if (target?.matches(":enabled, summary")) target.focus({ preventScroll: true });
+    else if (focusId === "simulate-fix" && simulation?.phase === "running") byId("cancel-fix-simulation").focus({ preventScroll: true });
+    else if (focusId === "cancel-fix-simulation" && document.getElementById("simulate-fix")) byId("simulate-fix").focus({ preventScroll: true });
+    else if (focusId === "run-change-impact" && impact?.phase === "running") byId("cancel-change-impact").focus({ preventScroll: true });
+    else if (focusId === "cancel-change-impact" && showImpact) byId("run-change-impact").focus({ preventScroll: true });
+    else if (focusId === "ask-ai" || focusId === "cancel-finding-ai") {
+      byId("ai-question").focus({ preventScroll: true });
+    } else {
+      detail.focus({ preventScroll: true });
+    }
+  }
+}
+
+function evidenceGraph(finding: FindingView, trace: NonNullable<FindingView["trace"]>, version: string | null | undefined,
+  limited: boolean): HTMLDetailsElement {
+  const graph = element("details", "disclosure");
+  graph.id = "finding-trace";
+  const summary = element("summary", undefined, "Evidence graph · " + plural(trace.length, "step"));
+  summary.id = "evidence-graph-summary";
+  const path = element("ol", "evidence-path");
+  const roles = {
+    source: ["Input source", ""], assignment: ["Assignment", "Value assigned"],
+    argument: ["Argument", "Value passed to call"], return: ["Return", "Value returned"],
+    "call result": ["Call result", "Returned value received"], sink: ["Sink", "Value reaches the reported operation"],
+  };
+  trace.forEach((step, index) => {
+    const row = element("li", "evidence-step");
+    const [role, edge] = roles[step.kind];
+    if (index > 0) row.appendChild(element("span", "evidence-edge", edge));
+    const button = action(step.path + ":" + step.line,
+      () => api.postMessage({ type: "openTraceStep", id: finding.id, index }), "link");
+    button.id = "trace-step-" + index;
+    button.setAttribute("aria-label", role + " at " + step.path + ":" + step.line);
+    const node = element("div", "evidence-node");
+    node.append(element("strong", undefined, role), button);
+    row.appendChild(node);
+    path.appendChild(row);
+  });
+  graph.append(summary, element("p", "detail-note", "Semantic analyzer" + (version ? " " + version : "") +
+    " · " + severityLabels[finding.confidence] + " confidence. This inferred path covers supported code only. " +
+    "Runtime exploitability remains unverified."), path);
+  if (limited) graph.appendChild(element("p", "detail-note", "Scan coverage is incomplete. See Overview for gaps."));
+  if (finding.related?.length) {
+    const branch = element("section", "evidence-branch");
+    const list = element("ul", "evidence-observations");
+    finding.related.slice(0, 20).forEach((observation, index) => {
+      const row = element("li", "evidence-node");
+      const button = action(observation.path + ":" + observation.line,
+        () => api.postMessage({ type: "openRelatedObservation", id: finding.id, index }), "link");
+      button.id = "evidence-observation-" + index;
+      const rule = observation.scanner + " " + observation.ruleId;
+      button.setAttribute("aria-label", rule + " at " + observation.path + ":" + observation.line);
+      row.append(element("strong", undefined, rule), button);
+      if (observation.confidence) row.appendChild(element("span", "meta-text", severityLabels[observation.confidence] + " confidence"));
+      list.appendChild(row);
+    });
+    branch.append(element("h3", undefined, "Correlated at the sink"),
+      element("p", "detail-note", "Separate scanner observations on the same line for the same weakness class."), list);
+    if (finding.related.length > 20) branch.appendChild(element("p", "detail-note", "Showing 20 of " + finding.related.length + " observations."));
+    graph.appendChild(branch);
+  }
+  return graph;
+}
+
+
+const tasks: ReadonlyArray<readonly [AiFindingTask, string]> = [
+  ["explain", "Explain this finding"], ["cause", "What causes this?"], ["impact", "What could be affected?"],
+  ["trace", "Explain the evidence path"], ["remediation", "What should I change?"], ["proposal", "Review a patch proposal"],
+];
+const sectionNames: Record<AiSectionKind, string> = {
+  explanation: "Explanation", cause: "Cause", impact: "Impact", trace: "Evidence path",
+  remediation: "Remediation", summary: "Project summary",
+  answer: "Response",
+  "possible-risk": "Possible missed risk", "finding-assessment": "Possible false positive", "safer-alternative": "Safer alternative",
+};
+
+function appendFindingAi(container: HTMLElement, finding: FindingView, result: AiAnswer | null, previous: string | undefined, outdated: boolean): void {
+  if (!state) return;
+  const ai = state.ai;
+  const select = element("select");
+  select.id = "ai-question";
+  select.setAttribute("aria-label", "Assistance question");
+  for (const [task, label] of tasks) select.add(new Option(label, task));
+  select.value = previous ?? result?.task ?? "explain";
+  const ask = action(ai.mode === "off" ? "Show guidance" : "Ask", () => {
+    api.postMessage({ type: "askAi", id: finding.id, task: select.value as AiFindingTask });
+  });
+  ask.id = "ask-ai";
+  ask.disabled = ai.busy || outdated;
+  const controls = element("div", "assistance-controls");
+  controls.append(select, ask);
+  container.appendChild(controls);
+  if (ai.pending === finding.id) {
+    const cancel = action("Cancel request", () => api.postMessage({ type: "cancelAi" }));
+    cancel.id = "cancel-finding-ai";
+    container.appendChild(element("p", "detail-note", "Waiting for assistance…"));
+    container.lastElementChild?.setAttribute("role", "status");
+    container.appendChild(cancel);
+  }
+  if (result) {
+    appendAiAnswer(container, result);
+    if (result.proposal && !outdated && !finding.suppression && finding.fix?.status === "available") {
+      container.appendChild(action("Preview supported edit", () => api.postMessage({ type: "previewFix", id: finding.id })));
+    }
+  }
+}
+
+function appendAiAnswer(container: HTMLElement, answer: AiAnswer): void {
+  const attribution = answer.source === "deterministic" ? "Built-in guidance" :
+    answer.task === "second-opinion" ? "Unverified AI second opinion · " + answer.model :
+      "Unverified " + answer.source + " AI interpretation · " + answer.model;
+  container.append(element("p", "detail-body strong", attribution +
+    (answer.latencyMs === undefined ? "" : " · " + formatDuration(answer.latencyMs))),
+    element("p", "detail-note", answer.message));
+  const used = new Set<string>();
+  for (const section of answer.sections) {
+    container.append(element("h4", "detail-section", sectionNames[section.kind]), element("p", "detail-body", section.text),
+      element("p", "detail-note", "Evidence " + section.references.join(", ")));
+    for (const ref of section.references) used.add(ref);
+  }
+  if (answer.task === "conversation" && answer.source !== "deterministic" &&
+      answer.evidence.some(({ label }) => label === "Built-in SQL parameter guidance")) {
+    container.append(element("h4", "detail-section", "Built-in SQL guidance"),
+      element("p", "detail-body", SQL_PARAMETER_GUIDANCE));
+  }
+  const list = element("ul", "reference-list");
+  for (const reference of answer.evidence) {
+    if (used.has(reference.id)) list.appendChild(element("li", undefined, reference.id + " · " + reference.label));
+  }
+  if (list.childElementCount) {
+    const references = element("details", "disclosure");
+    references.append(element("summary", undefined, "Referenced evidence"), list);
+    container.appendChild(references);
+  }
+}
+
+function renderAi(): void {
+  if (!state) return;
+  const { ai, scan, workspace } = state;
+  const off = ai.mode === "off";
+  const cloud = ai.mode === "cloud";
+  const automatic = ai.mode === "auto";
+  const modelLabel = ai.selectedModel && !ai.status.includes(ai.selectedModel) ? " · " + ai.selectedModel : "";
+  setText(byId("ai-status"), off ? "AI disabled. Built-in guidance is available." :
+    ai.pending === PROJECT_AI_SUBJECT ? "Preparing the project summary…" :
+      modeLabels[ai.mode] + " AI" + modelLabel + ". " + ai.status);
+  byId<HTMLButtonElement>("ai-summary").disabled = ai.busy || scan.finishedAt === null ||
+    scan.phase === "failed" || state.stalePaths.length > 0;
+  byId("ai-summary").hidden = scan.finishedAt === null || scan.phase === "failed";
+  byId("ai-cancel").hidden = !ai.busy;
+  const answer = ai.projectResult?.subject === PROJECT_AI_SUBJECT && ai.projectResult.task === "summary" ? ai.projectResult : null;
+  const signature = JSON.stringify(answer);
+  if (signature !== lastProject) {
+    lastProject = signature;
+    const result = byId("ai-project-result");
+    result.hidden = !answer;
+    result.replaceChildren();
+    if (answer) appendAiAnswer(result, answer);
+  }
+  if (tab !== "settings") return;
+  setText(byId("ai-health-status"), ai.status);
+  byId<HTMLSelectElement>("ai-mode").value = ai.mode;
+  byId("ai-config").hidden = off;
+  byId("ai-provider-field").hidden = ai.mode !== "local";
+  byId<HTMLSelectElement>("ai-provider").value = ai.localProvider;
+  byId("ai-endpoint").hidden = automatic;
+  byId("ai-key").hidden = !ai.endpoint || automatic || (!cloud && ai.localProvider !== "openai");
+  setText(byId("ai-endpoint-label"), (cloud ? "OpenAI-compatible provider · " : "") +
+    (ai.endpoint ?? "Set an endpoint to connect."));
+  byId<HTMLInputElement>("ai-source").checked = ai.sourceContext;
+  setText(byId("ai-privacy"), cloud ?
+    "Each cloud request requires approval. Requests use normalized findings and file aliases. API keys are stored in VS Code." :
+    "Requests go to a loopback address. With source context on, Code Sentinel can include the shape of an already open source line.");
+  byId("ai-cancel-settings").hidden = !ai.busy;
+  for (const id of ["ai-refresh", "ai-test"]) {
+    byId<HTMLButtonElement>(id).disabled = ai.busy || !workspace.trusted || !ai.endpoint;
+  }
+
+  const models = byId<HTMLSelectElement>("ai-model");
+  const modelKey = JSON.stringify([ai.models, ai.selectedModel, ai.configuredModel]);
+  if (modelKey !== lastModels) {
+    lastModels = modelKey;
+    const options = ai.models.map(({ name, bytes }) => new Option(name +
+      (bytes === null ? "" : " · " + (bytes / 1e9).toFixed(2) + " GB"), name));
+    if (!options.some(({ value }) => value === ai.selectedModel)) {
+      options.unshift(new Option(ai.selectedModel ? ai.selectedModel + " (configured)" :
+        ai.models.length ? "Select a model" : "Refresh to list models", ""));
+      options[0].disabled = true;
+    }
+    models.replaceChildren(...options);
+  }
+  models.value = ai.models.some(({ name }) => name === ai.selectedModel) ? ai.selectedModel ?? "" : "";
+  models.disabled = ai.busy || !workspace.trusted || !ai.models.length;
+  const recommendation = !cloud && (automatic || ai.localProvider === "ollama") &&
+    ai.models.some(({ name }) => name === "qwen3:1.7b");
+  setText(byId("ai-model-info"), [
+    automatic && !ai.configuredModel && ai.selectedModel ? "Automatic selection: " + ai.selectedModel + "." : "",
+    recommendation ? "Laptop benchmark recommendation: qwen3:1.7b." : "",
+  ].filter(Boolean).join(" "));
+}
+
+function appendMeta(list: HTMLElement, label: string, value: string): void {
+  const row = element("div", "detail-meta-row");
+  row.append(element("dt", undefined, label), element("dd", undefined, value));
+  list.appendChild(row);
+}
+
+function renderAssistant(): void {
+  if (!state?.ai.assistant) return;
+  const { ai, scan, stalePaths, workspace } = state;
+  const assistant = ai.assistant;
+  const chatting = ai.pending === CONVERSATION_AI_SUBJECT;
+  const protocol = ai.mode === "cloud" ? "Cloud provider" :
+    ai.mode === "auto" || ai.localProvider === "ollama" ? "Local Ollama" : "Local OpenAI-compatible";
+  const provider = ai.mode === "off" ? "AI disabled · Built-in guidance" :
+    protocol + " · " + (ai.selectedModel ?? "No model selected");
+  setText(byId("assistant-provider"), provider);
+  setText(byId("assistant-context"), assistant.label);
+  setText(byId("assistant-status"), ai.busy && !chatting ? "Another AI action is in progress." : assistant.status);
+  setText(byId("assistant-shape"), assistant.shape ?? "");
+  byId("assistant-shape-details").hidden = !assistant.shape;
+  byId("assistant-review-controls").hidden = !assistant.shape;
+  byId<HTMLButtonElement>("assistant-review").disabled = ai.busy || ai.mode === "off" || !workspace.trusted;
+  for (const [id, context] of [["assistant-general", "general"], ["assistant-project", "project"],
+    ["assistant-selection", "selection"]] as const) {
+    byId(id).setAttribute("aria-pressed", String(assistant.context === context || (context === "selection" && assistant.context === "review")));
+  }
+  byId<HTMLButtonElement>("assistant-project").disabled = scan.finishedAt === null ||
+    (scan.phase !== "completed" && scan.phase !== "partial") || stalePaths.length > 0;
+  byId<HTMLButtonElement>("assistant-selection").disabled = !workspace.trusted;
+  byId("assistant-cancel").hidden = !chatting;
+  byId("assistant-retry").hidden = !assistant.turns.length;
+  byId<HTMLButtonElement>("assistant-retry").disabled = ai.busy;
+  byId("assistant-new").hidden = !assistant.turns.length;
+  byId("assistant-clear").hidden = !assistant.turns.length && assistant.context === "general";
+  const question = byId<HTMLTextAreaElement>("assistant-question");
+  if (lastAssistantContext && lastAssistantContext !== assistant.label) question.value = "";
+  lastAssistantContext = assistant.label;
+  byId<HTMLButtonElement>("assistant-send").disabled = ai.busy || !question.value.trim();
+  if (lastAssistantTurns === assistant.turns) return;
+  lastAssistantTurns = assistant.turns;
+  const transcript = byId("assistant-turns");
+  const follow = document.documentElement.scrollHeight - window.scrollY - innerHeight < 160 ||
+    document.activeElement === question;
+  transcript.replaceChildren(...assistant.turns.map(({ question, answer }, index) => {
+    const turn = element("article", "assistant-turn");
+    turn.appendChild(element("p", "assistant-question", question));
+    if (answer) appendAiAnswer(turn, answer);
+    else if (index === assistant.turns.length - 1 && chatting) {
+      turn.appendChild(element("p", "status-detail", "Waiting for a response…"));
+    }
+    return turn;
+  }));
+  if (transcript.childElementCount && follow) {
+    byId("assistant-form").scrollIntoView({ block: "nearest" });
+  }
+}
+
+function renderHistory(): void {
+  if (!state) return;
+  const { scan, workspace, fileScan } = state;
+  const busy = scan.phase === "running" || fileScan?.phase === "running";
+  byId("export-report").hidden = scan.finishedAt === null || busy;
+  for (const id of ["scan-history", "manage-suppressions"]) {
+    byId<HTMLButtonElement>(id).disabled = busy || !workspace.trusted || !workspace.folders.length ||
+      (!!state.engineSetup && state.engineSetup.phase !== "ready");
+  }
+  byId<HTMLButtonElement>("undo-last-fix").disabled = !workspace.trusted || busy;
+  const recent = scan.history?.recent ?? [];
+  const signature = JSON.stringify([recent, scan.findingsRefreshed]);
+  if (signature === lastHistory) return;
+  lastHistory = signature;
+  setText(byId("history-status"), recent.length
+    ? "Each row compares against its recorded baseline. Possibly moved findings stay unobserved. External advisory differences are tracked separately from code remediation."
+    : scan.findingsRefreshed ? "File re-scans updated the current results. Browse saved scans to see earlier project comparisons."
+      : "Run a project scan to build a local history, or browse scans saved in earlier sessions.");
+  byId("history-list").replaceChildren(...recent.map((entry) => {
+    const row = element("li");
+    const baseline = recent.find(({ id }) => id === entry.baselineId);
+    const comparison = entry.baselineId === null ? "No comparable baseline" :
+      "Baseline #" + entry.baselineId + (baseline ? " · " + formatDate(baseline.finishedAt) : "");
+    const details = [
+      entry.phase === "completed" ? "Complete" : entry.phase === "partial" ? "Limited coverage" : entry.phase,
+      entry.new + " new", entry.recurring + " recurring",
+      entry.potentiallyResolved === null ? "Resolution comparison unavailable" : entry.potentiallyResolved + " potentially resolved",
+    ];
+    if (entry.unobserved != null) details.push(entry.unobserved + " unobserved");
+    if (entry.possiblyMoved) details.push(entry.possiblyMoved + " possibly moved");
+    if (entry.advisoriesNotObserved) details.push(entry.advisoriesNotObserved + " advisories no longer observed");
+    if (entry.advisoriesWithChangedDeclarations) details.push(entry.advisoriesWithChangedDeclarations + " of those on manifests with changed exact declarations");
+    if (entry.suppressed != null) details.push(entry.suppressed + " suppressed and observed");
+    if (entry.suppressedNotObserved) details.push(entry.suppressedNotObserved + " suppressed and absent");
+    row.append(element("strong", undefined, "Scan #" + entry.id + " · " + formatDate(entry.finishedAt)),
+      element("p", "status-detail", comparison), element("p", "status-detail", details.join(" · ")));
+    return row;
+  }));
+}
+
+function renderHealth(): void {
+  if (!state) return;
+  const { health, healthChecking } = state;
+  byId<HTMLButtonElement>("run-diagnostics").disabled = healthChecking;
+  const signature = JSON.stringify([health, healthChecking]);
+  if (signature === lastHealth) return;
+  lastHealth = signature;
+  const summary = healthChecking ? "Checking the local engine…" :
+    !health.items.length ? "Diagnostics have not run." :
+      health.level === "error" ? "Setup needs attention." : health.level === "warning"
+        ? "Some checks have limited availability." : "Engine checks passed.";
+  setText(byId("health-summary"), summary);
+  byId("health-list").replaceChildren(...health.items.map(healthRow));
+}
+
+function healthRow(item: HealthItem): HTMLElement {
+  const row = element("li", "health-item");
+  const header = element("div", "health-item-header level-" + item.level);
+  const label = { ok: "Ready", warning: "Limited", error: "Action needed", unknown: "Unchecked" };
+  header.append(element("h3", undefined, item.label), element("span", "health-badge", label[item.level]));
+  row.append(header, element("p", "status-detail", item.detail));
+  if (item.action !== null) {
+    const type = item.action;
+    const labels = { runDiagnostics: "Check again", openSettings: "Open VS Code settings", showOutput: "Show output" };
+    row.appendChild(action(labels[type], () => api.postMessage({ type })));
+  }
+  return row;
+}
+
+function selectTab(name: Tab, focus: boolean): void {
+  tab = name;
+  for (const name of tabs) {
+    const button = byId("tab-" + name);
+    const active = tab === name;
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
+    byId("panel-" + name).hidden = !active;
+  }
+  if (tab === "findings") {
+    renderResults();
+    renderDetail();
+  }
+  if (tab === "history") renderHistory();
+  if (tab === "assistant") renderAssistant();
+  if (tab === "settings") {
+    renderAi();
+    renderHealth();
+  }
+  if (focus) byId("tab-" + name).focus();
+}
+
+function syncSeverityChips(): void {
+  document.querySelectorAll<HTMLButtonElement>(".chip").forEach((chip) => {
+    chip.setAttribute("aria-pressed", String(filters.severities.includes(chip.dataset.severity as Severity)));
+  });
+}
+
+function changeFilters(): void {
+  page = 0;
+  renderResults();
+}
+
+const fixedActions: Record<string, WebviewMessage> = {
+  "scan-button": { type: "scanProject" }, "scan-file": { type: "scanActiveFile" }, "cancel-button": { type: "cancelScan" },
+  "scan-history": { type: "showHistory" }, "export-report": { type: "exportReport" },
+  "export-sbom": { type: "exportSbom" },
+  "manage-suppressions": { type: "manageSuppressions" }, "undo-last-fix": { type: "undoLastFix" },
+  "run-diagnostics": { type: "runDiagnostics" }, "open-settings": { type: "openSettings" },
+  "choose-engine": { type: "chooseEngine" }, "check-engine": { type: "runDiagnostics" },
+  "engine-recheck": { type: "runDiagnostics" },
+  "ai-summary": { type: "summarizeAi" }, "ai-cancel": { type: "cancelAi" }, "ai-cancel-settings": { type: "cancelAi" },
+  "ai-refresh": { type: "refreshAiModels" }, "ai-test": { type: "testAi" },
+  "ai-endpoint": { type: "editAiEndpoint" }, "ai-key": { type: "manageAiKey" },
+  "assistant-general": { type: "assistantContext", context: "general" },
+  "assistant-project": { type: "assistantContext", context: "project" },
+  "assistant-selection": { type: "assistantSelection" }, "assistant-review": { type: "assistantSecondOpinion" },
+  "assistant-retry": { type: "assistantRetry" },
+  "assistant-cancel": { type: "cancelAi" },
+};
+for (const [id, message] of Object.entries(fixedActions)) {
+  byId(id).addEventListener("click", () => api.postMessage(message));
+}
+byId("banner-action").addEventListener("click", () => {
+  selectTab("settings", true);
+  byId<HTMLDetailsElement>("engine-setup").open = true;
+  byId("engine-setup").scrollIntoView({ block: "nearest" });
+});
+
+byId("view-findings").addEventListener("click", () => selectTab("findings", true));
+byId("open-assistant").addEventListener("click", () => selectTab("assistant", true));
+byId("engine-guide").addEventListener("click", () => {
+  selectTab("settings", true);
+  byId<HTMLDetailsElement>("engine-install-steps").open = true;
+});
+byId("ai-setup").addEventListener("click", () => selectTab("settings", true));
+const question = byId<HTMLTextAreaElement>("assistant-question");
+question.addEventListener("input", renderAssistant);
+question.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    byId<HTMLFormElement>("assistant-form").requestSubmit();
+  }
+});
+byId("assistant-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!state || state.ai.busy || !question.value.trim()) return;
+  api.postMessage({ type: "assistantAsk", question: question.value });
+  question.value = "";
+  question.focus();
+  renderAssistant();
+});
+for (const [id, type] of [["assistant-new", "assistantNew"], ["assistant-clear", "assistantClear"]] as const) {
+  byId(id).addEventListener("click", () => {
+    question.value = "";
+    api.postMessage({ type });
+    question.focus();
+  });
+}
+const suppressed = byId<HTMLInputElement>("show-suppressed");
+suppressed.addEventListener("change", () => {
+  showSuppressed = suppressed.checked;
+  changeFilters();
+});
+const search = byId<HTMLInputElement>("search");
+search.addEventListener("input", () => {
+  filters.search = search.value;
+  changeFilters();
+});
+document.querySelectorAll<HTMLButtonElement>(".chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    const severity = chip.dataset.severity as Severity;
+    filters.severities = filters.severities.includes(severity)
+      ? filters.severities.filter((item) => item !== severity) : [...filters.severities, severity];
+    syncSeverityChips();
+    changeFilters();
+  });
+});
+
+function selectOnChange(id: string, handle: (value: string) => void): void {
+  const select = byId<HTMLSelectElement>(id);
+  select.addEventListener("change", () => handle(select.value));
+}
+selectOnChange("confidence", (value) => { filters.minConfidence = value as Severity | "any"; changeFilters(); });
+selectOnChange("sort", (value) => {
+  sortKey = value as FindingSortKey;
+  changeFilters();
+});
+selectOnChange("group", (value) => { groupKey = value as FindingGroupKey; changeFilters(); });
+selectOnChange("workspace-select", (id) => api.postMessage({ type: "selectWorkspace", id }));
+selectOnChange("ai-mode", (mode) => api.postMessage({ type: "setAiMode", mode: mode as AiMode }));
+selectOnChange("ai-provider", (provider) => api.postMessage({ type: "setAiProvider", provider: provider as "ollama" | "openai" }));
+selectOnChange("ai-model", (model) => api.postMessage({ type: "selectAiModel", model }));
+byId("ai-source").addEventListener("change", () => {
+  api.postMessage({ type: "setAiSourceContext", enabled: byId<HTMLInputElement>("ai-source").checked });
+});
+byId("sort-direction").addEventListener("click", () => {
+  sortDirection = sortDirection === "asc" ? "desc" : "asc";
+  const label = sortDirection === "asc" ? "Ascending" : "Descending";
+  setText(byId("sort-direction"), label);
+  byId("sort-direction").setAttribute("aria-label", "Sort direction: " + label.toLowerCase());
+  changeFilters();
+});
+for (const [id, direction] of [["prev-page", -1], ["next-page", 1]] as const) {
+  byId(id).addEventListener("click", () => {
+    page += direction;
+    renderResults();
+    (byId("findings-list").querySelector<HTMLElement>(".finding-row") ?? byId("search")).focus();
+  });
+}
+
+for (const [index, name] of tabs.entries()) {
+  const button = byId("tab-" + name);
+  button.addEventListener("click", () => selectTab(name, false));
+  button.addEventListener("keydown", (event) => {
+    const key = (event as KeyboardEvent).key;
+    const next = key === "Home" ? 0 : key === "End" ? tabs.length - 1 :
+      key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length :
+        key === "ArrowRight" ? (index + 1) % tabs.length : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    selectTab(tabs[next], true);
+  });
+}
+byId("finding-detail").addEventListener("keydown", (event) => {
+  if ((event as KeyboardEvent).key === "Escape") closeDetail();
+});
+api.postMessage({ type: "ready" });

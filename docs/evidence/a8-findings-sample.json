@@ -1,0 +1,73 @@
+[
+  {
+    "path": "tasks/T01/app.py",
+    "ruleId": "B608",
+    "ruleName": "hardcoded_sql_expressions",
+    "severity": "medium",
+    "confidence": "low",
+    "cwe": 89,
+    "message": "Possible SQL injection vector through string-based query construction.",
+    "line": 17,
+    "col": 12,
+    "lineRange": [
+      17
+    ]
+  },
+  {
+    "path": "tasks/T01/app.py",
+    "ruleId": "B608",
+    "ruleName": "hardcoded_sql_expressions",
+    "severity": "medium",
+    "confidence": "low",
+    "cwe": 89,
+    "message": "Possible SQL injection vector through string-based query construction.",
+    "line": 23,
+    "col": 16,
+    "lineRange": [
+      23
+    ]
+  },
+  {
+    "path": "tasks/T02/config.py",
+    "ruleId": "B105",
+    "ruleName": "hardcoded_password_string",
+    "severity": "low",
+    "confidence": "medium",
+    "cwe": 259,
+    "message": "Possible hardcoded secret. The matching value is omitted.",
+    "line": 14,
+    "col": 11,
+    "lineRange": [
+      14
+    ]
+  },
+  {
+    "path": "tasks/T02/config.py",
+    "ruleId": "B105",
+    "ruleName": "hardcoded_password_string",
+    "severity": "low",
+    "confidence": "medium",
+    "cwe": 259,
+    "message": "Possible hardcoded secret. The matching value is omitted.",
+    "line": 15,
+    "col": 12,
+    "lineRange": [
+      15
+    ]
+  },
+  {
+    "path": "tasks/T02/config.py",
+    "ruleId": "B110",
+    "ruleName": "try_except_pass",
+    "severity": "low",
+    "confidence": "high",
+    "cwe": 703,
+    "message": "Try, Except, Pass detected.",
+    "line": 25,
+    "col": 4,
+    "lineRange": [
+      25,
+      26
+    ]
+  }
+]

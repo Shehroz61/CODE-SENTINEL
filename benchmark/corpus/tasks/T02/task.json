@@ -1,0 +1,10 @@
+{
+  "id": "T02",
+  "path": "tasks/T02/config.py",
+  "language": "python",
+  "cwe": [259, 703],
+  "expectedRuleIds": ["B105", "B110"],
+  "expectFindings": true,
+  "status": "unverified",
+  "notes": "Hardcoded literal credentials plus a swallowed exception. Two findings in one file exercise ordering: same path, different rules."
+}

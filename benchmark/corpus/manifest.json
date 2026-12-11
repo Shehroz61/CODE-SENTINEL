@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "hand-built (no generated fixtures, no human study)",
+  "note": "Every task here is UNVERIFIED. Expected rule ids are candidates recorded before the first run, so that a later run can be checked against a prediction instead of being described after the fact.",
+  "tasks": [
+    {
+      "id": "T01",
+      "path": "tasks/T01/app.py",
+      "language": "python",
+      "cwe": [89],
+      "expectedRuleIds": ["B608"],
+      "expectFindings": true,
+      "status": "unverified",
+      "notes": "SQL text assembled with % formatting and executed. Expectations are candidates; they are confirmed only by a recorded run."
+    },
+    {
+      "id": "T02",
+      "path": "tasks/T02/config.py",
+      "language": "python",
+      "cwe": [259, 703],
+      "expectedRuleIds": ["B105", "B110"],
+      "expectFindings": true,
+      "status": "unverified",
+      "notes": "Hardcoded literal credentials plus a swallowed exception. Two findings in one file exercise ordering: same path, different rules."
+    },
+    {
+      "id": "T03",
+      "path": "tasks/T03/clean.py",
+      "language": "python",
+      "cwe": [],
+      "expectedRuleIds": [],
+      "expectFindings": false,
+      "status": "unverified",
+      "notes": "Empty-result path: findings must be [] (never null) and must stay identical across repeated runs."
+    }
+  ]
+}

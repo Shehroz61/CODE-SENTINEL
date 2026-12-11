@@ -1,0 +1,51 @@
+# CODE SENTINEL engine
+#
+# Versions are pinned to the exact builds recorded in docs/dependencies.md.
+# `pytest` is deliberately NOT patch-pinned: no verified release number has been
+# transcribed yet, and inventing one is forbidden. The exact release is pinned at
+# install time (approval item 4/5) and recorded under docs/evidence/.
+#
+# Build can be run with `python -m pip wheel --no-build-isolation` against a
+# virtual environment that has `setuptools` installed; `scripts/setup.ps1` does
+# that. The resulting wheel is installed normally (never editable): the
+# extension launches the interpreter of the environment the wheel is installed
+# into, so the package must be importable from site-packages.
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sentinel-engine"
+version = "0.7.0"
+description = "CODE SENTINEL analysis sidecar (framed JSON-RPC on stdio)"
+requires-python = ">=3.14"
+dependencies = [
+    "bandit==1.9.4",
+    "pydantic==2.14.4",
+    "PyYAML==6.0.4",
+    "stevedore==5.10.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+audit = ["pip-audit==2.10.1"]
+
+[project.scripts]
+sentinel-engine = "sentinel_engine.__main__:main"
+
+# Explicit src layout: without this mapping setuptools would place the modules
+# at the wheel root or fail to find them at all.
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["sentinel_engine*"]
+
+[tool.setuptools.package-data]
+"sentinel_engine.adapters" = ["opengrep_rules.yml", "gitleaks.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

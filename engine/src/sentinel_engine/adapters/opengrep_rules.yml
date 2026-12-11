@@ -1,0 +1,15 @@
+rules:
+  - id: python-yaml-unsafe-load
+    languages: [python]
+    severity: WARNING
+    message: Use a safe YAML loader for untrusted data.
+    pattern-either:
+      - pattern: yaml.load($DATA)
+      - pattern: yaml.unsafe_load(...)
+  - id: python-tls-verification-disabled
+    languages: [python]
+    severity: WARNING
+    message: Keep TLS certificate verification enabled.
+    pattern-either:
+      - pattern: requests.get(..., verify=False, ...)
+      - pattern: requests.post(..., verify=False, ...)

@@ -1,0 +1,147 @@
+[
+  {
+    "name": "annotated-types",
+    "version": "0.8.0",
+    "licenseExpression": "MIT",
+    "licenseClassifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "licenseField": "",
+    "noticeFiles": [
+      "annotated_types-0.8.0.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "name": "bandit",
+    "version": "1.9.4",
+    "licenseExpression": null,
+    "licenseClassifiers": [],
+    "licenseField": "Apache-2.0",
+    "noticeFiles": [
+      "bandit-1.9.4.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "name": "colorama",
+    "version": "0.4.6",
+    "licenseExpression": null,
+    "licenseClassifiers": [
+      "License :: OSI Approved :: BSD License"
+    ],
+    "licenseField": "",
+    "noticeFiles": [
+      "colorama-0.4.6.dist-info/licenses/LICENSE.txt"
+    ]
+  },
+  {
+    "name": "markdown-it-py",
+    "version": "4.3.0",
+    "licenseExpression": null,
+    "licenseClassifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "licenseField": "",
+    "noticeFiles": [
+      "markdown_it_py-4.3.0.dist-info/licenses/LICENSE",
+      "markdown_it_py-4.3.0.dist-info/licenses/LICENSE.markdown-it"
+    ]
+  },
+  {
+    "name": "mdurl",
+    "version": "0.1.2",
+    "licenseExpression": null,
+    "licenseClassifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "licenseField": "",
+    "noticeFiles": [
+      "mdurl-0.1.2.dist-info/LICENSE"
+    ]
+  },
+  {
+    "name": "pydantic",
+    "version": "2.14.4",
+    "licenseExpression": "MIT",
+    "licenseClassifiers": [],
+    "licenseField": "",
+    "noticeFiles": [
+      "pydantic-2.14.4.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "name": "pydantic_core",
+    "version": "2.50.5",
+    "licenseExpression": "MIT",
+    "licenseClassifiers": [],
+    "licenseField": "",
+    "noticeFiles": [
+      "pydantic_core-2.50.5.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "name": "Pygments",
+    "version": "2.21.0",
+    "licenseExpression": "BSD-2-Clause",
+    "licenseClassifiers": [],
+    "licenseField": "",
+    "noticeFiles": [
+      "pygments-2.21.0.dist-info/licenses/AUTHORS",
+      "pygments-2.21.0.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "name": "PyYAML",
+    "version": "6.0.4",
+    "licenseExpression": null,
+    "licenseClassifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "licenseField": "MIT",
+    "noticeFiles": [
+      "pyyaml-6.0.4.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "name": "rich",
+    "version": "15.0.0",
+    "licenseExpression": null,
+    "licenseClassifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "licenseField": "MIT",
+    "noticeFiles": [
+      "rich-15.0.0.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "name": "stevedore",
+    "version": "5.10.0",
+    "licenseExpression": "Apache-2.0",
+    "licenseClassifiers": [],
+    "licenseField": "",
+    "noticeFiles": [
+      "stevedore-5.10.0.dist-info/licenses/AUTHORS",
+      "stevedore-5.10.0.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "name": "typing_extensions",
+    "version": "4.16.0",
+    "licenseExpression": "PSF-2.0",
+    "licenseClassifiers": [],
+    "licenseField": "",
+    "noticeFiles": [
+      "typing_extensions-4.16.0.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "name": "typing-inspection",
+    "version": "0.4.5",
+    "licenseExpression": "MIT",
+    "licenseClassifiers": [],
+    "licenseField": "",
+    "noticeFiles": [
+      "typing_inspection-0.4.5.dist-info/licenses/LICENSE"
+    ]
+  }
+]

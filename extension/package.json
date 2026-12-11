@@ -1,0 +1,266 @@
+{
+  "name": "code-sentinel",
+  "displayName": "CODE SENTINEL",
+  "description": "Local Python security analysis inside VS Code, with optional public dependency advisory lookup.",
+  "version": "0.7.0",
+  "publisher": "code-sentinel-fyp",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.146.0"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:python",
+    "onView:codeSentinel.workspace",
+    "onCommand:codeSentinel.openWorkspace",
+    "onCommand:codeSentinel.scanActiveFile",
+    "onCommand:codeSentinel.scanProject",
+    "onCommand:codeSentinel.exportProjectReport",
+    "onCommand:codeSentinel.exportRemediationEvidence",
+    "onCommand:codeSentinel.verifyRemediationReceipt",
+    "onCommand:codeSentinel.showScanHistory",
+    "onCommand:codeSentinel.manageSuppressions",
+    "onCommand:codeSentinel.toggleActiveSuppression",
+    "onCommand:codeSentinel.cancelScan",
+    "onCommand:codeSentinel.runDiagnostics",
+    "onCommand:codeSentinel.openSettings",
+    "onCommand:codeSentinel.undoLastFix",
+    "onCommand:codeSentinel.testAi",
+    "onCommand:codeSentinel.chooseAiModel",
+    "onCommand:codeSentinel.manageAiKey",
+    "onCommand:codeSentinel.summarizeAi",
+    "onCommand:codeSentinel.explainActiveAi",
+    "onCommand:codeSentinel.cancelAi"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "codeSentinel.chooseEngine",
+        "title": "Code Sentinel: Choose Engine Interpreter"
+      },
+      {
+        "command": "codeSentinel.openAssistant",
+        "title": "Code Sentinel: Open Sentinel Assistant"
+      },
+      {
+        "command": "codeSentinel.reviewSelectedCode",
+        "title": "Code Sentinel: Request Second Opinion on Selected Code"
+      },
+      {
+        "command": "codeSentinel.useAssistantSelection",
+        "title": "Code Sentinel: Discuss Selected Python in Assistant"
+      },
+      {
+        "command": "codeSentinel.testAi",
+        "title": "Code Sentinel: Test AI Connection"
+      },
+      {
+        "command": "codeSentinel.chooseAiModel",
+        "title": "Code Sentinel: Select AI Model"
+      },
+      {
+        "command": "codeSentinel.manageAiKey",
+        "title": "Code Sentinel: Manage AI API Key"
+      },
+      {
+        "command": "codeSentinel.summarizeAi",
+        "title": "Code Sentinel: Summarize Project Security"
+      },
+      {
+        "command": "codeSentinel.explainActiveAi",
+        "title": "Code Sentinel: Explain Active Finding"
+      },
+      {
+        "command": "codeSentinel.cancelAi",
+        "title": "Code Sentinel: Cancel AI Request"
+      },
+      {
+        "command": "codeSentinel.openWorkspace",
+        "title": "Code Sentinel: Open Security Workspace"
+      },
+      {
+        "command": "codeSentinel.scanActiveFile",
+        "title": "Code Sentinel: Scan Active File"
+      },
+      {
+        "command": "codeSentinel.scanProject",
+        "title": "Code Sentinel: Scan Project",
+        "icon": "$(play)"
+      },
+      {
+        "command": "codeSentinel.exportProjectReport",
+        "title": "Code Sentinel: Export Project Report",
+        "icon": "$(export)"
+      },
+      {
+        "command": "codeSentinel.exportDependencySbom",
+        "title": "Code Sentinel: Export CycloneDX Dependency SBOM"
+      },
+      {
+        "command": "codeSentinel.exportRemediationEvidence",
+        "title": "Code Sentinel: Export Last Remediation Evidence"
+      },
+      {
+        "command": "codeSentinel.verifyRemediationReceipt",
+        "title": "Code Sentinel: Verify Remediation Receipt"
+      },
+      {
+        "command": "codeSentinel.showScanHistory",
+        "title": "Code Sentinel: Show Scan History",
+        "icon": "$(history)"
+      },
+      {
+        "command": "codeSentinel.manageSuppressions",
+        "title": "Code Sentinel: Manage Suppressions"
+      },
+      {
+        "command": "codeSentinel.toggleActiveSuppression",
+        "title": "Code Sentinel: Suppress or Restore Active Finding"
+      },
+      {
+        "command": "codeSentinel.cancelScan",
+        "title": "Code Sentinel: Cancel Scan"
+      },
+      {
+        "command": "codeSentinel.runDiagnostics",
+        "title": "Code Sentinel: Run Engine Diagnostics",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "codeSentinel.openSettings",
+        "title": "Code Sentinel: Open Settings"
+      },
+      {
+        "command": "codeSentinel.undoLastFix",
+        "title": "Code Sentinel: Undo Last Applied Fix"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codeSentinel",
+          "title": "CODE SENTINEL",
+          "icon": "media/sentinel.svg"
+        }
+      ]
+    },
+    "views": {
+      "codeSentinel": [
+        {
+          "id": "codeSentinel.workspace",
+          "name": "Security Workspace",
+          "type": "webview"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "codeSentinel.scanProject",
+          "when": "view == codeSentinel.workspace",
+          "group": "navigation@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "CODE SENTINEL",
+      "properties": {
+        "codeSentinel.scanOnSave": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Scan a saved Python file in a trusted workspace when Code Sentinel is idle."
+        },
+        "codeSentinel.ai.mode": {
+          "type": "string",
+          "enum": ["off", "auto", "local", "cloud"],
+          "default": "off",
+          "scope": "application",
+          "description": "Off uses deterministic assistance. Auto discovers loopback Ollama. Local uses the configured loopback provider. Cloud uses the configured HTTPS provider with per-request approval."
+        },
+        "codeSentinel.ai.localProvider": {
+          "type": "string",
+          "enum": ["ollama", "openai"],
+          "default": "ollama",
+          "scope": "application",
+          "description": "API protocol for explicitly configured local AI. Auto always checks the default Ollama endpoint."
+        },
+        "codeSentinel.ai.localEndpoint": {
+          "type": "string",
+          "default": "http://127.0.0.1:11434",
+          "scope": "application",
+          "description": "Loopback Ollama origin or OpenAI-compatible API base, such as http://127.0.0.1:1234/v1."
+        },
+        "codeSentinel.ai.localModel": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Installed local model. Auto can choose an eligible model when this is empty. Local requires an exact model name."
+        },
+        "codeSentinel.ai.cloudEndpoint": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "HTTPS OpenAI-compatible API base. Use Manage AI API Key to store credentials in VS Code SecretStorage."
+        },
+        "codeSentinel.ai.cloudModel": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Exact model ID offered by the cloud endpoint."
+        },
+        "codeSentinel.ai.sourceContext": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Include a redacted token shape from the finding line when available. Raw source remains local. Cloud requests require one-time approval."
+        },
+        "codeSentinel.ai.timeoutSeconds": {
+          "type": "number",
+          "default": 45,
+          "minimum": 5,
+          "maximum": 120,
+          "scope": "application",
+          "description": "Maximum wait for an AI inference request. Scanner timeouts are independent."
+        },
+        "codeSentinel.dependencyAudit": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Allow dependency scanning to send exact pinned package names and versions to the public PyPI advisory service. Requires network access. Source files and manifest text stay local."
+        },
+        "codeSentinel.policy.severityThreshold": {
+          "type": "string",
+          "enum": ["off", "low", "medium", "high"],
+          "default": "off",
+          "scope": "resource",
+          "description": "Show an Overview policy summary for observed findings at or above this severity. This preference leaves scan results, history and exports unchanged."
+        },
+        "codeSentinel.pythonPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Full path to Python with the Code Sentinel engine installed. Leave empty to discover the per-user installation or verify Python on PATH."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package:rc": "vsce package --allow-missing-repository --skip-license",
+    "build": "node esbuild.mjs",
+    "types": "tsc --noEmit",
+    "test": "node --test test",
+    "test:host": "node test-host/run.mjs"
+  },
+  "devDependencies": {
+    "@types/vscode": "1.146.0",
+    "@vscode/test-cli": "0.0.15",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  }
+}

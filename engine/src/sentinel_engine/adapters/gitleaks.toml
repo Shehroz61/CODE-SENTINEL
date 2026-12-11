@@ -1,0 +1,4 @@
+title = "Code Sentinel working-tree secret detection"
+
+[extend]
+useDefault = true

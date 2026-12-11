@@ -1,0 +1,10 @@
+{
+  "id": "T01",
+  "path": "tasks/T01/app.py",
+  "language": "python",
+  "cwe": [89],
+  "expectedRuleIds": ["B608"],
+  "expectFindings": true,
+  "status": "unverified",
+  "notes": "SQL text assembled with % formatting and executed. Expectations are candidates; they are confirmed only by a recorded run."
+}

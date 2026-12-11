@@ -1,0 +1,4127 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T09:41:37+00:00",
+  "corpus": "benchmark/mutation",
+  "unit": "one generated program and one CWE",
+  "environment": {
+    "python": "3.14.10",
+    "implementation": "CPython",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "scanners": {
+    "bandit": {
+      "available": true,
+      "version": "1.9.4",
+      "reason": null,
+      "supportedCwes": [
+        78,
+        89,
+        295,
+        798
+      ]
+    },
+    "semantic": {
+      "available": true,
+      "version": "6",
+      "reason": null,
+      "supportedCwes": [
+        78,
+        89
+      ]
+    },
+    "opengrep": {
+      "available": false,
+      "version": null,
+      "reason": "The opengrep binary is not on PATH.",
+      "supportedCwes": [
+        295
+      ]
+    },
+    "gitleaks": {
+      "available": false,
+      "version": null,
+      "reason": "The gitleaks binary is not on PATH.",
+      "supportedCwes": [
+        798
+      ]
+    },
+    "pip-audit": {
+      "available": false,
+      "version": null,
+      "reason": "No dependency manifest is part of a mutation case, so advisory lookup is not applicable.",
+      "supportedCwes": []
+    }
+  },
+  "lab": {
+    "independentBases": 14,
+    "caseCount": 59,
+    "generatedVariants": 45,
+    "preservedVariants": 38,
+    "securityChangedVariants": 7,
+    "manifestSha256": "f3dc04c152060c19eb2fd92ecc1bd86f5cb873d4743447f56529d96190368dae"
+  },
+  "metrics": {
+    "coverageConditioned": {
+      "overall": {
+        "bandit": {
+          "cases": 59,
+          "compared": 59,
+          "positiveCases": 31,
+          "unresolvedNegative": 0,
+          "tp": 31,
+          "fp": 0,
+          "tn": 28,
+          "fn": 0,
+          "complete": 59,
+          "partial": 0,
+          "unavailable": 0,
+          "notApplicable": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "semantic": {
+          "cases": 59,
+          "compared": 27,
+          "positiveCases": 14,
+          "unresolvedNegative": 0,
+          "tp": 14,
+          "fp": 0,
+          "tn": 13,
+          "fn": 0,
+          "complete": 27,
+          "partial": 18,
+          "unavailable": 0,
+          "notApplicable": 14,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "combined": {
+          "cases": 59,
+          "compared": 41,
+          "positiveCases": 21,
+          "unresolvedNegative": 0,
+          "tp": 21,
+          "fp": 0,
+          "tn": 20,
+          "fn": 0,
+          "complete": 41,
+          "partial": 18,
+          "unavailable": 0,
+          "notApplicable": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "sinkLocalization": {
+        "bandit": {
+          "cases": 51,
+          "compared": 51,
+          "positiveCases": 27,
+          "unresolvedNegative": 0,
+          "tp": 19,
+          "fp": 0,
+          "tn": 24,
+          "fn": 8,
+          "complete": 51,
+          "partial": 0,
+          "unavailable": 0,
+          "notApplicable": 0,
+          "precision": 1.0,
+          "recall": 0.7037037037037037,
+          "f1": 0.8260869565217391
+        },
+        "semantic": {
+          "cases": 51,
+          "compared": 27,
+          "positiveCases": 14,
+          "unresolvedNegative": 0,
+          "tp": 14,
+          "fp": 0,
+          "tn": 13,
+          "fn": 0,
+          "complete": 27,
+          "partial": 18,
+          "unavailable": 0,
+          "notApplicable": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "combined": {
+          "cases": 51,
+          "compared": 33,
+          "positiveCases": 17,
+          "unresolvedNegative": 0,
+          "tp": 17,
+          "fp": 0,
+          "tn": 16,
+          "fn": 0,
+          "complete": 33,
+          "partial": 18,
+          "unavailable": 0,
+          "notApplicable": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      }
+    },
+    "conservative": {
+      "overall": {
+        "bandit": {
+          "cases": 59,
+          "compared": 59,
+          "positiveCases": 31,
+          "unresolvedNegative": 0,
+          "tp": 31,
+          "fp": 0,
+          "tn": 28,
+          "fn": 0,
+          "complete": 59,
+          "partial": 0,
+          "unavailable": 0,
+          "notApplicable": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "semantic": {
+          "cases": 59,
+          "compared": 37,
+          "positiveCases": 24,
+          "unresolvedNegative": 8,
+          "tp": 14,
+          "fp": 0,
+          "tn": 13,
+          "fn": 10,
+          "complete": 27,
+          "partial": 18,
+          "unavailable": 0,
+          "notApplicable": 14,
+          "precision": 1.0,
+          "recall": 0.5833333333333334,
+          "f1": 0.7368421052631579
+        },
+        "combined": {
+          "cases": 59,
+          "compared": 51,
+          "positiveCases": 31,
+          "unresolvedNegative": 8,
+          "tp": 31,
+          "fp": 0,
+          "tn": 20,
+          "fn": 0,
+          "complete": 41,
+          "partial": 18,
+          "unavailable": 0,
+          "notApplicable": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "sinkLocalization": {
+        "bandit": {
+          "cases": 51,
+          "compared": 51,
+          "positiveCases": 27,
+          "unresolvedNegative": 0,
+          "tp": 19,
+          "fp": 0,
+          "tn": 24,
+          "fn": 8,
+          "complete": 51,
+          "partial": 0,
+          "unavailable": 0,
+          "notApplicable": 0,
+          "precision": 1.0,
+          "recall": 0.7037037037037037,
+          "f1": 0.8260869565217391
+        },
+        "semantic": {
+          "cases": 51,
+          "compared": 37,
+          "positiveCases": 24,
+          "unresolvedNegative": 8,
+          "tp": 14,
+          "fp": 0,
+          "tn": 13,
+          "fn": 10,
+          "complete": 27,
+          "partial": 18,
+          "unavailable": 0,
+          "notApplicable": 6,
+          "precision": 1.0,
+          "recall": 0.5833333333333334,
+          "f1": 0.7368421052631579
+        },
+        "combined": {
+          "cases": 51,
+          "compared": 43,
+          "positiveCases": 27,
+          "unresolvedNegative": 8,
+          "tp": 23,
+          "fp": 0,
+          "tn": 16,
+          "fn": 4,
+          "complete": 33,
+          "partial": 18,
+          "unavailable": 0,
+          "notApplicable": 0,
+          "precision": 1.0,
+          "recall": 0.8518518518518519,
+          "f1": 0.92
+        }
+      }
+    },
+    "byCategory": {
+      "command-injection": {
+        "cases": 19,
+        "metrics": {
+          "coverageConditioned": {
+            "overall": {
+              "bandit": {
+                "cases": 19,
+                "compared": 19,
+                "positiveCases": 10,
+                "unresolvedNegative": 0,
+                "tp": 10,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "complete": 19,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "semantic": {
+                "cases": 19,
+                "compared": 19,
+                "positiveCases": 10,
+                "unresolvedNegative": 0,
+                "tp": 10,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "complete": 19,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "combined": {
+                "cases": 19,
+                "compared": 19,
+                "positiveCases": 10,
+                "unresolvedNegative": 0,
+                "tp": 10,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "complete": 19,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "sinkLocalization": {
+              "bandit": {
+                "cases": 19,
+                "compared": 19,
+                "positiveCases": 10,
+                "unresolvedNegative": 0,
+                "tp": 10,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "complete": 19,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "semantic": {
+                "cases": 19,
+                "compared": 19,
+                "positiveCases": 10,
+                "unresolvedNegative": 0,
+                "tp": 10,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "complete": 19,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "combined": {
+                "cases": 19,
+                "compared": 19,
+                "positiveCases": 10,
+                "unresolvedNegative": 0,
+                "tp": 10,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "complete": 19,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            }
+          },
+          "conservative": {
+            "overall": {
+              "bandit": {
+                "cases": 19,
+                "compared": 19,
+                "positiveCases": 10,
+                "unresolvedNegative": 0,
+                "tp": 10,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "complete": 19,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "semantic": {
+                "cases": 19,
+                "compared": 19,
+                "positiveCases": 10,
+                "unresolvedNegative": 0,
+                "tp": 10,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "complete": 19,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "combined": {
+                "cases": 19,
+                "compared": 19,
+                "positiveCases": 10,
+                "unresolvedNegative": 0,
+                "tp": 10,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "complete": 19,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "sinkLocalization": {
+              "bandit": {
+                "cases": 19,
+                "compared": 19,
+                "positiveCases": 10,
+                "unresolvedNegative": 0,
+                "tp": 10,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "complete": 19,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "semantic": {
+                "cases": 19,
+                "compared": 19,
+                "positiveCases": 10,
+                "unresolvedNegative": 0,
+                "tp": 10,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "complete": 19,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "combined": {
+                "cases": 19,
+                "compared": 19,
+                "positiveCases": 10,
+                "unresolvedNegative": 0,
+                "tp": 10,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "complete": 19,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            }
+          }
+        }
+      },
+      "hardcoded-secret": {
+        "cases": 8,
+        "metrics": {
+          "coverageConditioned": {
+            "overall": {
+              "bandit": {
+                "cases": 8,
+                "compared": 8,
+                "positiveCases": 4,
+                "unresolvedNegative": 0,
+                "tp": 4,
+                "fp": 0,
+                "tn": 4,
+                "fn": 0,
+                "complete": 8,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "semantic": {
+                "cases": 8,
+                "compared": 0,
+                "positiveCases": 0,
+                "unresolvedNegative": 0,
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "complete": 0,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 8,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "combined": {
+                "cases": 8,
+                "compared": 8,
+                "positiveCases": 4,
+                "unresolvedNegative": 0,
+                "tp": 4,
+                "fp": 0,
+                "tn": 4,
+                "fn": 0,
+                "complete": 8,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "sinkLocalization": {
+              "bandit": {
+                "cases": 0,
+                "compared": 0,
+                "positiveCases": 0,
+                "unresolvedNegative": 0,
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "complete": 0,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "semantic": {
+                "cases": 0,
+                "compared": 0,
+                "positiveCases": 0,
+                "unresolvedNegative": 0,
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "complete": 0,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "combined": {
+                "cases": 0,
+                "compared": 0,
+                "positiveCases": 0,
+                "unresolvedNegative": 0,
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "complete": 0,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              }
+            }
+          },
+          "conservative": {
+            "overall": {
+              "bandit": {
+                "cases": 8,
+                "compared": 8,
+                "positiveCases": 4,
+                "unresolvedNegative": 0,
+                "tp": 4,
+                "fp": 0,
+                "tn": 4,
+                "fn": 0,
+                "complete": 8,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "semantic": {
+                "cases": 8,
+                "compared": 0,
+                "positiveCases": 0,
+                "unresolvedNegative": 0,
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "complete": 0,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 8,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "combined": {
+                "cases": 8,
+                "compared": 8,
+                "positiveCases": 4,
+                "unresolvedNegative": 0,
+                "tp": 4,
+                "fp": 0,
+                "tn": 4,
+                "fn": 0,
+                "complete": 8,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "sinkLocalization": {
+              "bandit": {
+                "cases": 0,
+                "compared": 0,
+                "positiveCases": 0,
+                "unresolvedNegative": 0,
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "complete": 0,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "semantic": {
+                "cases": 0,
+                "compared": 0,
+                "positiveCases": 0,
+                "unresolvedNegative": 0,
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "complete": 0,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "combined": {
+                "cases": 0,
+                "compared": 0,
+                "positiveCases": 0,
+                "unresolvedNegative": 0,
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "complete": 0,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              }
+            }
+          }
+        }
+      },
+      "sql-injection": {
+        "cases": 26,
+        "metrics": {
+          "coverageConditioned": {
+            "overall": {
+              "bandit": {
+                "cases": 26,
+                "compared": 26,
+                "positiveCases": 14,
+                "unresolvedNegative": 0,
+                "tp": 14,
+                "fp": 0,
+                "tn": 12,
+                "fn": 0,
+                "complete": 26,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "semantic": {
+                "cases": 26,
+                "compared": 8,
+                "positiveCases": 4,
+                "unresolvedNegative": 0,
+                "tp": 4,
+                "fp": 0,
+                "tn": 4,
+                "fn": 0,
+                "complete": 8,
+                "partial": 18,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "combined": {
+                "cases": 26,
+                "compared": 8,
+                "positiveCases": 4,
+                "unresolvedNegative": 0,
+                "tp": 4,
+                "fp": 0,
+                "tn": 4,
+                "fn": 0,
+                "complete": 8,
+                "partial": 18,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "sinkLocalization": {
+              "bandit": {
+                "cases": 26,
+                "compared": 26,
+                "positiveCases": 14,
+                "unresolvedNegative": 0,
+                "tp": 6,
+                "fp": 0,
+                "tn": 12,
+                "fn": 8,
+                "complete": 26,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 0.42857142857142855,
+                "f1": 0.6
+              },
+              "semantic": {
+                "cases": 26,
+                "compared": 8,
+                "positiveCases": 4,
+                "unresolvedNegative": 0,
+                "tp": 4,
+                "fp": 0,
+                "tn": 4,
+                "fn": 0,
+                "complete": 8,
+                "partial": 18,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "combined": {
+                "cases": 26,
+                "compared": 8,
+                "positiveCases": 4,
+                "unresolvedNegative": 0,
+                "tp": 4,
+                "fp": 0,
+                "tn": 4,
+                "fn": 0,
+                "complete": 8,
+                "partial": 18,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            }
+          },
+          "conservative": {
+            "overall": {
+              "bandit": {
+                "cases": 26,
+                "compared": 26,
+                "positiveCases": 14,
+                "unresolvedNegative": 0,
+                "tp": 14,
+                "fp": 0,
+                "tn": 12,
+                "fn": 0,
+                "complete": 26,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "semantic": {
+                "cases": 26,
+                "compared": 18,
+                "positiveCases": 14,
+                "unresolvedNegative": 8,
+                "tp": 4,
+                "fp": 0,
+                "tn": 4,
+                "fn": 10,
+                "complete": 8,
+                "partial": 18,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 0.2857142857142857,
+                "f1": 0.4444444444444444
+              },
+              "combined": {
+                "cases": 26,
+                "compared": 18,
+                "positiveCases": 14,
+                "unresolvedNegative": 8,
+                "tp": 14,
+                "fp": 0,
+                "tn": 4,
+                "fn": 0,
+                "complete": 8,
+                "partial": 18,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "sinkLocalization": {
+              "bandit": {
+                "cases": 26,
+                "compared": 26,
+                "positiveCases": 14,
+                "unresolvedNegative": 0,
+                "tp": 6,
+                "fp": 0,
+                "tn": 12,
+                "fn": 8,
+                "complete": 26,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 0.42857142857142855,
+                "f1": 0.6
+              },
+              "semantic": {
+                "cases": 26,
+                "compared": 18,
+                "positiveCases": 14,
+                "unresolvedNegative": 8,
+                "tp": 4,
+                "fp": 0,
+                "tn": 4,
+                "fn": 10,
+                "complete": 8,
+                "partial": 18,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 0.2857142857142857,
+                "f1": 0.4444444444444444
+              },
+              "combined": {
+                "cases": 26,
+                "compared": 18,
+                "positiveCases": 14,
+                "unresolvedNegative": 8,
+                "tp": 10,
+                "fp": 0,
+                "tn": 4,
+                "fn": 4,
+                "complete": 8,
+                "partial": 18,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 0.7142857142857143,
+                "f1": 0.8333333333333334
+              }
+            }
+          }
+        }
+      },
+      "tls-verification": {
+        "cases": 6,
+        "metrics": {
+          "coverageConditioned": {
+            "overall": {
+              "bandit": {
+                "cases": 6,
+                "compared": 6,
+                "positiveCases": 3,
+                "unresolvedNegative": 0,
+                "tp": 3,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "complete": 6,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "semantic": {
+                "cases": 6,
+                "compared": 0,
+                "positiveCases": 0,
+                "unresolvedNegative": 0,
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "complete": 0,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 6,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "combined": {
+                "cases": 6,
+                "compared": 6,
+                "positiveCases": 3,
+                "unresolvedNegative": 0,
+                "tp": 3,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "complete": 6,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "sinkLocalization": {
+              "bandit": {
+                "cases": 6,
+                "compared": 6,
+                "positiveCases": 3,
+                "unresolvedNegative": 0,
+                "tp": 3,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "complete": 6,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "semantic": {
+                "cases": 6,
+                "compared": 0,
+                "positiveCases": 0,
+                "unresolvedNegative": 0,
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "complete": 0,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 6,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "combined": {
+                "cases": 6,
+                "compared": 6,
+                "positiveCases": 3,
+                "unresolvedNegative": 0,
+                "tp": 3,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "complete": 6,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            }
+          },
+          "conservative": {
+            "overall": {
+              "bandit": {
+                "cases": 6,
+                "compared": 6,
+                "positiveCases": 3,
+                "unresolvedNegative": 0,
+                "tp": 3,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "complete": 6,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "semantic": {
+                "cases": 6,
+                "compared": 0,
+                "positiveCases": 0,
+                "unresolvedNegative": 0,
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "complete": 0,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 6,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "combined": {
+                "cases": 6,
+                "compared": 6,
+                "positiveCases": 3,
+                "unresolvedNegative": 0,
+                "tp": 3,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "complete": 6,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "sinkLocalization": {
+              "bandit": {
+                "cases": 6,
+                "compared": 6,
+                "positiveCases": 3,
+                "unresolvedNegative": 0,
+                "tp": 3,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "complete": 6,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "semantic": {
+                "cases": 6,
+                "compared": 0,
+                "positiveCases": 0,
+                "unresolvedNegative": 0,
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "complete": 0,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 6,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "combined": {
+                "cases": 6,
+                "compared": 6,
+                "positiveCases": 3,
+                "unresolvedNegative": 0,
+                "tp": 3,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "complete": 6,
+                "partial": 0,
+                "unavailable": 0,
+                "notApplicable": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "consistency": {
+    "relatedMutationGroups": {
+      "bandit": {
+        "stableGroups": 14,
+        "evaluatedGroups": 14,
+        "candidateGroups": 14,
+        "unstable": []
+      },
+      "semantic": {
+        "stableGroups": 6,
+        "evaluatedGroups": 6,
+        "candidateGroups": 14,
+        "unstable": []
+      },
+      "combined": {
+        "stableGroups": 10,
+        "evaluatedGroups": 10,
+        "candidateGroups": 14,
+        "unstable": []
+      }
+    },
+    "preservedVariants": {
+      "bandit": {
+        "stable": 38,
+        "evaluated": 38,
+        "candidateVariants": 38,
+        "changes": []
+      },
+      "semantic": {
+        "stable": 17,
+        "evaluated": 17,
+        "candidateVariants": 38,
+        "changes": []
+      },
+      "combined": {
+        "stable": 27,
+        "evaluated": 27,
+        "candidateVariants": 38,
+        "changes": []
+      }
+    },
+    "preservedProfiles": {
+      "bandit": {
+        "renamed": {
+          "candidateVariants": 14,
+          "evaluated": 14,
+          "stable": 14
+        },
+        "aliased": {
+          "candidateVariants": 10,
+          "evaluated": 10,
+          "stable": 10
+        },
+        "indirected": {
+          "candidateVariants": 14,
+          "evaluated": 14,
+          "stable": 14
+        }
+      },
+      "semantic": {
+        "renamed": {
+          "candidateVariants": 14,
+          "evaluated": 6,
+          "stable": 6
+        },
+        "aliased": {
+          "candidateVariants": 10,
+          "evaluated": 5,
+          "stable": 5
+        },
+        "indirected": {
+          "candidateVariants": 14,
+          "evaluated": 6,
+          "stable": 6
+        }
+      },
+      "combined": {
+        "renamed": {
+          "candidateVariants": 14,
+          "evaluated": 10,
+          "stable": 10
+        },
+        "aliased": {
+          "candidateVariants": 10,
+          "evaluated": 7,
+          "stable": 7
+        },
+        "indirected": {
+          "candidateVariants": 14,
+          "evaluated": 10,
+          "stable": 10
+        }
+      }
+    }
+  },
+  "runtime": {
+    "wallMs": 44476.988,
+    "perScannerMs": {
+      "bandit": 44245.885,
+      "semantic": 131.277,
+      "combined": 44377.162
+    }
+  },
+  "blockers": [
+    "opengrep: The opengrep binary is not on PATH.",
+    "gitleaks: The gitleaks binary is not on PATH.",
+    "pip-audit: No dependency manifest is part of a mutation case, so advisory lookup is not applicable."
+  ],
+  "limitations": [
+    "The corpus is synthetic and small. It measures detection behaviour on the listed patterns, not real-world prevalence.",
+    "Semantic analysis supports CWE-89 and CWE-78 only. Cases in other categories are not scored for it and are reported as not applicable.",
+    "Generated variants come from a fixed mutation profile set. They are reproducible, not exhaustive.",
+    "A case-level unit is one program and one CWE. Multi-file findings are combined by path, rule and line.",
+    "Bandit findings are filtered to the rules that express the case CWE; unrelated Bandit rules are not scored.",
+    "No fixture program is executed. Dynamic behaviour and runtime reachability are out of scope.",
+    "Only Bandit and semantic are scored. Opengrep and Gitleaks are outside the lab protocol even when installed. Advisory lookup is not applicable."
+  ],
+  "cases": [
+    {
+      "id": "sql-concat",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 6
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 617.038,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.523,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 618.561,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-concat--renamed",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 5
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 647.976,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.304,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 649.28,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-concat--aliased",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 7
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 566.932,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.309,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 568.241,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-concat--indirected",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 9
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 612.959,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.566,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 614.525,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-concat--security",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "changed",
+      "transformations": [
+        "parameterize"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 5
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 514.112,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.23,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 515.342,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-bound",
+      "base": "sql-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 6
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 542.572,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.55,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 544.122,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-bound--renamed",
+      "base": "sql-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 5
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 544.047,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.269,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 545.316,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-bound--aliased",
+      "base": "sql-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 7
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 549.326,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.462,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 550.788,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-bound--indirected",
+      "base": "sql-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 9
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 521.539,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.418,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 522.957,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-bound--security",
+      "base": "sql-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "changed",
+      "transformations": [
+        "unparameterize"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 5
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 549.181,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.32,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 550.501,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-cross",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "entry.py",
+        "query.py",
+        "storage.py"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute(",
+        "line": 2
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 1598.068,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 8.17,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 1606.238,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-cross--renamed",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "entry.py",
+        "query.py",
+        "storage.py"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute(",
+        "line": 2
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 1634.567,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 7.084,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 1641.651,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-cross--aliased",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "files": [
+        "entry.py",
+        "query.py",
+        "storage.py"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute(",
+        "line": 2
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 1643.579,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 7.105,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 1650.684,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-cross--indirected",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "files": [
+        "entry.py",
+        "query.py",
+        "storage.py"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute(",
+        "line": 7
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 1616.17,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 7.362,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 1623.532,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-cross-bound",
+      "base": "sql-cross-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "entry.py",
+        "storage.py"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute(",
+        "line": 2
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1181.299,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 4.04,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1185.339,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-cross-bound--renamed",
+      "base": "sql-cross-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "entry.py",
+        "storage.py"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute(",
+        "line": 2
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1083.486,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 5.142,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1088.628,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-cross-bound--indirected",
+      "base": "sql-cross-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "files": [
+        "entry.py",
+        "storage.py"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute(",
+        "line": 3
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1062.445,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 5.105,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1067.55,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-cross-bound--security",
+      "base": "sql-cross-bound",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "changed",
+      "transformations": [
+        "unparameterize"
+      ],
+      "files": [
+        "entry.py",
+        "storage.py"
+      ],
+      "sink": {
+        "path": "storage.py",
+        "marker": ".execute(",
+        "line": 2
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1126.233,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "partial",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 4.779,
+          "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+        },
+        "combined": {
+          "coverage": "partial",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1131.012,
+          "detail": "At least one applicable scanner did not complete."
+        }
+      }
+    },
+    {
+      "id": "sql-format-conditional",
+      "base": "sql-format-conditional",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 8
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 652.248,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 2.075,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 654.323,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "sql-format-conditional--renamed",
+      "base": "sql-format-conditional",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 7
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 571.406,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 2.314,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 573.72,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "sql-format-conditional--aliased",
+      "base": "sql-format-conditional",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 9
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 547.765,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1.672,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 549.437,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "sql-format-conditional--indirected",
+      "base": "sql-format-conditional",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 11
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 612.515,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1.652,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 614.167,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "sql-early-return",
+      "base": "sql-early-return",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 9
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 530.752,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.713,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 532.465,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "sql-early-return--renamed",
+      "base": "sql-early-return",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 8
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 519.322,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.292,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 520.614,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "sql-early-return--aliased",
+      "base": "sql-early-return",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 10
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 567.866,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.435,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 569.301,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "sql-early-return--indirected",
+      "base": "sql-early-return",
+      "category": "sql-injection",
+      "cwe": 89,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": ".execute(",
+        "line": 12
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 554.864,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.442,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 556.306,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-shell",
+      "base": "cmd-shell",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run(",
+        "line": 6
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 559.429,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1.209,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 560.638,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-shell--renamed",
+      "base": "cmd-shell",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run(",
+        "line": 5
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 594.039,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1.822,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 595.861,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-shell--aliased",
+      "base": "cmd-shell",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias",
+        "string_style"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run(",
+        "line": 7
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 690.065,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1.532,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 691.597,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-shell--indirected",
+      "base": "cmd-shell",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run(",
+        "line": 9
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 543.13,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1.465,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 544.595,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-shell--security",
+      "base": "cmd-shell",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "changed",
+      "transformations": [
+        "deshellify"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run(",
+        "line": 5
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 560.201,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.275,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 561.476,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-argv",
+      "base": "cmd-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run(",
+        "line": 6
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 537.93,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.277,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 539.207,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-argv--renamed",
+      "base": "cmd-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run(",
+        "line": 5
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 533.159,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.655,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 534.814,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-argv--aliased",
+      "base": "cmd-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run(",
+        "line": 7
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 560.6,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.395,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 561.995,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-argv--indirected",
+      "base": "cmd-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run(",
+        "line": 9
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 535.04,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1.673,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 536.713,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-argv--security",
+      "base": "cmd-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "changed",
+      "transformations": [
+        "shellify"
+      ],
+      "files": [
+        "app.py"
+      ],
+      "sink": {
+        "path": "app.py",
+        "marker": "subprocess.run(",
+        "line": 5
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 545.51,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1.539,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 547.049,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-cross",
+      "base": "cmd-cross",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "entry.py",
+        "worker.py"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run(",
+        "line": 5
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1108.445,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 4.216,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 1112.661,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-cross--renamed",
+      "base": "cmd-cross",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "entry.py",
+        "worker.py"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run(",
+        "line": 4
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1107.284,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 4.326,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 1111.61,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-cross--aliased",
+      "base": "cmd-cross",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "string_style"
+      ],
+      "files": [
+        "entry.py",
+        "worker.py"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run(",
+        "line": 4
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1148.114,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 4.374,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 1152.488,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-cross--indirected",
+      "base": "cmd-cross",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "files": [
+        "entry.py",
+        "worker.py"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run(",
+        "line": 8
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1093.229,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 4.523,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 1097.752,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-cross--security",
+      "base": "cmd-cross",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "changed",
+      "transformations": [
+        "deshellify"
+      ],
+      "files": [
+        "entry.py",
+        "worker.py"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run(",
+        "line": 4
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1086.137,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 4.248,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1090.385,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-cross-argv",
+      "base": "cmd-cross-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "entry.py",
+        "worker.py"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run(",
+        "line": 5
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1127.711,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 4.769,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1132.48,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-cross-argv--renamed",
+      "base": "cmd-cross-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "entry.py",
+        "worker.py"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run(",
+        "line": 4
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1124.995,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 4.29,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1129.285,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-cross-argv--indirected",
+      "base": "cmd-cross-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "files": [
+        "entry.py",
+        "worker.py"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run(",
+        "line": 8
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1056.192,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 4.383,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 1060.575,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "cmd-cross-argv--security",
+      "base": "cmd-cross-argv",
+      "category": "command-injection",
+      "cwe": 78,
+      "expected": true,
+      "securityBehavior": "changed",
+      "transformations": [
+        "shellify"
+      ],
+      "files": [
+        "entry.py",
+        "worker.py"
+      ],
+      "sink": {
+        "path": "worker.py",
+        "marker": "subprocess.run(",
+        "line": 4
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 1081.762,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 4.973,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 2,
+          "durationMs": 1086.735,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "secret-hardcoded",
+      "base": "secret-hardcoded",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "config.py"
+      ],
+      "sink": null,
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 540.632,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 540.632,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "secret-hardcoded--renamed",
+      "base": "secret-hardcoded",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "config.py"
+      ],
+      "sink": null,
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 527.222,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 527.222,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "secret-hardcoded--aliased",
+      "base": "secret-hardcoded",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "alias"
+      ],
+      "files": [
+        "config.py"
+      ],
+      "sink": null,
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 529.296,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 529.296,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "secret-hardcoded--indirected",
+      "base": "secret-hardcoded",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "conditional"
+      ],
+      "files": [
+        "config.py"
+      ],
+      "sink": null,
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 537.367,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": false,
+          "findings": 1,
+          "durationMs": 537.367,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "secret-env",
+      "base": "secret-env",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "config.py"
+      ],
+      "sink": null,
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 543.109,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 543.109,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "secret-env--renamed",
+      "base": "secret-env",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "config.py"
+      ],
+      "sink": null,
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 533.796,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 533.796,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "secret-env--aliased",
+      "base": "secret-env",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "chain",
+        "alias"
+      ],
+      "files": [
+        "config.py"
+      ],
+      "sink": null,
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 549.407,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 549.407,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "secret-env--indirected",
+      "base": "secret-env",
+      "category": "hardcoded-secret",
+      "cwe": 798,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "conditional"
+      ],
+      "files": [
+        "config.py"
+      ],
+      "sink": null,
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 520.488,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 520.488,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "tls-disabled",
+      "base": "tls-disabled",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "client.py"
+      ],
+      "sink": {
+        "path": "client.py",
+        "marker": "requests.get(",
+        "line": 5
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 529.024,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 529.024,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "tls-disabled--renamed",
+      "base": "tls-disabled",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "client.py"
+      ],
+      "sink": {
+        "path": "client.py",
+        "marker": "requests.get(",
+        "line": 4
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 536.592,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 536.592,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "tls-disabled--indirected",
+      "base": "tls-disabled",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": true,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "files": [
+        "client.py"
+      ],
+      "sink": {
+        "path": "client.py",
+        "marker": "requests.get(",
+        "line": 8
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 544.055,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": true,
+          "localized": true,
+          "findings": 1,
+          "durationMs": 544.055,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "tls-verified",
+      "base": "tls-verified",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [],
+      "files": [
+        "client.py"
+      ],
+      "sink": {
+        "path": "client.py",
+        "marker": "requests.get(",
+        "line": 5
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 540.148,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 540.148,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "tls-verified--renamed",
+      "base": "tls-verified",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "rename"
+      ],
+      "files": [
+        "client.py"
+      ],
+      "sink": {
+        "path": "client.py",
+        "marker": "requests.get(",
+        "line": 4
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 531.235,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 531.235,
+          "detail": null
+        }
+      }
+    },
+    {
+      "id": "tls-verified--indirected",
+      "base": "tls-verified",
+      "category": "tls-verification",
+      "cwe": 295,
+      "expected": false,
+      "securityBehavior": "preserved",
+      "transformations": [
+        "indirection",
+        "conditional"
+      ],
+      "files": [
+        "client.py"
+      ],
+      "sink": {
+        "path": "client.py",
+        "marker": "requests.get(",
+        "line": 8
+      },
+      "observations": {
+        "bandit": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 522.275,
+          "detail": null
+        },
+        "semantic": {
+          "coverage": "not-applicable",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 0.0,
+          "detail": null
+        },
+        "combined": {
+          "coverage": "complete",
+          "detected": false,
+          "localized": false,
+          "findings": 0,
+          "durationMs": 522.275,
+          "detail": null
+        }
+      }
+    }
+  ],
+  "gaps": [
+    {
+      "kind": "missed-vulnerability",
+      "scanner": "semantic",
+      "case": "sql-bound--security",
+      "base": "sql-bound",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+    },
+    {
+      "kind": "missed-vulnerability",
+      "scanner": "semantic",
+      "case": "sql-concat",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+    },
+    {
+      "kind": "missed-vulnerability",
+      "scanner": "semantic",
+      "case": "sql-concat--aliased",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+    },
+    {
+      "kind": "missed-vulnerability",
+      "scanner": "semantic",
+      "case": "sql-concat--indirected",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+    },
+    {
+      "kind": "missed-vulnerability",
+      "scanner": "semantic",
+      "case": "sql-concat--renamed",
+      "base": "sql-concat",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+    },
+    {
+      "kind": "missed-vulnerability",
+      "scanner": "semantic",
+      "case": "sql-cross",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+    },
+    {
+      "kind": "missed-vulnerability",
+      "scanner": "semantic",
+      "case": "sql-cross--aliased",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+    },
+    {
+      "kind": "missed-vulnerability",
+      "scanner": "semantic",
+      "case": "sql-cross--indirected",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+    },
+    {
+      "kind": "missed-vulnerability",
+      "scanner": "semantic",
+      "case": "sql-cross--renamed",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+    },
+    {
+      "kind": "missed-vulnerability",
+      "scanner": "semantic",
+      "case": "sql-cross-bound--security",
+      "base": "sql-cross-bound",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "Unresolved paths: unresolved SQL receiver type, unresolved call with tainted input."
+    },
+    {
+      "kind": "detected-but-not-localized",
+      "scanner": "bandit",
+      "case": "sql-cross",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "coverage": "complete",
+      "detail": "The finding is in the case but not on the labeled sink line."
+    },
+    {
+      "kind": "detected-but-not-localized",
+      "scanner": "bandit",
+      "case": "sql-cross--aliased",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "coverage": "complete",
+      "detail": "The finding is in the case but not on the labeled sink line."
+    },
+    {
+      "kind": "detected-but-not-localized",
+      "scanner": "bandit",
+      "case": "sql-cross--indirected",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "coverage": "complete",
+      "detail": "The finding is in the case but not on the labeled sink line."
+    },
+    {
+      "kind": "detected-but-not-localized",
+      "scanner": "bandit",
+      "case": "sql-cross--renamed",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "coverage": "complete",
+      "detail": "The finding is in the case but not on the labeled sink line."
+    },
+    {
+      "kind": "detected-but-not-localized",
+      "scanner": "bandit",
+      "case": "sql-format-conditional",
+      "base": "sql-format-conditional",
+      "category": "sql-injection",
+      "coverage": "complete",
+      "detail": "The finding is in the case but not on the labeled sink line."
+    },
+    {
+      "kind": "detected-but-not-localized",
+      "scanner": "bandit",
+      "case": "sql-format-conditional--aliased",
+      "base": "sql-format-conditional",
+      "category": "sql-injection",
+      "coverage": "complete",
+      "detail": "The finding is in the case but not on the labeled sink line."
+    },
+    {
+      "kind": "detected-but-not-localized",
+      "scanner": "bandit",
+      "case": "sql-format-conditional--indirected",
+      "base": "sql-format-conditional",
+      "category": "sql-injection",
+      "coverage": "complete",
+      "detail": "The finding is in the case but not on the labeled sink line."
+    },
+    {
+      "kind": "detected-but-not-localized",
+      "scanner": "bandit",
+      "case": "sql-format-conditional--renamed",
+      "base": "sql-format-conditional",
+      "category": "sql-injection",
+      "coverage": "complete",
+      "detail": "The finding is in the case but not on the labeled sink line."
+    },
+    {
+      "kind": "detected-but-not-localized",
+      "scanner": "combined",
+      "case": "sql-cross",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "The finding is in the case but not on the labeled sink line."
+    },
+    {
+      "kind": "detected-but-not-localized",
+      "scanner": "combined",
+      "case": "sql-cross--aliased",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "The finding is in the case but not on the labeled sink line."
+    },
+    {
+      "kind": "detected-but-not-localized",
+      "scanner": "combined",
+      "case": "sql-cross--indirected",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "The finding is in the case but not on the labeled sink line."
+    },
+    {
+      "kind": "detected-but-not-localized",
+      "scanner": "combined",
+      "case": "sql-cross--renamed",
+      "base": "sql-cross",
+      "category": "sql-injection",
+      "coverage": "partial",
+      "detail": "The finding is in the case but not on the labeled sink line."
+    }
+  ],
+  "source": {
+    "engineVersion": "0.7.0",
+    "commit": "0e6658a"
+  }
+}

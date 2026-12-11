@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {"id": "aliased-keyword-sql", "files": ["aliased_sql/entry.py", "aliased_sql/lookup.py"], "cwe": 89, "expected": true, "sink": ["aliased_sql/lookup.py", 7]},
+    {"id": "bound-named-sql", "files": ["bound_sql/entry.py", "bound_sql/lookup.py"], "cwe": 89, "expected": false},
+    {"id": "dynamic-argv-executable", "files": ["command_shape.py"], "cwe": 78, "expected": true, "sink": ["command_shape.py", 6]},
+    {"id": "fixed-argv-executable", "files": ["command_argument.py"], "cwe": 78, "expected": false},
+    {"id": "conditional-sql", "files": ["conditional_sql.py"], "cwe": 89, "expected": true, "sink": ["conditional_sql.py", 8]},
+    {"id": "tls-disabled", "files": ["tls_disabled.py"], "cwe": 295, "expected": true, "sink": ["tls_disabled.py", 5]},
+    {"id": "tls-verified", "files": ["tls_verified.py"], "cwe": 295, "expected": false},
+    {"id": "tls-post-aliased", "files": ["tls_post_aliased.py"], "cwe": 295, "expected": true, "sink": ["tls_post_aliased.py", 5]},
+    {"id": "tls-post-default", "files": ["tls_post_default.py"], "cwe": 295, "expected": false},
+    {"id": "joined-sql", "files": ["joined_sql.py"], "cwe": 89, "expected": true, "sink": ["joined_sql.py", 10]},
+    {"id": "early-return-safe", "files": ["early_return_safe.py"], "cwe": 89, "expected": false},
+    {"id": "call-guard-sql", "files": ["call_guard_sql.py"], "cwe": 89, "expected": true, "sink": ["call_guard_sql.py", 8], "scopeNote": "Semantic analysis does not interpret call-based conditions."},
+    {"id": "flask-request-sql", "files": ["flask_sql_source.py"], "cwe": 89, "expected": true, "sink": ["flask_sql_source.py", 8]},
+    {"id": "flask-request-bound", "files": ["flask_sql_bound.py"], "cwe": 89, "expected": false}
+  ]
+}
