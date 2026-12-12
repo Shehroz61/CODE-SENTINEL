@@ -243,7 +243,7 @@ export function createProvider(endpoint: AiEndpoint, key?: string, transport?: A
       if (!validModel(model)) throw new AiError("Select a valid model in Settings.");
       const messages = [{ role: "system", content: system }, { role: "user", content: data }];
       const body = ollama
-        ? { model, messages, stream: false, format: schema ?? "json", keep_alive: "30s",
+        ? { model, messages, stream: false, format: schema ?? "json", keep_alive: "2m",
             think: false, options: { temperature: 0, num_ctx: 2048, num_predict: 400 } }
         : { model, messages, stream: false, temperature: 0.1, max_tokens: 700 };
       const response = record(await requestJson(endpoint.base + (ollama ? "/api/chat" : "/chat/completions"), {

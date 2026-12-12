@@ -232,3 +232,12 @@ test("an unsupported finding is never given a plan, even from real output", { sk
   }
   assert.equal(client.exitCode, 0, "engine exit; stderr: " + stderr.join(" | "));
 });
+
+test("an unverified application still compiles candidate bytes in isolation without running them", { skip: simulationSkip }, async () => {
+  const { compareFixInIsolation, original, options } = await simulationSetup();
+  const check = (postText) => compareFixInIsolation({ pythonPath: options.pythonPath, originalBytes: options.originalBytes,
+    workspaceRoots: options.workspaceRoots, postText, syntaxOnly: true, signal: AbortSignal.timeout(15000) });
+  assert.equal(await check(original), true);
+  assert.equal(await check("return 123\n"), false);
+  assert.equal(await check("def invalid(:\n"), false);
+});

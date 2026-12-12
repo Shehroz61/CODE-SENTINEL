@@ -1,43 +1,68 @@
-# Install CODE SENTINEL 0.8.0 on Windows
+# Install CODE SENTINEL 0.8.1 on Windows
 
-Verified on Windows x64 with VS Code 1.150.0. Use desktop VS Code 1.146 or later and 64-bit CPython 3.14. Linux, macOS and remote hosts were outside release verification.
+Use desktop VS Code 1.146 or later and 64-bit CPython 3.14 on Windows x64. Verification used VS Code 1.150.0 and CPython 3.14.10. Linux, macOS and remote hosts were outside release verification.
 
-## Verify the download
+## Verify the release
 
-Download all four assets from the [private v0.8.0 release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.0) into one folder. In PowerShell, run the following there. Stop on a missing file or digest mismatch. The checksum list covers the other three files. Use the release page as your trusted source.
+Download all five files from the [private v0.8.1 release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.1) into one folder. Use the uploaded `INSTALL.md` asset for verification. Run this PowerShell block there. Stop if any file is missing or any SHA-256 value differs.
 
 ```powershell
-Get-Content -LiteralPath .\SHA256SUMS.txt | ForEach-Object {
-    $digest, $file = $_ -split '  ', 2
-    if ($digest -notmatch '^[a-f0-9]{64}$' -or $file -notmatch '^[a-zA-Z0-9_.-]+$') { throw 'Invalid checksum row' }
-    if ((Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash -ne $digest) { throw "Mismatch in $file" }
+$expected = @("code-sentinel-0.8.1.vsix", "sentinel_engine-0.8.1-py3-none-any.whl", "INSTALL.md", "code-sentinel-0.8.1-demo.zip")
+$rows = @(Get-Content -LiteralPath .\SHA256SUMS.txt -ErrorAction Stop)
+if ($rows.Count -ne $expected.Count) { throw "Unexpected checksum count" }
+foreach ($file in $expected) {
+    $row = @($rows | Where-Object { $_.EndsWith("  " + $file) })
+    if ($row.Count -ne 1 -or $row[0] -cnotmatch '^[a-f0-9]{64}  [A-Za-z0-9_.-]+$') { throw "Invalid checksum for $file" }
+    if ((Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash -ne $row[0].Substring(0,64)) { throw "Mismatch in $file" }
     Write-Output "Verified $file"
 }
 ```
 
 ## Install or upgrade
 
-1. In Extensions, select **… → Install from VSIX** and choose `code-sentinel-0.8.0.vsix`. Reload if prompted. The included engine is identical to `sentinel_engine-0.8.0-py3-none-any.whl`. Managed setup needs no separate wheel install.
-2. Open a trusted local folder. On the CODE SENTINEL shield, open **Overview → Readiness → Tools and AI status**. Choose **Install missing tools** or update the engine, review the downloads and approve setup. Complete any required Python installation first. Run setup in one window at a time.
-3. Setup prepares an isolated engine with Bandit and pip-audit from PyPI or an approved wheelhouse. It can provision pinned Windows Opengrep and Gitleaks archives from upstream GitHub releases. Choose **Recheck tools** after setup. Repair individual missing tools as needed. The core engine works offline after installation. Check scanner coverage even when no findings appear.
-4. An explicit interpreter keeps priority after repair. Select **Use Automatic Discovery** to switch to the managed copy. A compatible 0.7.1 companion retains core scans. AI patching requires 0.8.0 with syntax validation.
-5. Choose **Scan project**, inspect **Findings**, and expand evidence and technical details. **History → Export report** offers Markdown, JSON and SARIF. Dependency inventory can export a CycloneDX SBOM. Advisory lookups remain off until enabled in settings and submit only validated package names with exact versions.
+```powershell
+code.cmd --install-extension ".\code-sentinel-0.8.1.vsix" --force
+```
 
-## Optional tools
+Alternatively, choose **Extensions → … → Install from VSIX**. Reload if prompted. The VSIX includes the matching engine wheel. Managed setup handles its installation.
 
-For offline setup, set `SENTINEL_ENGINE_WHEELHOUSE` before starting VS Code to a trusted directory outside the workspace containing the CPython 3.14 Windows x64 wheels required for the engine's `[audit]` extra. Include the exact Opengrep and Gitleaks ZIPs in the [dependency list](https://github.com/Shehroz61/CODE-SENTINEL/blob/v0.8.0/docs/dependencies.md) for native setup. Keep the original ZIPs intact.
+1. Open a trusted local folder. Open the shield and check **Overview → Readiness → Tools and AI status**. Choose **Install missing tools** if necessary. Approve setup in one window at a time.
+2. Setup prepares an isolated Python runtime with Bandit and pip-audit using PyPI or a trusted wheelhouse. It can provision pinned Opengrep and Gitleaks archives. **Recheck tools** and repair individual missing or failed components. Core scans work offline with the installed engine alone.
+3. With 0.7.1, choose **Update tools** for patch syntax validation. On a compatible 0.8.0 engine, choose **Update engine to 0.8.1** on the engine row for the matching companion. A valid explicit interpreter outside open workspaces retains priority. Choose **Use automatic discovery** once to switch to the managed copy without erasing your setting. Missing and workspace-contained interpreter paths are skipped. Correct obsolete scanner environment overrides and restart VS Code.
+4. Choose **Scan project**. Inspect coverage and findings before exporting Markdown, JSON or SARIF in **History**. Inventory can export a CycloneDX SBOM. Installing pip-audit leaves lookups off. Only enable **Code Sentinel: Dependency Audit** if sending validated names and exact versions to PyPI is approved.
 
-AI starts disabled. In **Settings → AI assistance**, choose Automatic for loopback Ollama or configure a local endpoint. **Get Ollama for Windows** opens the official installer page. Complete installation yourself, refresh, authorize startup if desired, and select an installed model or approve a download. Test the selected model. Startup permission covers a signed installed copy. Only a verified, extension-owned Ollama 0.40.21 with cloud disabled and verified socket ownership can receive project context without a further service prompt. Other services may forward data and need informed consent. Cloud mode needs HTTPS and approval per request. Store keys with **Manage API key**. Redacted source context has a separate setting. Avoid sensitive text in questions.
+For offline setup set `SENTINEL_ENGINE_WHEELHOUSE` before starting VS Code. Use a trusted folder outside the workspace with Windows x64 CPython 3.14 wheels for the engine's `[audit]` extra and the original ZIPs from the [pinned scanner list](https://github.com/Shehroz61/CODE-SENTINEL/blob/v0.8.1/docs/dependencies.md).
+
+## Classroom demo and reset
+
+Run from the download folder. Each run makes a fresh temporary copy.
+
+```powershell
+$folder = Join-Path $env:TEMP ("SentinelDemo-" + [guid]::NewGuid().ToString("N"))
+Expand-Archive -LiteralPath ".\code-sentinel-0.8.1-demo.zip" -DestinationPath $folder
+$demo = & "$folder\new-classroom.ps1"
+code.cmd --new-window $demo
+```
+
+Follow `classroom/README.md` in the extracted folder. Scan the eight static inputs without executing them or installing their declared packages. The demo credential is fabricated. Follow the trace between `entry.py` and `catalog.py`, then try the TLS preview and undo in `transport.py`.
+
+## Optional AI
+
+AI starts disabled. In **Settings → AI assistance**, choose **Automatic** for loopback Ollama or **Local → Ollama** for a configured loopback endpoint. **Get Ollama for Windows** opens the official installer. For an existing portable setup, choose its signed executable and the existing model folder containing `blobs` and `manifests` outside open workspaces. This avoids downloading weights again and overrides stale `OLLAMA_MODELS` during managed startup. Refresh, authorize startup, select and test an installed model.
+
+Only the verified, extension-owned Ollama 0.40.21 with cloud disabled and confirmed listener ownership qualifies for project requests without further service approval. Other services may forward data and require informed consent. HTTPS cloud requests require approval per request. Use **Manage API key** for credentials. **Privacy and source context** offers masked Python and a separate option for names, query templates and selected arguments. Enable them only for code you intend to share with that provider.
 
 ## Review and recovery
 
-Use **Suggested fix** or **Generate fix**. For an eligible AI proposal, review **Preview exact diff**, edit if necessary and **Simulate fix**. Repeat preview and simulation after edits. Approve only the intended diff. Inspect the rescan result and use **Undo last applied fix** while the snapshot and saved bytes still match. Pause formatters, sync jobs and other writers during apply and undo. A concurrent save in the final replacement interval can be lost. Inspect disk and editor on any unconfirmed result. Test behavior separately. Static checks and model replies can miss functional defects. Use manual guidance for unsupported changes.
+Select **Generate fix** or use the built-in steps. For a supported proposal, edit or regenerate if needed, preview the exact diff and simulate. A new finding or unresolved target blocks application. **Apply unverified** is available after review when comparison is skipped or incomplete. It requires explicit approval and valid syntax. Inspect the saved file re-scan. Use **Undo Last Applied Fix** within 30 minutes in the same session while the document remains open and unchanged. Re-scan the project for cross-file changes.
+
+Pause formatters, synchronization jobs and other writers during apply and undo. A competing write during final replacement can be lost. Inspect disk and editor on any unconfirmed result. Review behavior separately. Manual advice covers credential rotation, dependency upgrades and cross-file edits.
 
 ## Two Medium installation limits
 
-* Managed Python setup has no cross-window lock. Concurrent installs can duplicate environments and the last successful publication can change the runtime found by another window. Finish one setup and recheck the other windows.
-* Binary-only pip setup does not hash-lock every transitive wheel. Online resolutions can change. Use a trusted, independently verified wheelhouse when reproducibility matters. The release checksums cover only the listed assets.
+- Concurrent managed Python installs have no cross-window lock. Finish setup in one window and recheck the other windows.
+- Binary-only pip setup does not hash-lock every transitive wheel. Use an independently verified wheelhouse for reproducibility. Release checksums cover the four listed assets.
 
 ## Build from source
 
-Use the v0.8.0 source tree. In PowerShell from its root run `./scripts/setup.ps1`, then `npm.cmd --prefix extension ci`, `npm.cmd --prefix extension run types` and `npm.cmd --prefix extension run build`. Stage the matching engine with `./scripts/stage-engine-setup.ps1 -Wheel <path-to-wheel>` before `npm.cmd --prefix extension run package:rc`. Keep build outputs outside version control.
+In the v0.8.1 source tree run `./scripts/setup.ps1`, then `npm.cmd --prefix extension ci`, `npm.cmd --prefix extension run types` and `npm.cmd --prefix extension run build`. Stage the matching wheel with `./scripts/stage-engine-setup.ps1 -Wheel <path-to-wheel>` before `npm.cmd --prefix extension run package:rc`. Keep build outputs outside version control.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.1 · 13 December 2026
+
+- Give every finding a visible fix or guidance action. Optional richer context includes ordinary names, selected argument literals and SQL templates. Keep secrets redacted and cloud requests subject to consent.
+- Support reviewed single-file AI edits, multiline changes, copying, regeneration, Assistant discussion and manual linked-file diffs. Preserve useful responses as manual guidance when a model misses the edit format.
+- Separate unverified approval from scanner verification. Check syntax, reviewed bytes and source freshness. Block known regressions. Re-scan the saved file and guard undo against intervening edits.
+- Recover from stale interpreter paths, offer an optional 0.8.0 engine update and reuse installed Ollama models. Include a disposable eight-input classroom demo.
+- Overlap Gitleaks with independent Python checks on one file and reuse lexical masks within a document batch. Controlled medians changed from 11.34 to 6.30 seconds for external scanners and 12.12 to 0.74 milliseconds for fix eligibility.
+- Replace 203 handwritten declaration lines with development-only Node types. Net production change was +65 lines with no added runtime dependencies.
+- [Verification](docs/evidence/final-0.8.1.md) recorded 509 passes, zero failures and two opt-in PyPI skips. The AI YAML and built-in TLS edits were applied and undone. SQL passed simulation. The command suggestion raised B603. Secret, cross-file and unmatched suggestions stayed manual.
+
 ## 0.8.0 · 12 December 2026
 
 - Provision and repair managed Windows scanners from unified readiness. Preserve explicit interpreter selection and independent results when a tool is missing.

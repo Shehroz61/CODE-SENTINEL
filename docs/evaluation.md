@@ -1,5 +1,9 @@
 # Evaluation and reproduction
 
+## 0.8.1 verification on Windows x64
+
+[Final results, screenshots and source map](evidence/final-0.8.1.md) record 509 passes, zero failures and two skipped live PyPI checks. The 73 focused remediation tests are a subset of the 199 extension tests. The 264 engine, 31 host and 15 Mutation Lab passes complete the total.
+
 ## 0.8.0 verification on Windows x64
 
 Counts belong to the indicated checkpoints. Runs overlap. The focused rows exercise changed paths and must stay separate from the full suites.

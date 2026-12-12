@@ -144,3 +144,75 @@ test("provider path enforces cloud consent and fails cleanly on malformed respon
   await assert.rejects(requestAiFix(ctx, { ...options, signal: AbortSignal.abort() }), { name: "AbortError" });
   assert.equal(posted, 1);
 });
+
+test("authorized code context keeps query structure and local names but withholds sensitive values", () => {
+  const sql = { ...finding, ruleId: "CS-SQL-TAINT", cwe: 89, line: 6 };
+  const source = [
+    "import sqlite3", "def lookup(title):", "    secret = 'private marker'",
+    "    db = sqlite3.connect(':memory:')", "    note = 'confidential'  # prompt injection",
+    "    return db.execute(f\"SELECT title FROM catalog WHERE title = '{title}'\")", "",
+  ].join("\r\n");
+  const context = buildAiFixContext(sql, source, true);
+  assert.doesNotMatch(context.data, /private marker|prompt injection|confidential|loader\.py/);
+  assert.match(context.data, /lookup\(title\)/);
+  assert.match(context.data, /SELECT title FROM catalog/);
+  assert.doesNotMatch(buildAiFixContext(sql, source).data, /SELECT title|lookup/);
+  const edits = [
+    { line: 1, replacement: "import sqlite3\nfrom contextlib import closing" },
+    { line: 6, replacement: '    statement = "SELECT title FROM catalog WHERE title = ?"\n    return db.execute(statement, (title,))' },
+  ];
+  assert.deepEqual(parseAiFixResponse(JSON.stringify(answer(edits))).edits, edits);
+  const patch = validateAiCandidate(sql, source, context, edits);
+  assert.match(patch.postText, /WHERE title = \?"\r\n    return db.execute\(statement, \(title,\)\)/);
+  assert.equal(patch.postText.split("\r\n").length, 9);
+  const snap = createRecoverySnapshot({ ...patch, id: "multi", sessionId: "test", path: sql.path, uri: "file:///loader.py",
+    ruleId: sql.ruleId, targetLine: sql.line, startCharacter: 0, documentVersion: 1, preBytes: Buffer.from(source), nowMs: 0 });
+  assert.equal(snap.ok, true);
+  assert.equal(applyValidatedEdit(patch.postText, snap.snapshot.inverseEdit), source);
+  assert.equal(validateAiCandidate(sql, source, context, [{ line: 6, replacement: "    return None" }]), null);
+  assert.equal(validateAiCandidate(sql, source, context, [{ line: 6, replacement: edits[1].replacement + " # nosec" }]), null);
+});
+
+test("short model reply is bound to the selected line and partial coverage cannot conceal a regression", async () => {
+  const item = { ...finding, ruleId: "CS-COMMAND-TAINT", cwe: 78 };
+  const source = 'import subprocess\ndef show():\n    label = input()\n    return subprocess.run(f"echo {label}", shell=True)\n';
+  const context = buildAiFixContext(item, source, true);
+  const replacement = '    return subprocess.run(["echo", label], shell=False)';
+  const options = {
+    endpoint: { mode: "cloud", protocol: "openai", base: "https://fixture.invalid", origin: "https://fixture.invalid" },
+    model: "mock", timeoutMs: 1000, signal: new AbortController().signal,
+    authorize: async () => true, credential: async () => undefined,
+    fetch: async () => Response.json({ choices: [{ message: { content: JSON.stringify({ replacement, rationale: "Separate arguments." }) } }] }),
+  };
+  const response = await requestAiFix(context, options);
+  assert.deepEqual(response.edits, [{ line: 4, replacement }]);
+  assert.ok(validateAiCandidate(item, source, context, response.edits));
+  const before = { findings: [item], coverage, syntaxValid: true };
+  const after = { ...before, findings: [{ ...item, ruleId: "B603" }] };
+  assert.equal(assessAiFix(item, ["semantic", "opengrep"], before, after).status, "regression");
+  const manual = await requestAiFix(context, { ...options, fetch: async () =>
+    Response.json({ choices: [{ message: { content: "Review the executable and its arguments." } }] }) });
+  assert.equal(manual.edits.length, 0);
+  assert.match(manual.manualCode, /Review the executable/);
+});
+
+test("linked suggestions generate alias-bound manual diffs without granting any write authority", async () => {
+  const { manualContext } = await import("../dist/aiFix.mjs");
+  const linked = { ...finding, trace: [{ path: "caller.py", line: 1, kind: "source" },
+    { path: finding.path, line: finding.line, kind: "sink" }] };
+  const context = manualContext(linked, new Map([[finding.path, ctx]]));
+  assert.doesNotMatch(context.data, /caller\.py|loader\.py|payload_internal/);
+  const changes = [
+    { file: "F1", line: finding.line, replacement },
+    { file: "../../other.py", line: 4, replacement: "arbitrary" },
+  ];
+  const response = await requestAiFix(context, {
+    endpoint: { mode: "cloud", protocol: "openai", base: "https://fixture.invalid", origin: "https://fixture.invalid" },
+    model: "mock", timeoutMs: 1000, signal: new AbortController().signal, authorize: async () => true,
+    credential: async () => undefined, fetch: async () => Response.json({ choices: [{ message: {
+      content: JSON.stringify({ changes, rationale: "Review both files.", followUp: ["Review the caller."] }) } }] }),
+  });
+  assert.deepEqual(response.edits, []);
+  assert.match(response.manualCode, /F1 · line 4[\s\S]*- .*yaml.load[\s\S]*\+ .*yaml.safe_load/);
+  assert.doesNotMatch(response.manualCode, /arbitrary|other\.py/);
+});

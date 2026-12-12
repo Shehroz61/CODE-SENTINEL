@@ -9,6 +9,7 @@ import re
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .bandit import BanditAdapter, ScannerProcess, ScannerUnavailable
@@ -83,17 +84,16 @@ class ScannerSuite:
                 manifest = read_manifest(path)
             except (OSError, ValueError):
                 pass
-        findings: list[Finding] = []
-        coverage = []
-        advisory_coverage = "unavailable"
-        audited = []
-        for scanner in self.describe():
+
+        def scan_one(scanner: dict) -> tuple[list[Finding], dict, list]:
+            findings: list[Finding] = []
+            audited = []
             started = time.perf_counter()
             name = scanner["name"]
             status, detail = "complete", None
             applicable = python if name in ("bandit", "opengrep") else manifest_path if name == "pip-audit" else True
             if self.bandit.cancelled:
-                break
+                return [], {}, []
             if not applicable:
                 status = "not-applicable"
             elif not scanner["available"]:
@@ -132,14 +132,26 @@ class ScannerSuite:
                         "Dependency audit did not return a usable report. Check PyPI connectivity and the manifest."
                         if name == "pip-audit" else "Scanner did not return a usable report. Check the installation and try again."
                     )
-            coverage.append({**scanner, "status": status, "detail": detail,
-                             "durationMs": round((time.perf_counter() - started) * 1000, 3)})
-            if name == "pip-audit":
-                advisory_coverage = status
+            duration = round((time.perf_counter() - started) * 1000, 3)
+            return findings, {**scanner, "status": status, "detail": detail, "durationMs": duration}, audited
+
+        # Overlap only independent processes for one Python file. Each adapter
+        # retains its own timeout and cancellation latch. Merge in scanner order.
+        scanners = {item["name"]: item for item in self.describe()}
+        if python and self.tools["gitleaks"]:
+            with ThreadPoolExecutor(max_workers=1, thread_name_prefix="sentinel-secret") as pool:
+                secrets = pool.submit(scan_one, scanners["gitleaks"])
+                results = {name: secrets.result() if name == "gitleaks" else scan_one(item)
+                           for name, item in scanners.items()}
+        else:
+            results = {name: scan_one(item) for name, item in scanners.items()}
+        findings = [finding for batch, _, _ in results.values() for finding in batch]
+        coverage = [report for _, report, _ in results.values() if report]
+        _, audit, audited = results["pip-audit"]
         inventory = {
             "path": relative, "sha256": manifest.sha256 if manifest else None,
             "declarations": manifest.declarations if manifest else [], "omitted": manifest.omitted if manifest else 0,
-            "advisoryCoverage": advisory_coverage, "audited": audited,
+            "advisoryCoverage": audit.get("status", "unavailable"), "audited": audited,
         } if manifest_path else None
         return sort_findings({sort_key(item): item for item in findings}.values()), coverage, inventory
 

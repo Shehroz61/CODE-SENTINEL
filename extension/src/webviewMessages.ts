@@ -90,6 +90,7 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | null {
       return Object.keys(value).length === 2 && OLLAMA_ACTIONS.includes(value.action as OllamaAction)
         ? { type, action: value.action as OllamaAction } : null;
     case "setOllamaAutoStart":
+    case "setFixCodeContext":
     case "setAiSourceContext":
       return Object.keys(value).length === 2 && typeof value.enabled === "boolean"
         ? { type, enabled: value.enabled } : null;
@@ -107,6 +108,8 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | null {
     case "inspectChangeImpact":
       return Object.keys(value).length === 2 && isId(value.id) ? { type, id: value.id } : null;
     case "openAiFix":
+    case "reviewAiFix":
+    case "copyAiFix":
     case "editAiFix":
     case "simulateAiFix":
     case "applyAiFix":

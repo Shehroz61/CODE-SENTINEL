@@ -60,3 +60,12 @@ test("guidance does not mutate or depend on the finding's message", { skip: miss
   assert.equal(input.message, "engine text");
   assert.ok(guidance.summary.indexOf("engine text") < 0);
 });
+
+test("dependency advice uses the exact matching advisory and supplies no invented upgrade", { skip: missing }, async () => {
+  const { guidanceFor } = await load();
+  const pin = { ruleId: "PA-CVE-2023-32681", message: "requests 2.19.1 matches advisory CVE-2023-32681." };
+  const guide = guidanceFor(pin);
+  assert.match(guide.summary, /requests 2\.19\.1 matches advisory CVE-2023-32681/);
+  assert.doesNotMatch(guide.steps.join(" "), /\d+\.\d+\.\d+/);
+  assert.doesNotMatch(guidanceFor({ ...pin, message: "untrusted output" }).summary, /untrusted output/);
+});

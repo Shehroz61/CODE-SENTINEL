@@ -22,11 +22,11 @@ if (-not $Wheelhouse -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'whee
 
 $bootstrapArgs = if ($Launcher) { @('-3.14') } else { @() }
 if (-not $Python) {
-    $launcher = Get-Command py.exe -ErrorAction SilentlyContinue
-    if (-not $launcher) {
+    $pythonLauncher = Get-Command py.exe -ErrorAction SilentlyContinue
+    if (-not $pythonLauncher) {
         throw 'Install 64-bit Python 3.14 or pass the full path to its python.exe using -Python.'
     }
-    $Python = $launcher.Source
+    $Python = $pythonLauncher.Source
     $bootstrapArgs = @('-3.14')
 }
 $check = & $Python @bootstrapArgs -I -c "import sys, struct; print('%d.%d-%d' % (*sys.version_info[:2], struct.calcsize('P') * 8))"

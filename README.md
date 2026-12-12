@@ -1,36 +1,37 @@
-# CODE SENTINEL 0.8.0
+# CODE SENTINEL 0.8.1
 
-Review Python security findings in VS Code, trace how data reaches a risky operation, and check a proposed repair before changing the file. Core scanning runs locally with the installed Python engine. Analyzed code is never executed.
+Review Python security findings in VS Code, trace how input reaches a risky operation and check a proposed fix before changing the file. The Python engine reads source as data. It never runs the analyzed application.
 
-[Install on Windows](INSTALL.md) · [User guide](docs/user-guide.md) · [Release assets](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.0) · [Changes](CHANGELOG.md)
+[Install on Windows](INSTALL.md) · [Release files](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.1) · [Classroom walkthrough](demo/classroom/README.md) · [Changes](CHANGELOG.md) · [Evidence and source map](docs/evidence/final-0.8.1.md)
 
-## First scan
+## Try the classroom demo
 
-Install the VSIX in desktop VS Code 1.146+ with 64-bit CPython 3.14 on Windows x64. Open a disposable copy of the [static demo](demo/security-workspace/README.md). Leave the fixtures unexecuted.
+Use desktop VS Code 1.146 or later and 64-bit CPython 3.14 on Windows x64. After installation, run these commands from the source checkout for a fresh disposable workspace.
 
-1. Open the shield and expand **Overview → Readiness → Tools and AI status**. Approve managed provisioning if needed. Check each component, then choose **Scan project**.
-2. In **Findings**, follow the SQL evidence graph from `catalog_input.py` to `catalog_queries.py`. Review related scanner evidence, severity, confidence and priority. The trace describes an inferred path through supported syntax.
-3. Try a YAML fix. Compare the exact change, check the simulation and inspect the verification result after approval. Restore the demo with **Undo last applied fix**.
+```powershell
+$demo = .\demo\new-classroom.ps1
+code.cmd --new-window $demo
+```
 
-## What the results mean
+1. Open the shield. In **Overview**, approve **Install missing tools** if needed, check **Tools and AI status** and choose **Scan project**. Leave advisory lookup disabled for the offline demo. The inventory still shows the package pin and its unchecked status.
+2. Sort **Findings** by priority. Follow the SQL trace from `entry.py` to `catalog.py`. Compare severity, confidence and corroborating scanner evidence. A trace is an inference through supported syntax.
+3. Select B501 in `transport.py`. Simulate the built-in TLS fix, preview the diff and approve the change. Inspect the file re-scan, then use **Undo Last Applied Fix** with the document open and unchanged.
+4. For AI, follow the [local setup](INSTALL.md#optional-ai). Try **Generate fix** on `lookup.py`, `labels.py` or B506 in `loader.py`. Review each candidate and check new findings before approval. Leave the demo files and package pin unexecuted.
 
-| Area | What to review |
+## What you can review
+
+| Area | Behavior |
 | --- | --- |
-| Scanners | Bandit and a custom cross-module semantic analyzer provide core Python checks. Optional Opengrep and Gitleaks add patterns and secret detection. Each scanner retains its own coverage and results. Installing pip-audit leaves public advisory lookup off. Its separate opt-in sends only validated package names and exact versions. |
-| Evidence and priority | The analyzer follows bounded SQL and command flows. Evidence correlation, trace steps, scanner agreement and change impact help prioritize findings. Dynamic code and incomplete coverage can leave gaps. |
-| History and policy | Compare scans with compatible coverage, inspect possible relocations, set a workspace severity threshold and record reasons for suppressions. Review declared dependencies, export a CycloneDX 1.6 SBOM, or save Markdown, JSON and SARIF security reports. |
-| Remediation | Every finding has an entry point. Eligible built-in fixes and bounded AI candidates have a guarded write workflow. Use manual guidance for secret rotation, upgrades, migrations, wider SQL or command repairs and changes outside verified scope. |
+| Coverage | Bandit and the built-in semantic analyzer work with the installed Python engine alone. Opengrep and Gitleaks provide optional checks. Each tool reports its own outcome. pip-audit sends validated package names and exact versions to PyPI only after settings consent. |
+| Evidence and policy | Bounded SQL and command traces, correlated findings, change impact and priority help triage. History compares compatible coverage. Set a severity threshold, justify suppressions and restore findings. |
+| Reporting | Export Markdown, JSON, SARIF and a CycloneDX 1.6 SBOM of declared dependencies. Check incomplete coverage and stale observations before drawing conclusions. |
+| Assistance | AI starts disabled. The Assistant supports explanations, evidence questions and patch discussion. Automatic discovery stays on loopback. Source context has separate permissions. Cloud requests require approval each time. |
+| Fixes | Each finding offers a remediation path. Review, edit, copy or regenerate a suggestion. A supported single-file edit needs a fresh diff and explicit confirmation. Simulation checks scanner changes. A known regression blocks approval. Skipped or incomplete comparison has a separate **Apply unverified** path with syntax validation. Secrets, dependency changes and linked-file suggestions require manual review. |
 
-## Optional assistance
+## Verified results
 
-AI defaults off. Automatic discovery stays on loopback. The extension guides you to the official Ollama installer and can start a signed installation after approval. Refresh, select, test, download or remove models from Settings. Downloads and removals need confirmation. Only verified extension-owned Ollama 0.40.21 with cloud disabled and confirmed listener ownership qualifies for project requests without a separate service prompt. Older or external services require informed consent and may forward data. Explicit HTTPS cloud mode asks per request. There is no silent cloud fallback.
+**509 tests passed, zero failed and two live PyPI checks were skipped.** On the controlled eight-input workload, median external scanner time fell from **11.34 to 6.30 seconds**. Median eligibility processing for 30 fixes fell from **12.12 to 0.74 milliseconds**. Production grew by 65 lines after removing 203 handwritten declaration lines. Runtime dependencies stayed unchanged.
 
-For eligible AI changes, opt into redacted source context. Review the read-only diff, use **Edit proposal** to revise it, then preview and simulate again. The engine checks syntax, target removal and new observations under comparable coverage. **Approve and apply** binds approval to the reviewed diff. A rescan checks the saved result. Scanner success cannot prove functional correctness. Check model claims and test intended behavior separately.
+The installed tests applied, re-scanned and reversed an AI YAML edit and a built-in TLS repair byte for byte. One model's SQL edit passed simulation unchanged and a second needed an edit. The command suggestion introduced B603 and was blocked. Scanner results cannot establish functional correctness. See the [measured results and screenshots](docs/evidence/final-0.8.1.md) for model-specific outcomes and limits.
 
-## Release scope
-
-Windows x64 was verified. Linux and macOS remain unverified. Run managed setup in one window at a time and use a trusted wheelhouse when reproducibility matters. Python setup has no cross-window lock or full transitive wheel hash lock. Pause concurrent file writers during apply and undo because the final replacement can overwrite a racing write.
-
-The final privacy suite passed **44/44** against the corrected build. The [evaluation record](docs/evaluation.md) separates full runs, focused repeats, mocked model transfers and actual local inference by checkpoint.
-
-[Architecture and protocol](docs/architecture.md) · [Third-party notices](docs/third-party.md)
+[User guide](docs/user-guide.md) · [Architecture](docs/architecture.md) · [Research and evaluation](docs/evaluation.md) · [Third-party notices](docs/third-party.md)

@@ -111,6 +111,7 @@ class _Target:
     impact_files: tuple[str, ...] | None = None
     impact_truncated: bool = False
     validate_syntax: bool = False
+    syntax_only: bool = False
 
 
 def _has_control_characters(value: str) -> bool:
@@ -419,7 +420,7 @@ class EngineServer:
             return
 
         if all_scanners and request.params.get("validateSyntax") is True:
-            target = replace(target, validate_syntax=True)
+            target = replace(target, validate_syntax=True, syntax_only=request.params.get("syntaxOnly") is True)
 
         if impact:
             files = request.params.get("files")
@@ -597,6 +598,10 @@ class EngineServer:
                 return protocol.ok_response(request_id, inspect_change(
                     self._workspace, target.relative, target.impact_files, target.impact_truncated, self._cancelled_event.is_set
                 ))
+            if target.syntax_only:
+                return protocol.ok_response(request_id, {
+                    "path": target.relative, "syntaxValid": self._valid_python_syntax(target.path),
+                })
             if target.all_scanners and self._scanners is not None:
                 findings, coverage, inventory = self._scanners.scan(
                     target.path, target.relative, target.audit_enabled, verify_versions=target.validate_syntax

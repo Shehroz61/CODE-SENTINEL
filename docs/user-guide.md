@@ -2,7 +2,7 @@
 
 ## Install on Windows
 
-1. Install `code-sentinel-0.8.0.vsix` with **Extensions → Install from VSIX** in VS Code 1.146 or later.
+1. Install `code-sentinel-0.8.1.vsix` with **Extensions → Install from VSIX** in VS Code 1.146 or later.
 2. Open a trusted local folder and the CODE SENTINEL shield. In **Overview → Readiness**, select **Install missing tools** if setup is needed.
 3. When verification finishes, select **Scan project**. The extension uses the managed engine automatically.
 
@@ -10,11 +10,11 @@ Managed setup runs in a local Windows x64 extension host with 64-bit CPython 3.1
 
 Setup installs the bundled engine with Bandit and pip-audit 2.10.1 in a new per-user environment. It downloads pinned Opengrep and Gitleaks archives from their official GitHub releases unless an approved offline wheelhouse is configured. **Tools and AI status** lists readiness for each check. **Recheck tools** refreshes those states. Set up or repair individual missing or failed components from their rows. Repairing the engine, Bandit, or pip-audit verifies a replacement Python runtime before activating it. A failed scanner install leaves successful components usable. Managed tools are discovered in other workspaces and after restart.
 
-The 0.8.0 extension can still run core scans with a compatible 0.7.1 companion. AI patches require a companion that advertises syntax validation. Upgrade from **Tools and AI status**. An explicitly selected interpreter keeps its priority. Choose **Use Automatic Discovery** to use a newly installed managed companion.
+**Migrating from 0.7.1 or 0.8.0** — Check the engine version in **Tools and AI status**. A compatible 0.7.1 engine can run core scans. Choose **Update tools** for AI patch validation. A compatible 0.8.0 engine can remain in use. Choose **Update engine to 0.8.1** on the engine row for the matching companion. A valid explicit interpreter outside the open projects retains priority. If an old interpreter is missing or inside a workspace, select **Use Automatic Discovery** once. This remembers the choice and preserves the configured value. Recheck tools after changing paths.
 
 Advisory lookups have their own opt-in setting. Installing pip-audit leaves that setting off. Explicit scanner paths from the process environment take precedence over managed copies and trusted system discovery. A broken explicit path is reported so it can be corrected.
 
-**Repair Engine** builds and verifies a fresh isolated environment before activating it. A failed setup leaves the previous working engine available. **Use automatic discovery** lets the extension ignore a custom setting without erasing it. An advanced user can still choose a custom interpreter. To retry a startup failure, use **Overview → Tools and AI status → Recheck tools**. Interpreter options and detailed checks are under **Tool settings and diagnostics**. Setup controls become available after Workspace Trust is granted.
+Repairing the engine builds and verifies a fresh isolated environment before activating it. A failed setup leaves the previous working engine available. **Use automatic discovery** lets the extension ignore a custom setting without erasing it. An advanced user can still choose a custom interpreter. To retry a startup failure, use **Overview → Tools and AI status → Recheck tools**. Interpreter options and detailed checks are under **Tool settings and diagnostics**. Setup controls become available after Workspace Trust is granted.
 
 See the [two Medium installation limits](../INSTALL.md#two-medium-installation-limits). Use one setup window and independently verified wheels when repeatability matters.
 
@@ -33,9 +33,7 @@ Run `scripts/setup.ps1` to build the wheel and prepare the development environme
 | [Gitleaks](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) | Optional Windows executable. Put it on PATH or set `SENTINEL_GITLEAKS` to its full path. |
 | pip-audit | Optional. Install `pip-audit==2.10.1` in the engine environment and enable **Code Sentinel: Dependency Audit** if exact package pins may be sent to public PyPI. |
 
-Restart VS Code after changing environment variables. The optional
-scanners are installed separately. No executable, model or advisory
-lookup is required for the core demo.
+Restart VS Code after changing environment variables. The core demo works with the Python engine and Bandit alone.
 
 ## Run and review a scan
 
@@ -110,19 +108,23 @@ performs no installation or lookup and requires unchanged manifest files.
   complete matching-version checks contribute to deltas. Project imports,
   project-wide analysis and advisory lookups are outside the simulation.
   Use **Preview built-in fix** to review the proposed edit.
-- Every finding offers **Suggested fix** or **Generate fix**. The finding detail
-  includes built-in manual guidance, and the editor offers **Suggested fix** on
-  Code Sentinel diagnostics. Enable AI and redacted source context to request
-  a candidate for an eligible Python finding. Choose **Preview exact diff**
-  and run **Simulate fix** before using **Approve and apply**. Editing a proposal
-  requires fresh review and simulation. The saved file is rescanned and can be
-  restored with **Undo Last Applied Fix**. Secret rotation, dependency upgrades,
-  serialization format changes and cross-file repairs use the manual guidance.
+- Select **Generate fix** on a current finding. With AI disabled, **Generate fix · built-in**
+  opens local steps. Use **Enable AI in Settings** to configure a model. For Python edits,
+  enable **Include masked Python context**. The second checkbox permits ordinary names,
+  SQL templates and selected arguments. Secrets and dependencies get manual guidance.
+  Cross-file suggestions identify the files to review together. Apply those by hand.
+- Review the suggested code, copy it, discuss it with the Assistant or choose **Edit proposal**
+  or **Regenerate**. Each edit requires a fresh **Preview exact diff**. Run **Simulate fix**
+  before **Approve and apply**. A new scanner finding or a remaining target blocks approval.
+  If the comparison is skipped or incomplete, **Apply unverified** requires separate
+  confirmation and valid Python syntax. The saved file is rescanned. An inconclusive result
+  stays unverified. Check behavior separately. Use **Undo Last Applied Fix** while the
+  document is still open and unchanged. Run **Scan project** to refresh cross-file evidence.
 - Apply and undo use a guarded file replacement that bypasses editor save
   participants such as format-on-save. Keep the source buffer clean and wait
   for it to reload. Review the editor and the saved file if the change cannot
   be confirmed. Code Sentinel checks file identity and bytes before and after
-  writing. A separate process can still modify the file between those checks. A competing write can be lost. Pause other writers during apply and undo.
+  writing. A separate process can still modify the file between those checks.
 - **History → Export report** saves Markdown, JSON or SARIF. Suppression reasons
   are included, so keep confidential information out of them.
   **Export Remediation Evidence** records file hashes and verification
@@ -160,6 +162,12 @@ Approval for a model list does not authorize sharing project context.
    portable copy, open **Ollama startup settings** and choose its trusted
    executable with a valid Ollama Inc. signature. You can also choose its
    existing model folder. Both paths must be outside your open workspaces.
+   For an older portable install, select the existing model folder containing
+   `blobs` and `manifests`. This also overrides a stale `OLLAMA_MODELS` path for
+   managed startup. If the files are still inside a workspace, stop Ollama,
+   confirm a backup, then move the whole portable folder to a trusted location
+   on the same drive. Reselect its executable and model folder. Verify the model
+   list before considering any cleanup.
 3. Select **Start** if Ollama is stopped. Approving startup lets Code
    Sentinel start an installed copy on HTTP loopback when local assistance
    needs it. **Stop** is available for the server owned by the current window.
@@ -227,14 +235,14 @@ recent turns and attached context.
 
 The product validates reference IDs. Review model interpretations against
 the actual scanner evidence and bundled guidance. Source context is off
-by default. Enabled context uses a redacted token shape and requires
-separate consent for cloud requests. [Local model measurements](evaluation.md)
+by default. **Privacy and source context** has separate switches for masked
+Python and richer fix context. Names and query structure can be sensitive.
+Cloud requests still require individual approval. [Local model measurements](evaluation.md)
 
 ## Demonstration and checks
 
-Use the [static demo](../demo/security-workspace/README.md) from a
-disposable copy. For the recorded test results, see the
-[technical inventory](evaluation.md).
+Use a fresh [classroom copy](../demo/classroom/README.md) and see the
+[0.8.1 results and source map](evidence/final-0.8.1.md).
 When validating a code change, run the engine, Node and host suites:
 
 ```powershell

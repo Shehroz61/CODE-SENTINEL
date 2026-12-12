@@ -111,3 +111,11 @@ test("compatibility recognizes verified legacy engines and requires current engi
   assert.equal(compatibleEngineVersion({ ...common, engineVersion: "0.3.0", protocolVersion: 2 }), null);
   assert.equal(compatibleEngineVersion({ ...common, engineVersion: "0.3.0", capabilities: null }), null);
 });
+
+test("an explicit legacy workspace executable cannot displace a working managed runtime", () => fixture((root, touch) => {
+  const embedded = touch("workspace", ".venv", ...installPython);
+  const installed = touch("managed", ...installPython);
+  const env = { SENTINEL_ENGINE_HOME: path.join(root, "managed") };
+  assert.deepEqual(engineInterpreters(embedded, [path.join(root, "workspace")], env),
+    [{ pythonPath: installed, source: "installed" }]);
+}));

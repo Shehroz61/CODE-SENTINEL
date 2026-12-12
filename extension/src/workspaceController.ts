@@ -52,7 +52,7 @@ import {
 } from "./findingModel";
 import { parseScanFindings } from "./findings";
 import { buildHealthReport, emptyHealthReport } from "./health";
-import { engineInterpreters, engineSetupMessage } from "./interpreter";
+import { engineInterpreters, engineSetupMessage, outsideWorkspace } from "./interpreter";
 import type { InterpreterChoice } from "./interpreter";
 import {
   DEFAULT_PROJECT_FILE_LIMIT,
@@ -68,14 +68,14 @@ import {
 import { SelectionHighlights } from "./selectionHighlight";
 import {
   applyPlanToText,
-  fixInfoFor,
+  fixInfoForDocument,
   planFix,
   planIsCurrent,
   type VerificationResult,
 } from "./fixModel";
 import { assessAiFix, compareFixInIsolation, MAX_SIMULATION_BYTES, type FixScanEvidence } from "./fixSimulation";
 import { AiError } from "./aiProvider";
-import { aiFixFile, aiFixManualReason, buildAiFixContext, validateAiCandidate, type AiCandidate, type AiFixContext } from "./aiFix";
+import { aiFixFile, aiFixManualReason, buildAiFixContext, manualContext, validateAiCandidate, type AiCandidate, type AiFixContext } from "./aiFix";
 import {
   applySnapshot,
   createRecoverySnapshot,
@@ -191,7 +191,8 @@ interface AiFixProposal {
   context: AiFixContext;
   candidate: AiCandidate;
   reviewed: boolean;
-  scanned?: { baseline: FixScanEvidence; required: string[] };
+  scanned?: { baseline: FixScanEvidence; required: string[]; verified: boolean };
+  blocked?: boolean;
 }
 
 export class WorkspaceController {
@@ -262,7 +263,7 @@ export class WorkspaceController {
   private readonly recovery = new RecoveryLedger(this.sessionId);
   private snapshotCounter = 0;
   private revision = 0;
-  private notifyTimer: number | undefined;
+  private notifyTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly listeners: Array<(state: WorkspaceState) => void> = [];
   private disposed = false;
   private readonly ai: AiController;
@@ -482,6 +483,7 @@ export class WorkspaceController {
   selectAiModel(model: string): Promise<void> { return this.ai.selectModel(model); }
   setAiMode(mode: AiMode): Promise<void> { return this.ai.setMode(mode); }
   setAiProvider(provider: "ollama" | "openai"): Promise<void> { return this.ai.setProvider(provider); }
+  setFixCodeContext(enabled: boolean): Promise<void> { return this.ai.setFixCodeContext(enabled); }
   setAiSourceContext(enabled: boolean): Promise<void> { return this.ai.setSourceContext(enabled); }
   editAiEndpoint(): Promise<void> { return this.ai.editEndpoint(); }
   chooseAiModel(): Promise<void> { return this.ai.chooseModel(); }
@@ -766,9 +768,8 @@ export class WorkspaceController {
         folder, correlateFindings(parsed.findings, result.evidence ?? []), document.uri, current
       );
       if (!current()) return;
-      this.refreshScanFindings(folder, relative, decorated);
-
       const coverage = scannerCoverage(result);
+      this.refreshScanFindings(folder, relative, decorated, parsed.rejected ? [] : coverage);
       const incomplete = coverage.filter(({ status }) => status !== "complete" && status !== "not-applicable");
       if (!fromSave) {
         this.fileScan = {
@@ -1166,6 +1167,11 @@ export class WorkspaceController {
     let saved = false;
     let verified = false;
     try {
+      if (!outsideWorkspace(uri.fsPath, this.scannerRoots())) {
+        void vscode.window.showWarningMessage("Choose Python outside the workspace or use Automatic Discovery for the managed engine.");
+        this.engineSetup = previous;
+        return;
+      }
       probe = new EngineClient(uri.fsPath, workspace, () => undefined, undefined, this.scannerRoots());
       this.engineProbe = probe;
       await probe.request("initialize", {});
@@ -1579,18 +1585,32 @@ export class WorkspaceController {
     if (entries === undefined || document.isDirty) {
       return [];
     }
-    const lines = lineTextsOf(document);
+    const info = fixInfoForDocument(lineTextsOf(document));
     return entries.map((entry) => {
       const finding = toFindingView(entry);
-      return { finding, info: fixInfoFor(finding, lines) };
+      return { finding, info: info(finding) };
     });
   }
 
-  /**
-   * Show exactly what will change, require explicit approval, then apply and
-   * verify.  Nothing is written before the approval and nothing is claimed
-   * fixed without a re-scan.
-   */
+  private manualFixContext(finding: FindingView, folder: vscode.WorkspaceFolder) {
+    const { sourceContext, fixCodeContext } = this.ai.state();
+    const sources = new Map<string, AiFixContext>();
+    const paths = [...new Set([finding.path, ...(finding.trace ?? []).slice(-8).map(({ path }) => path)])];
+    if (sourceContext && paths.length > 1 && !/^GL-|^PA-|^B10[567]$/.test(finding.ruleId) &&
+        ![259, 321, 798].includes(finding.cwe ?? 0)) {
+      for (const relative of paths.slice(0, 3)) {
+        const line = relative === finding.path ? finding.line : finding.trace?.find((step) => step.path === relative)?.line;
+        if (!line || aiFixManualReason({ ...finding, path: relative, trace: [], related: [] })) continue;
+        const file = aiFixFile(folder.uri.fsPath, path.join(folder.uri.fsPath, relative));
+        if (!file || fs.statSync(file).size > MAX_SIMULATION_BYTES) continue;
+        const image = decodeSource(fs.readFileSync(file));
+        const context = image && buildAiFixContext({ ...finding, line }, image.text, fixCodeContext);
+        if (context) sources.set(relative, context);
+      }
+    }
+    return { request: manualContext(finding, sources), paths };
+  }
+
   async generateAiFix(id: string, fromView = true): Promise<void> {
     if (!this.aiFixAvailable()) return;
     const located = this.locateFinding(id, fromView);
@@ -1601,26 +1621,37 @@ export class WorkspaceController {
     const publish = (view: Omit<AiFixState, "id">) => this.publishAiFix(root, { ...view, id });
     const reason = aiFixManualReason(finding);
     this.aiProposal = undefined;
-    if (reason || !this.currentAiFinding(finding, uri, folder, fromView)) {
-      publish({ phase: "manual", message: reason ?? "Use the manual steps below. A current, active finding in a trusted workspace is required for a candidate." });
+    if (!this.currentAiFinding(finding, uri, folder, fromView)) {
+      publish({ phase: "manual", message: "Restore the finding and scan the trusted workspace again before generating a fix." });
       return;
     }
-    if (this.ai.state().mode === "off" || !this.ai.state().sourceContext) {
-      publish({ phase: "manual", message: "Use the manual steps below, or enable AI and redacted source context in Settings." });
+    const { mode, sourceContext, fixCodeContext } = this.ai.state();
+    if (mode === "off") {
+      publish({ phase: "manual", message: "AI is disabled. Use the built-in steps or select a model in Settings." });
       return;
     }
 
     this.fixBusy = true;
-    publish({ phase: "generating", message: "Generating a candidate from redacted Python context." });
-    await this.runAiFixTask("Generating an AI fix candidate", async (signal) => {
+    publish({ phase: "generating", message: "Generating a suggestion for this finding." });
+    await this.runAiFixTask("Generating a fix", async (signal) => {
       try {
-        const engine = await this.ensureClient(folder.uri.fsPath);
-        if (!supportsAiRemediation(await engine.request<InitializeResult>("initialize", {}))) {
-          throw new AiError("Update to the bundled 0.8.0 companion to generate a syntax-verified AI patch.");
+        const manual = async (why: string) => {
+          const { request, paths } = this.manualFixContext(finding, folder);
+          const { edits, ...notes } = await this.ai.generateFix(request, signal);
+          signal.throwIfAborted();
+          if (!this.currentAiFinding(finding, uri, folder, fromView)) throw new AiError("The evidence changed. Scan again.");
+          const aliases = paths.length > 1 ? " " + paths.map((path, i) => "F" + (i + 1) + " = " + path).join(" · ") : "";
+          publish({ ...notes, phase: "manual", message: "AI guidance for manual review. " + why + aliases,
+            manualCode: notes.manualCode ?? edits.map((edit) => edit.replacement).join("\n") });
+        };
+        if (reason || !sourceContext) {
+          await manual(reason ?? "Enable source context in Settings for editable patches.");
+          return;
         }
         const resolved = aiFixFile(folder.uri.fsPath, uri.fsPath);
         if (!resolved || fs.statSync(resolved).size > MAX_SIMULATION_BYTES) {
-          throw new AiError("The file could not be proven to be a regular Python source file inside the workspace.");
+          await manual("Only regular workspace Python files up to 512 KiB can be edited.");
+          return;
         }
         const document = await vscode.workspace.openTextDocument(uri);
         const original = document.getText();
@@ -1628,8 +1659,11 @@ export class WorkspaceController {
         const bytes = this.aiFixBytes(document, folder, original, version);
         const fileIdentity = sourceIdentity(resolved);
         if (!bytes || !fileIdentity) throw new AiError("Save or reopen the file and scan it before generating a candidate.");
-        const context = buildAiFixContext(finding, original);
-        if (!context) throw new AiError("The finding could not be represented in a bounded patch context.");
+        const context = buildAiFixContext(finding, original, fixCodeContext);
+        if (!context) {
+          await manual("This location could not be shared within the source context limits.");
+          return;
+        }
         signal.throwIfAborted();
         const response = await this.ai.generateFix(context, signal);
         const latest = this.aiFixBytes(document, folder, original, version);
@@ -1640,11 +1674,10 @@ export class WorkspaceController {
         const { edits, ...notes } = response;
         const candidate = validateAiCandidate(finding, original, context, edits);
         if (!candidate) {
-          publish({ ...notes, phase: "manual", message: edits.length
-            ? /^B608$|SQL/.test(finding.ruleId)
-              ? "SQL parameterization may require changing the protected query text and its bound arguments. Use the manual steps below."
-              : "The proposed edits did not match the permitted source changes. Use the manual steps below."
-            : "The model suggested a manual change. Review it alongside the built-in guidance." });
+          publish({ ...notes, phase: "manual",
+            manualCode: notes.manualCode ?? edits.map(({ line, replacement }) => "Line " + line + "\n" + replacement).join("\n\n"),
+            message: edits.length ? "AI suggestion for manual review. The edits could not be matched safely to the source."
+              : "AI guidance for manual review. Check assumptions before making changes." });
           return;
         }
         const proposal: AiFixProposal = {
@@ -1653,11 +1686,11 @@ export class WorkspaceController {
         };
         this.aiProposal = proposal;
         publish({ ...notes, phase: "candidate", token: proposal.token,
-          message: "AI-generated candidate. Review the exact diff and run simulation before applying." });
+          message: "AI-generated candidate. Review the exact diff. Simulation is recommended." });
 
       } catch (error) {
         publish({ phase: "manual", message: (signal.aborted ? "Generation cancelled." : error instanceof AiError
-          ? error.message : "Could not generate a candidate.") + " Use the manual steps below." });
+          ? error.message : "Could not generate a candidate.") + " Check Settings or use the built-in steps." });
       }
     });
   }
@@ -1669,12 +1702,15 @@ export class WorkspaceController {
     for (let proposal = this.aiProposal; proposal?.finding.id === id; proposal = this.aiProposal) {
       const choices: Array<{ label: string; action: Parameters<WorkspaceController["handleAiFix"]>[0] | "regenerate" }> = [
         { label: "Open before/after diff", action: "openAiFix" },
+        { label: "Copy suggested code", action: "copyAiFix" },
         { label: "Edit proposal", action: "editAiFix" },
         { label: "Simulate fix", action: "simulateAiFix" },
         { label: "Regenerate", action: "regenerate" },
         { label: "Discard", action: "discardAiFix" },
       ];
-      if (proposal.reviewed && proposal.scanned) choices.unshift({ label: "Apply fix", action: "applyAiFix" });
+      if (proposal.reviewed && !proposal.blocked) choices.unshift({
+        label: proposal.scanned?.verified ? "Apply fix" : "Apply unverified", action: "applyAiFix",
+      });
       const details = this.aiFixState?.view;
       const picked = await vscode.window.showQuickPick(choices, {
         title: "Code Sentinel AI candidate",
@@ -1689,10 +1725,25 @@ export class WorkspaceController {
     const view = this.aiFixState?.view;
     const status = view?.id === id ? view : undefined;
     await vscode.window.showInformationMessage("Code Sentinel: " + guidance.title, { modal: true,
-      detail: [status?.message, guidance.summary, ...guidance.steps, ...(status?.followUp ?? [])].filter(Boolean).join("\n\n") });
+      detail: [status?.message, status?.rationale, status?.manualCode, guidance.summary, ...guidance.steps, ...(status?.followUp ?? [])].filter(Boolean).join("\n\n") });
   }
 
-  async handleAiFix(action: "openAiFix" | "editAiFix" | "simulateAiFix" | "applyAiFix" | "discardAiFix",
+  reviewAiFix(token: string): boolean {
+    const proposal = this.aiProposal;
+    if (!proposal || proposal.token !== token || !this.ai.state().sourceContext || !this.currentAiProposal(proposal)) return false;
+    const { finding, candidate } = proposal;
+    const shape = (text: string) => {
+      const lines = text.split(/\r?\n/);
+      return sourceSelectionShape(lines, 1, Math.min(lines.length, 6)) ?? "Context unavailable";
+    };
+    this.assistantFindingId = finding.id;
+    this.assistantSourceUri = proposal.document.uri.toString();
+    this.ai.setAssistantContext("finding", "Patch review · " + finding.ruleId + " · first six lines",
+      "Before\n" + shape(candidate.before) + "\nProposed\n" + shape(candidate.after));
+    return true;
+  }
+
+  async handleAiFix(action: "openAiFix" | "copyAiFix" | "editAiFix" | "simulateAiFix" | "applyAiFix" | "discardAiFix",
       token: string): Promise<void> {
     const proposal = this.aiProposal;
     const state = this.aiFixState?.view;
@@ -1713,12 +1764,13 @@ export class WorkspaceController {
     try {
       switch (action) {
         case "openAiFix": await this.openAiFix(proposal); break;
+        case "copyAiFix": await vscode.env.clipboard.writeText(proposal.candidate.after); break;
         case "editAiFix": await this.editAiFix(proposal, state); break;
         case "simulateAiFix": await this.simulateAiFix(proposal, state); break;
         case "applyAiFix": await this.applyAiFix(proposal, state); break;
       }
     } catch (error) {
-      this.publishAiFix(proposal.folder.uri.toString(), { ...state, phase: "candidate", verified: false,
+      this.publishAiFix(proposal.folder.uri.toString(), { ...state, phase: "candidate", verified: false, unverified: !proposal.blocked,
         message: error instanceof AiError ? error.message : "The operation could not finish. Check the source and run simulation before trying again." });
       proposal.scanned = undefined;
     } finally {
@@ -1791,33 +1843,37 @@ export class WorkspaceController {
       "Code Sentinel AI candidate: " + path.basename(document.uri.fsPath));
     if (!this.currentAiProposal(proposal) || !this.aiFixState) return;
     proposal.reviewed = true;
-    this.publishAiFix(folder.uri.toString(), { ...this.aiFixState.view, reviewed: true });
+    this.publishAiFix(folder.uri.toString(), { ...this.aiFixState.view, reviewed: true, unverified: !proposal.blocked && !proposal.scanned?.verified });
   }
 
   private async editAiFix(proposal: AiFixProposal, state: AiFixState): Promise<void> {
     const { original, candidate, folder } = proposal;
-    const oldLines = original.split(/\r?\n/);
-    const newLines = candidate.postText.split(/\r?\n/);
-    const edits = newLines.flatMap((replacement, index) => replacement === oldLines[index] ? [] : [{ line: index + 1, replacement }]);
+    const edits = candidate.edits.map((edit) => ({ ...edit }));
     const picked = await vscode.window.showQuickPick(edits.map((edit) => ({ label: "Line " + edit.line, edit })),
       { title: "Edit a proposed line" });
     if (!picked) return;
+    const lines = picked.edit.replacement.split("\n");
+    const index = lines.length === 1 ? 0 : (await vscode.window.showQuickPick(
+      lines.map((label, index) => ({ label, index })), { title: "Choose a replacement line" }))?.index;
+    if (index === undefined) return;
     const value = await vscode.window.showInputBox({
-      title: "Edit proposed Python line " + picked.edit.line, value: picked.edit.replacement, ignoreFocusOut: true,
+      title: "Edit proposed Python line " + picked.edit.line, value: lines[index], ignoreFocusOut: true,
     });
-    if (value === undefined || value === picked.edit.replacement || !this.currentAiProposal(proposal)) return;
-    picked.edit.replacement = value;
+    if (value === undefined || value === lines[index] || !this.currentAiProposal(proposal)) return;
+    lines[index] = value;
+    picked.edit.replacement = lines.join("\n");
     const changed = validateAiCandidate(proposal.finding, original, proposal.context, edits, true);
     if (!changed) {
       proposal.scanned = undefined;
       proposal.reviewed = false;
-      this.publishAiFix(folder.uri.toString(), { ...state, verified: false, reviewed: false, coverage: undefined,
+      this.publishAiFix(folder.uri.toString(), { ...state, verified: false, unverified: false, reviewed: false, coverage: undefined,
         message: "The edit was refused. Review and simulate the current candidate before applying." });
       return;
     }
-    const next = { ...proposal, token: this.aiFixToken(changed), candidate: changed, scanned: undefined, reviewed: false };
+    if (this.assistantSourceUri === proposal.document.uri.toString()) this.newAssistant(true);
+    const next = { ...proposal, token: this.aiFixToken(changed), candidate: changed, scanned: undefined, blocked: false, reviewed: false };
     this.aiProposal = next;
-    this.publishAiFix(folder.uri.toString(), { ...state, token: next.token, verified: false, reviewed: false, coverage: undefined,
+    this.publishAiFix(folder.uri.toString(), { ...state, token: next.token, verified: false, unverified: false, reviewed: false, coverage: undefined,
       message: "Developer-edited candidate. Review the updated diff and simulate it again." });
   }
 
@@ -1842,11 +1898,13 @@ export class WorkspaceController {
           ...(proposal.finding.related ?? []).map(({ ruleId }) => findingScanner(ruleId)),
           ...this.scan.scanners.filter(({ name, counts }) => name !== "pip-audit" && counts.complete).map(({ name }) => name)])];
         const outcome = assessAiFix(proposal.finding, required, comparison.before, comparison.after);
-        if (outcome.status === "verified") proposal.scanned = { baseline: comparison.before, required: outcome.scanners };
-        this.publishAiFix(root, { ...state, phase: "candidate", message: outcome.message,
-          verified: !!proposal.scanned, coverage: outcome.scanners });
+        const verified = outcome.status === "verified";
+        proposal.blocked = comparison.after.syntaxValid !== true || outcome.status === "regression" || outcome.status === "unresolved";
+        proposal.scanned = { baseline: comparison.before, required, verified };
+        this.publishAiFix(root, { ...state, phase: "candidate", message: "Simulation completed. " + outcome.message,
+          verified, unverified: !verified && !proposal.blocked, coverage: outcome.scanners });
       } catch (error) {
-        this.publishAiFix(root, { ...state, phase: "candidate", verified: false, coverage: undefined,
+        this.publishAiFix(root, { ...state, phase: "candidate", verified: false, unverified: !proposal.blocked, coverage: undefined,
           message: signal.aborted ? "Simulation cancelled." : error instanceof AiError ? error.message :
             error instanceof EngineStartupError ? "The isolated engine did not start. Recheck tools, then retry the simulation." :
               "The scanner comparison could not finish. Check tool diagnostics or follow the manual steps." });
@@ -1856,14 +1914,27 @@ export class WorkspaceController {
 
   private async applyAiFix(proposal: AiFixProposal, state: AiFixState): Promise<void> {
     const { candidate, document, finding, scanned, folder } = proposal;
-    if (!proposal.reviewed || !scanned || !this.currentAiProposal(proposal)) return;
+    if (!proposal.reviewed || proposal.blocked || !this.currentAiProposal(proposal)) return;
+    const verified = scanned?.verified === true;
+    const approve = verified ? "Apply reviewed diff" : "Apply unverified";
     const choice = await vscode.window.showWarningMessage("Apply the reviewed AI candidate to " + finding.path + "?",
-      { modal: true, detail: "This approves the exact diff you opened. Simulation is limited to scanner evidence. The saved file will be rescanned, and Undo Last Applied Fix can restore it.\n\nDiff SHA-256 " + candidate.digest },
-      "Apply reviewed diff");
-    if (choice !== "Apply reviewed diff") return;
+      { modal: true, detail: (verified ? "" : "UNVERIFIED. Scanner comparison is incomplete or was skipped. Simulate first if possible. ") +
+        "This approves the exact diff you opened. Simulation is limited to scanner evidence. The saved file will be rescanned, and Undo Last Applied Fix can restore it.\n\nDiff SHA-256 " + candidate.digest },
+      approve);
+    if (choice !== approve) return;
     const engine = await this.ensureClient(folder.uri.fsPath);
     if (!supportsAiRemediation(await engine.request<InitializeResult>("initialize", {}))) {
-      throw new AiError("Update to the bundled 0.8.0 companion before applying an AI patch.");
+      throw new AiError("Update to the bundled 0.8.1 companion before applying an AI patch.");
+    }
+    if (!scanned) {
+      const originalBytes = this.currentAiProposal(proposal);
+      if (!originalBytes) throw new AiError("The source changed. Scan again.");
+      const valid = await compareFixInIsolation({ pythonPath: engine.pythonPath, originalBytes,
+        workspaceRoots: this.scannerRoots(), signal: AbortSignal.timeout(15_000), postText: candidate.postText, syntaxOnly: true });
+      if (!valid) {
+        proposal.blocked = true;
+        throw new AiError("Python syntax validation failed. Edit or regenerate the proposal.");
+      }
     }
     const bytes = this.currentAiProposal(proposal);
     if (!bytes || proposal.scanned !== scanned || !proposal.reviewed) {
@@ -1887,11 +1958,15 @@ export class WorkspaceController {
         return { outcome: "verification-unavailable", remaining: 0, otherFindings: 0,
           message: "The final source image or scanner evidence could not be confirmed." };
       }
+      const remaining = scan.findings.filter(({ ruleId }) => ruleId === finding.ruleId).length;
+      if (!scanned) return { outcome: remaining ? "not-fixed" : "verification-unavailable", remaining,
+        otherFindings: scan.findings.length - remaining, message: remaining ? "Saved. The target rule is still reported." :
+          "Applied but unverified. File rescanned without a comparable baseline. Review findings and test behavior." };
       const check = assessAiFix(finding, scanned.required, scanned.baseline, scan.evidence);
       return { outcome: check.status === "verified" ? "fixed" : check.status === "unresolved" ? "not-fixed" :
         check.status === "regression" ? "verification-failed" : "verification-unavailable",
-        message: check.message, remaining: scan.findings.filter(({ ruleId }) => ruleId === finding.ruleId).length,
-        otherFindings: scan.findings.filter(({ ruleId }) => ruleId !== finding.ruleId).length };
+        message: check.status === "incomplete" ? "Applied but unverified. " + check.message : check.message,
+        remaining, otherFindings: scan.findings.length - remaining };
     }), this.recovery);
     this.aiProposal = undefined;
     this.captureRemediation(snapshot, outcome, document.uri);
@@ -2488,8 +2563,9 @@ export class WorkspaceController {
       }
       const local = parsed.findings.filter((finding) => finding.path === relative);
       const lines = lineTextsOf(document);
+      const info = fixInfoForDocument(lines);
       const decorated = correlateFindings(local, result.evidence ?? []).map((finding) => ({
-        ...finding, fix: fixInfoFor(finding, lines),
+        ...finding, fix: info(finding),
       }));
       this.findingsByUri.set(document.uri.toString(), decorated);
       this.collection.set(
@@ -2497,15 +2573,16 @@ export class WorkspaceController {
         decorated.filter((entry) => !this.suppressionFor(folder, entry))
           .map((entry) => this.findingDiagnostic(folder, entry, lines))
       );
-      this.refreshScanFindings(folder, relative, decorated);
+      const coverage = scannerCoverage(result);
+      this.refreshScanFindings(folder, relative, decorated, parsed.rejected ? [] : coverage);
       this.notify(true);
       return {
         ok: (!syntax || result.syntaxValid === true) &&
-          scannerCoverage(result).some(({ name, status }) => name === "bandit" && status === "complete"),
+          coverage.some(({ name, status }) => name === "bandit" && status === "complete"),
         cancelled: false,
         rejected: parsed.rejected + (syntax ? parsed.findings.length - local.length : 0),
         findings: local,
-        evidence: { findings: local, coverage: scannerCoverage(result), syntaxValid: result.syntaxValid },
+        evidence: { findings: local, coverage, syntaxValid: result.syntaxValid },
       };
     } catch (error) {
       this.channel.appendLine("[verify] re-scan failed: " + firstLine(error));
@@ -2804,7 +2881,8 @@ export class WorkspaceController {
             "[diagnostics] could not read " + relative + ": " + firstLine(error)
           );
         }
-        return { uri, lines, withFix: entries.map((finding) => ({ ...finding, fix: fixInfoFor(finding, lines) })) };
+        const info = fixInfoForDocument(lines);
+        return { uri, lines, withFix: entries.map((finding) => ({ ...finding, fix: info(finding) })) };
       })
     );
     if (!current()) return [];
@@ -2981,15 +3059,19 @@ export class WorkspaceController {
   }
 
   /** Replace the scan result for one path after a fix or a verification scan. */
-  private refreshScanFindings(folder: vscode.WorkspaceFolder, relative: string, findings: readonly FindingView[]): void {
+  private refreshScanFindings(folder: vscode.WorkspaceFolder, relative: string, findings: readonly FindingView[],
+      coverage: readonly ScannerOutcome[]): void {
     if (this.scan.finishedAt === null || this.scanRootId !== folder.uri.toString()) {
       return;
     }
     // A single-file scan may not rediscover flows that need a different entry
     // module. Retain those observations and update any flow seen again.
     const observed = new Map(findings.map((finding) => [finding.id, finding]));
+    const complete = new Set(coverage.filter(({ status }) => status === "complete").map(({ name }) => name));
+    const missingCoverage = (finding: FindingView) => finding.path === relative && !complete.has(findingScanner(finding.ruleId));
     const retained = this.scan.findings.filter((finding) => !observed.has(finding.id) &&
-      (finding.path !== relative || finding.trace?.some((step) => step.path !== relative)));
+      (finding.path !== relative || finding.trace?.some((step) => step.path !== relative) || missingCoverage(finding)));
+    if (retained.some(missingCoverage)) this.stalePaths.add(relative);
     const updated = new Map([...retained.map((finding) => [finding.id, finding] as const), ...observed]);
     this.scan.findings = [...updated.values()].sort(compareFindings);
     if (!retained.some((finding) => finding.path === relative || finding.trace?.some((step) => step.path === relative)) &&
@@ -3105,8 +3187,10 @@ export class WorkspaceController {
     await this.stopClient();
     const stillCurrent = () => !this.disposed && vscode.workspace.isTrusted && this.effectivePython() === setting &&
       !(this.scanRunning && this.scanCancelled);
-    const choices = engineInterpreters(setting, this.folderInfos().map(({ id }) => vscode.Uri.parse(id))
-      .filter(({ scheme }) => scheme === "file").map(({ fsPath }) => fsPath));
+    const choices = engineInterpreters(setting, this.scannerRoots());
+    if (setting && !choices.some(({ source }) => source === "setting")) {
+      this.channel.appendLine("[interpreter] " + setting + " (setting) skipped. Cannot launch sentinel_engine --workspace from this missing or unsafe path. Use Automatic Discovery.");
+    }
     const preferred = this.verifiedEngine?.setting === setting
       ? choices.find(({ pythonPath }) => pythonPath === this.verifiedEngine?.choice.pythonPath) : undefined;
     if (preferred) choices.splice(0, choices.length, preferred, ...choices.filter((choice) => choice !== preferred));
@@ -3136,7 +3220,7 @@ export class WorkspaceController {
         if (!stillCurrent() || this.client !== client) throw new Error("Engine startup interrupted.");
         const capability = engineCapabilityStatus(info);
         const fallback = setting && choice.source !== "setting" ?
-          " The configured interpreter could not start. Using " + (choice.source === "installed" ? "the managed engine." : "an engine found on PATH.") : "";
+          " The configured interpreter was missing, inside the workspace or incompatible. Select Use Automatic Discovery to remember this choice without changing your setting. Using " + (choice.source === "installed" ? "the managed engine." : "an engine found on PATH.") : "";
         this.engineSetup = { phase: "ready", ...capability, fallback: !!fallback, message: capability.message + fallback };
         this.notify(true);
         return client;

@@ -239,15 +239,11 @@ export function codeMasksForLines(lines: readonly string[]): boolean[][] {
       if (triple !== null) {
         const close = line.indexOf(triple, index);
         if (close < 0) {
-          for (let hidden = index; hidden < line.length; hidden += 1) {
-            mask[hidden] = false;
-          }
+          mask.fill(false, index);
           index = line.length;
           break;
         }
-        for (let hidden = index; hidden < close + triple.length; hidden += 1) {
-          mask[hidden] = false;
-        }
+        mask.fill(false, index, close + triple.length);
         index = close + triple.length;
         triple = null;
         continue;
@@ -255,9 +251,7 @@ export function codeMasksForLines(lines: readonly string[]): boolean[][] {
 
       const character = line[index];
       if (character === "#") {
-        for (let rest = index; rest < line.length; rest += 1) {
-          mask[rest] = false;
-        }
+        mask.fill(false, index);
         break;
       }
       if (character === "'" || character === '"') {
@@ -278,9 +272,7 @@ export function codeMasksForLines(lines: readonly string[]): boolean[][] {
           cursor += 1;
         }
         const end = closed ? cursor : line.length;
-        for (let hidden = index; hidden < end; hidden += 1) {
-          mask[hidden] = false;
-        }
+        mask.fill(false, index, end);
         if (!closed) {
           if (isTriple) {
             triple = quote;
@@ -427,7 +419,8 @@ function checkArguments(
 export function planFix(
   finding: Finding,
   lines: readonly string[] | null,
-  documentVersion: number | null
+  documentVersion: number | null,
+  masks?: boolean[][],
 ): FixPlanResult {
   if (SUPPORTED_FIX_RULES.indexOf(finding.ruleId) < 0) {
     return refuse("unsupported-rule", finding.ruleId);
@@ -503,7 +496,7 @@ export function planFix(
       },
     };
   }
-  const mask = codeMasksForLines(lines)[lineIndex] ?? new Array<boolean>(line.length).fill(true);
+  const mask = (masks ?? codeMasksForLines(lines))[lineIndex];
 
   const candidates = findCandidates(line, mask);
   if (candidates.length === 0) {
@@ -563,11 +556,17 @@ export function planFix(
   };
 }
 
-export function fixInfoFor(
-  finding: Finding,
-  lines: readonly string[] | null
-): FindingFixInfo {
-  const result = planFix(finding, lines, null);
+/** Share lexical state only within one immutable document snapshot. */
+export function fixInfoForDocument(lines: readonly string[] | null) {
+  let masks: boolean[][] | undefined;
+  return (finding: Finding) => {
+    if (lines && finding.ruleId === "B506") masks ??= codeMasksForLines(lines);
+    return fixInfoFor(finding, lines, masks);
+  };
+}
+
+export function fixInfoFor(finding: Finding, lines: readonly string[] | null, masks?: boolean[][]): FindingFixInfo {
+  const result = planFix(finding, lines, null, masks);
   if (result.available) {
     return {
       status: "available",

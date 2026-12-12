@@ -57,7 +57,7 @@ export class SentinelFixActions implements vscode.CodeActionProvider {
       );
       if (!candidate) continue;
 
-      const suggested = new vscode.CodeAction("CODE SENTINEL: Suggested fix", vscode.CodeActionKind.QuickFix);
+      const suggested = new vscode.CodeAction("CODE SENTINEL: Generate fix", vscode.CodeActionKind.QuickFix);
       suggested.diagnostics = [diagnostic];
       suggested.command = { command: SUGGEST_FIX_COMMAND, title: "Suggested fix", arguments: [candidate.finding.id] };
       if (candidate.info.status !== "available" || document.languageId !== "python") {

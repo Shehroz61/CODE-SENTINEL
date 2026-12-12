@@ -53,8 +53,13 @@ export function engineInterpreters(
   if (setting && path.isAbsolute(setting) && !(windows && setting.startsWith("\\"))) {
     const candidate = path.normalize(setting);
     const key = windows ? candidate.toLowerCase() : candidate;
-    known.add(key);
-    choices.push({ pythonPath: candidate, source: "setting" });
+    // Preserve the explicit preference but never launch a project-local interpreter.
+    try {
+      if (!roots.length || outsideWorkspace(candidate, roots)) {
+        known.add(key);
+        choices.push({ pythonPath: candidate, source: "setting" });
+      }
+    } catch { /* An obsolete preference must not prevent managed discovery. */ }
   }
   if (install) {
     try {

@@ -45,6 +45,7 @@ const BY_RULE: Record<string, RemediationGuidance> = {
       "String-formatted SQL can let input change the query's structure. Parameterised queries keep data separate from SQL text.",
     steps: [
       "Replace string formatting with the database driver's unquoted placeholders.",
+      "For SQLite, use cursor.execute(\"SELECT name FROM users WHERE id = ?\", (user_id,)).",
       "Pass user-controlled values as bound parameters, never as SQL text.",
       "Re-scan the file and confirm the finding is resolved without new findings.",
     ],
@@ -138,6 +139,13 @@ const BY_RULE: Record<string, RemediationGuidance> = {
       "Re-scan to confirm the weak hash use is resolved.",
     ],
   },
+  B311: {
+    general: true,
+    title: "Use a secure random generator for security decisions",
+    summary: "Predictable values can expose reset links, session tokens or verification codes.",
+    steps: ["Use secrets.token_urlsafe(32) for new opaque tokens or secrets.choice for a required alphabet.",
+      "Check the token length, expiration and storage. Keep ordinary random for simulations."],
+  },
   B404: {
     general: true,
     title: "Review subprocess usage",
@@ -153,6 +161,8 @@ const BY_RULE: Record<string, RemediationGuidance> = {
   B603: shellGuidance(),
   B604: shellGuidance(),
   B605: shellGuidance(),
+  B606: shellGuidance(),
+  B607: shellGuidance(),
   B501: {
     general: true,
     title: "Verify TLS certificates",
@@ -206,6 +216,7 @@ function passwordGuidance(ruleId: string): RemediationGuidance {
     steps: [
       "Revoke the exposed credential and rotate any dependent credentials. Review recent use with the issuing service.",
       "Remove the literal and load the replacement from an approved secret store or managed runtime injection.",
+      "For example, read os.environ[\"SERVICE_TOKEN\"] from a runtime populated by your secret manager. Never commit the value.",
       "Review repository history, artifacts and logs for copies, then scan again.",
     ],
   };
@@ -218,7 +229,7 @@ function shellGuidance(): RemediationGuidance {
     summary:
       "Running a command through a shell lets metacharacters in interpolated input change what executes.",
     steps: [
-      "Use an argument list with `shell=False`.",
+      "Use an argument list with `shell=False`. For example, subprocess.run([trusted_program, validated_name], check=True).",
       "Select the executable from a fixed path or an explicit allowlist.",
       "Validate or avoid interpolating untrusted values into the command.",
       "Re-scan after changing the call.",
@@ -248,6 +259,11 @@ export function aiFixManualReason(finding: FindingView): string | undefined {
   return undefined;
 }
 
+export function advisoryEvidence(finding: Finding): string | undefined {
+  const match = /^([a-z0-9][a-z0-9._-]{0,127}) ([0-9][a-z0-9.!+_-]{0,95}) matches advisory ([A-Za-z0-9-]{1,64})\.$/i.exec(finding.message);
+  if (match && finding.ruleId === "PA-" + match[3]) return match[0];
+}
+
 export function guidanceFor(finding: Finding): RemediationGuidance {
   if (/^GL-|^B10[567]$/.test(finding.ruleId) || [259, 321, 798].includes(finding.cwe ?? 0)) {
     return passwordGuidance("credential exposure");
@@ -257,7 +273,7 @@ export function guidanceFor(finding: Finding): RemediationGuidance {
     return {
       general: true,
       title: "Review the affected dependency and advisory",
-      summary: "The finding identifies a declared version and advisory. Fixed version information must come from the advisory or maintainer.",
+      summary: (advisoryEvidence(finding) ? advisoryEvidence(finding) + " " : "") + "The finding identifies a declared version and advisory. Fixed version information must come from the advisory or maintainer.",
       steps: [
         "Find " + advisory + " in the project or package maintainer's advisory database and confirm the affected version range.",
         "Choose a compatible version listed as fixed, then update the dependency declaration and lockfile through your normal review process.",

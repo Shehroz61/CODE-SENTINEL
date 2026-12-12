@@ -24,7 +24,7 @@
  */
 
 import { spawn } from "child_process";
-import type { ChildProcess, WritableStream } from "child_process";
+import type { ChildProcess } from "child_process";
 import { dirname, resolve } from "path";
 import { encodeFrame, FrameDecoder } from "./framing";
 import type { RpcResponse } from "./types";
@@ -45,7 +45,7 @@ const STDERR_TAIL_LINES = 20;
 interface PendingRequest {
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
-  timer: number;
+  timer: ReturnType<typeof setTimeout>;
 }
 
 export interface InitializeResult {
@@ -57,7 +57,7 @@ export interface InitializeResult {
   scanners?: Array<{ name?: unknown; version?: unknown }>;
 }
 
-export const ENGINE_RELEASE = "0.8.0";
+export const ENGINE_RELEASE = "0.8.1";
 const STARTUP_TIMEOUT_MS = 8_000;
 /** 0.2.0 predates the package version field and advertised semantic scanner 3. */
 export function compatibleEngineVersion(result: InitializeResult): string | null {
@@ -93,7 +93,8 @@ export function engineCapabilityStatus(info: InitializeResult) {
   const upgrade = !supportsAiRemediation(info);
   return { version, upgrade, message: "Code Sentinel engine " + label + " verified." +
     (missing.length ? " Unavailable: " + missing.join(", ") +
-      "." : "") + (upgrade ? " Select Update Engine to use the bundled " + ENGINE_RELEASE + " companion." : "") };
+      "." : "") + (upgrade ? " Select Update Engine to use the bundled " + ENGINE_RELEASE + " companion." :
+      version === "0.8.0" ? " Compatible with 0.8.1. Use Repair engine to install the matching version." : "") };
 }
 
 export class EngineError extends Error {
@@ -118,7 +119,7 @@ export class EngineClient {
   readonly workspace: string;
 
   private readonly child: ChildProcess;
-  private readonly input: WritableStream;
+  private readonly input: NodeJS.WritableStream;
   private readonly decoder = new FrameDecoder();
   private readonly pending = new Map<number, PendingRequest>();
   private readonly stderrTail: string[] = [];
@@ -225,7 +226,7 @@ export class EngineClient {
     return session.then((info) => {
       if (method === "initialize") return info as T;
       if (method === "scan.file" && params.validateSyntax === true && !supportsAiRemediation(info)) {
-        throw new EngineStartupError("Update to the bundled 0.8.0 companion for AI patch syntax validation.");
+        throw new EngineStartupError("Update to the bundled 0.8.1 companion for AI patch syntax validation.");
       }
       return this.send<T>(method, params);
     });

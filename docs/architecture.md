@@ -22,12 +22,12 @@ Core analysis is local. The dependency service receives only validated package n
 
 Simulation compares supported checks on isolated copies. A supported edit still goes through diff preview, approval, and source checks. Recovery depends on a matching saved file and the retained snapshot. Receipt verification checks integrity and supplies no proof of authenticity.
 
-## Protocol 1 in 0.8.0
+## Protocol 1 in 0.8.1
 
 The extension sends JSON-RPC 2.0 over the owned process's standard streams. Content-Length counts the UTF-8 body bytes. A blank line separates the header from the JSON payload. Requests correlate by ID. The client enforces deadlines and the engine can cancel worker activity. The process lifecycle ends with shutdown and exit.
 
-The initialize result names sentinel-engine and advertises protocolVersion 1 and engineVersion 0.8.0. The client checks scanFile, multiScanner, changeImpact, dependencyInventory, perFindingHistory, historyEvidence and patchSyntaxValidation. A compatible earlier companion retains its supported subset. Missing patchSyntaxValidation on 0.8.x fails compatibility.
+The initialize result names sentinel-engine and advertises protocolVersion 1 and engineVersion 0.8.1. The client checks scanFile, multiScanner, changeImpact, dependencyInventory, perFindingHistory, historyEvidence and patchSyntaxValidation. A compatible earlier companion retains its supported subset. Missing patchSyntaxValidation on 0.8.x fails compatibility.
 
-A scan.file request with profile all returns normalized findings and scanner status. With validateSyntax enabled it also reports syntaxValid. The isolated original and candidate must have comparable versions and complete applicable checks for AI verification. The controller owns location selection and digest approval. guardedPersistence.ts stages exact bytes and verifies the replacement and reload. A competing write can still be lost between the last check and replacement. impact.file and history.project serve change impact and project history.
+A scan.file request with profile all returns normalized findings and scanner status. With validateSyntax enabled it also reports syntaxValid. The syntaxOnly option checks a candidate without invoking scanners for a reviewed unverified edit. A known regression still blocks approval. The isolated original and candidate must have comparable versions and complete applicable checks for AI verification. The controller owns location selection and digest approval. guardedPersistence.ts stages exact bytes and verifies the replacement and reload. A competing write can still be lost between the last check and replacement. impact.file and history.project serve change impact and project history.
 
 See [engine handshake](../extension/src/engineClient.ts), [server dispatch](../engine/src/sentinel_engine/server.py), [AI proposal validation](../extension/src/aiFix.ts) and [managed Ollama lifecycle](../extension/src/ollamaLifecycle.ts).

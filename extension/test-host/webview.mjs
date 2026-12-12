@@ -116,8 +116,16 @@ function checks(baseline) {
       send({ ...state, engineSetup: { phase: "ready", upgrade: true, message: "Code Sentinel engine 0.3.0 verified. Install the matching wheel." } });
       expect(!byId("engine-onboarding").hidden && !byId("scan-button").disabled &&
         byId("engine-overview-status").textContent.includes("0.3.0"), "Compatible older engine hid its upgrade guidance or gated scanning");
-      send({ ...state, engineSetup: { ...state.engineSetup, canInstall: true, components: [
+      send({ ...state, engineSetup: { ...state.engineSetup, canInstall: true, customConfigured: true, components: [
         { name: "engine", state: "ready", version: "0.8.0" },
+      ] } });
+      expect(!byId("scan-button").disabled && byId("setup-components-overview").textContent.includes("Use automatic discovery"),
+        "0.8.0 should offer migration without blocking scans or replacing the custom setting");
+      click("setup-engine");
+      expect(window.sent.at(-1).type === "repairComponent" && window.sent.at(-1).name === "engine",
+        "0.8.0 migration should use targeted engine setup");
+      send({ ...state, engineSetup: { ...state.engineSetup, canInstall: true, components: [
+        { name: "engine", state: "ready", version: "0.8.1" },
         { name: "bandit", state: "ready", version: "1.9.4" },
         { name: "pip-audit", state: "ready", version: "2.10.1", detail: "Advisory lookups are off." },
         { name: "opengrep", state: "missing", version: null, detail: "Archive unavailable." },
@@ -213,10 +221,21 @@ function checks(baseline) {
       click("generate-ai-fix");
       expect(window.sent.at(-1).type === "generateAiFix" && window.sent.at(-1).id === "one",
         "AI generation did not address the selected finding");
+      send({ ...state, ai: { ...ai, mode: "local", sourceContext: false }, scan: { ...state.scan, findings: [
+        { ...row, ruleId: "GL-generic-api-key", path: "demo.env" }, other] } });
+      click("generate-ai-fix");
+      expect(window.sent.at(-1).type === "generateAiFix" && byId("manual-fix-guidance").textContent.includes("rotate"),
+        "Credential findings must retain both AI and built-in rotation guidance");
       const token = "a".repeat(64);
       const aiFix = { id: "one", phase: "candidate", token, message: "AI candidate", rationale: "Safer loader" };
       send({ ...state, aiFix });
       expect(byId("applyAiFix").disabled, "A candidate could apply before simulation or diff review");
+      click("copyAiFix");
+      expect(window.sent.at(-1).type === "copyAiFix" && window.sent.at(-1).token === token, "Copy targets the current proposal");
+      send({ ...state, aiFix: { ...aiFix, unverified: true, reviewed: true } });
+      expect(!byId("applyAiFix").disabled && byId("applyAiFix").textContent.includes("unverified"), "Missing explicit unverified path");
+      send({ ...state, aiFix: { ...aiFix, reviewed: true, verified: false, unverified: false } });
+      expect(byId("applyAiFix").disabled, "A simulation regression could be applied");
       click("openAiFix");
       expect(window.sent.at(-1).type === "openAiFix" && window.sent.at(-1).token === token, "Diff used a different proposal");
       send({ ...state, aiFix: { ...aiFix, verified: true, reviewed: true } });

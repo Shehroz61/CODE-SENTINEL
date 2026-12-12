@@ -80,6 +80,7 @@ export interface AiState {
   configuredModel: string | null;
   selectedModel: string | null;
   sourceContext: boolean;
+  fixCodeContext: boolean;
 }
 
 export interface Finding {
@@ -416,6 +417,8 @@ export interface AiFixState {
   followUp?: string[];
   reviewed?: boolean;
   verified?: boolean;
+  unverified?: boolean;
+  manualCode?: string;
   coverage?: string[];
 }
 
@@ -467,7 +470,7 @@ export type WebviewMessage =
   | { type: "selectAiModel"; model: string }
   | { type: "setAiMode"; mode: AiMode }
   | { type: "setAiProvider"; provider: "ollama" | "openai" }
-  | { type: "setAiSourceContext"; enabled: boolean }
+  | { type: "setAiSourceContext" | "setFixCodeContext"; enabled: boolean }
   | { type: "editAiEndpoint" }
   | { type: "manageAiKey" }
   | { type: "askAi"; id: string; task: AiFindingTask }
@@ -488,7 +491,7 @@ export type WebviewMessage =
   | { type: "simulateFix"; id: string }
   | { type: "cancelFixSimulation" }
   | { type: "generateAiFix"; id: string }
-  | { type: "openAiFix" | "editAiFix" | "simulateAiFix" | "applyAiFix" | "discardAiFix"; token: string }
+  | { type: "openAiFix" | "reviewAiFix" | "copyAiFix" | "editAiFix" | "simulateAiFix" | "applyAiFix" | "discardAiFix"; token: string }
   | { type: "inspectChangeImpact"; id: string }
   | { type: "cancelChangeImpact" }
   | { type: "openImpactLocation"; id: string; index: number; caller?: number }

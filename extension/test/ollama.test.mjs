@@ -11,7 +11,8 @@ import { loopbackTransport, probeOllama, pullOllamaModel, removeOllamaModel, res
 
 const base = "http://127.0.0.1:11434";
 const endpoint = resolveEndpoint("local", "ollama", base, "");
-const setup = { executable: "", models: "", roots: [], autoStart: true };
+// A simulated server must not inherit an obsolete developer model store.
+const setup = { executable: "", models: tmpdir(), roots: [], autoStart: true };
 const signal = () => new AbortController().signal;
 const ready = { kind: "ready", version: "0.40.21", models: [{ name: "local:1b", bytes: 42 }] };
 
@@ -348,4 +349,11 @@ test("the real loopback transport frames the body of Ollama DELETE requests", as
     server.close();
     await closed;
   }
+});
+
+test("obsolete model folders fail with migration guidance and are never recreated", async () => {
+  const f = rig();
+  await assert.rejects(f.connect({ ...setup, models: join(tmpdir(), "sentinel-nonexistent-test-store") }),
+    /Choose existing model folder/);
+  assert.deepEqual(f.counts(), [0, 0, 1]);
 });

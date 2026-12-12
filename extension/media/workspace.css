@@ -259,3 +259,4 @@ select {
   .finding-detail { padding-inline-start: 16px; border-inline-start: 1px solid var(--line); }
   .back-to-findings { display: none; }
 }
+.manual-code { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--vscode-editor-font-family); }

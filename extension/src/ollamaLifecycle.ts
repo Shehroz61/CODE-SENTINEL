@@ -63,7 +63,7 @@ export function discoverOllama(setup: OllamaSetup, env = process.env, platform =
 function launchEnvironment(base: string, setup: OllamaSetup, env: Environment): Environment {
   const models = setup.models.trim() || envValue(env, "OLLAMA_MODELS");
   const store = models ? trustedPath(models, setup.roots, true) : undefined;
-  if (models && !store) throw new AiError("Choose an existing model folder outside all open workspaces.");
+  if (models && !store) throw new AiError("The model path is missing or inside a workspace. Use Choose existing model folder to reuse a trusted store outside the workspace.");
   const sanitized: Environment = {};
   for (const [name, value] of Object.entries(env)) {
     if (name.toUpperCase() !== "PATH" && !name.toUpperCase().startsWith("OLLAMA_")) {
@@ -268,7 +268,7 @@ export class OllamaLifecycle {
     const initial = await check();
     if (initial.kind === "ready") return ready(initial);
     rejectOccupied(initial);
-    if (!binary) return fail("missing", setup.executable ? "The configured Ollama executable is unavailable or inside a workspace." :
+    if (!binary) return fail("missing", setup.executable ? "Ollama moved or is inside the workspace. Choose portable executable and existing model folder in AI settings." :
       process.platform === "win32" ? "Ollama was not found. Install Ollama or choose a portable executable." :
         "Connect to an existing loopback Ollama server. Managed startup is available on Windows.");
     if (!setup.autoStart || !mayStart) return fail("stopped", setup.autoStart ? "Ollama is installed and stopped. Select Start or request local assistance." :

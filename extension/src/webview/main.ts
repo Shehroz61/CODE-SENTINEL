@@ -3,7 +3,7 @@ import {
   formatLocation, groupFindings, priorityScore, severityPolicyCounts, sortFindings,
   type FindingFilters, type FindingGroupKey, type FindingSortKey, type SortDirection,
 } from "../findingModel";
-import { aiFixManualReason, guidanceFor, SQL_PARAMETER_GUIDANCE } from "../remediation";
+import { guidanceFor, SQL_PARAMETER_GUIDANCE } from "../remediation";
 import { CONVERSATION_AI_SUBJECT, PROJECT_AI_SUBJECT, type AiAnswer, type AiFindingTask, type AiMode, type AiSectionKind,
   type FindingView, type HealthItem, type Severity, type WebviewMessage, type WorkspaceSnapshot } from "../types";
 
@@ -287,7 +287,7 @@ function renderEngineSetup(): void {
         native && ai.ollama.phase === "missing" ? "Unavailable" :
           !ai.endpoint || native && ["conflict", "unreachable", "failed"].includes(ai.ollama.phase) ? "Needs attention" : "Not connected";
   const aiDetail = ai.mode === "off" ? "" : [provider, ai.selectedModel].filter(Boolean).join(" · ");
-  const signature = JSON.stringify([components, semantic, phase, busyState, canInstall, aiStatus, aiDetail]);
+  const signature = JSON.stringify([components, semantic, phase, busyState, canInstall, customConfigured, aiStatus, aiDetail]);
   const list = byId("setup-components-overview");
   if (list.dataset.setup === signature) return;
   list.dataset.setup = signature;
@@ -308,8 +308,12 @@ function renderEngineSetup(): void {
     const auditOff = name === "pip-audit" && status === "ready" && detail === "Advisory lookups are off.";
     const item = row(label, auditOff ? "Lookups off" : states[status],
       auditOff ? "Installed. Online advisory lookups are optional." : status === "ready" ? null : detail);
-    if (canInstall && component.source !== "explicit" && (status === "missing" || status === "failed")) {
-      const repair = action((status === "missing" ? "Set up " : "Repair ") + label,
+    const olderEngine = name === "engine" && status === "ready" && component.version === "0.8.0";
+    if (olderEngine) item.appendChild(element("p", "status-detail", customConfigured
+      ? "0.8.0 is compatible. After updating, select Use automatic discovery to switch from the configured interpreter."
+      : "0.8.0 is compatible. You can install the matching engine here."));
+    if (canInstall && component.source !== "explicit" && (olderEngine || status === "missing" || status === "failed")) {
+      const repair = action(olderEngine ? "Update engine to 0.8.1" : (status === "missing" ? "Set up " : "Repair ") + label,
         () => api.postMessage({ type: "repairComponent", name }), "link");
       repair.id = "setup-" + name;
       repair.disabled = busyState;
@@ -335,7 +339,7 @@ function renderLatestFix(): void {
     "finding-not-confirmed-after-undo": "Original source restored. The scanner did not confirm the finding.",
   };
   setText(byId("latest-fix-status"), update.path + " · " + update.ruleId + ". " +
-    (verification[update.verification] ?? "Saved. Scanner verification was unavailable."));
+    (verification[update.verification] ?? "Applied but unverified. Review the scanner coverage and rescan."));
   byId("undo-last-fix").hidden = !update.canUndo;
 }
 
@@ -541,7 +545,7 @@ function renderDetail(): void {
   const canSimulate = canChange && state.engineSetup.phase === "ready" && !state.healthChecking;
   const showImpact = finding.path.toLowerCase().endsWith(".py") && state.changeImpactAvailable;
   const signature = JSON.stringify([finding, scanner?.version, limitedTrace, outdated, canChange, canSimulate,
-    simulation, proposal, showImpact, impact, ai.mode, ai.sourceContext, ai.busy, ai.pending === finding.id, aiResult,
+    simulation, proposal, showImpact, impact, ai.mode, ai.sourceContext, ai.fixCodeContext, ai.busy, ai.pending === finding.id, aiResult,
     proposal?.phase === "generating" ? ai.status : null]);
   if (signature === lastDetail) return;
   lastDetail = signature;
@@ -560,10 +564,9 @@ function renderDetail(): void {
   const source = action("Open source", () => api.postMessage({ type: "openFinding", id: finding.id }));
   source.id = "open-source";
   const primary = element("div", "scan-actions");
-  const manual = ai.mode === "off" || !ai.sourceContext || outdated || finding.suppression ||
-    !state.workspace.trusted || aiFixManualReason(finding);
+  const manual = ai.mode === "off" || outdated || finding.suppression || !state.workspace.trusted;
   const suggest = action(proposal?.token ? "Review proposed fix" : manual
-    ? "Suggested fix" : "Generate fix", () => {
+    ? "Generate fix · built-in" : proposal ? "Regenerate" : "Generate fix", () => {
     if (proposal?.token) byId("proposal-title").focus();
     else if (manual) openDetailSection("manual-fix-guidance", "manual-fix-summary");
     else api.postMessage({ type: "generateAiFix", id: finding.id });
@@ -573,6 +576,14 @@ function renderDetail(): void {
   const explain = action("Explain finding", () => openDetailSection("finding-assistance", "finding-explanation-summary"));
   explain.id = "explain-finding";
   primary.append(suggest, explain, source);
+  if (!outdated && !finding.suppression && (!ai.fixCodeContext || !ai.sourceContext || ai.mode === "off" || proposal?.phase === "manual")) {
+    const settings = action(ai.mode === "off" ? "Enable AI in Settings" : "AI and source permissions", () => {
+      selectTab("settings", true);
+      byId<HTMLDetailsElement>("ai-context").open = true;
+      byId(ai.mode === "off" ? "ai-mode" : !ai.sourceContext ? "ai-source" : "ai-code").focus();
+    }, "link");
+    primary.appendChild(settings);
+  }
   const fix = finding.fix;
   const fixActions = element("div", "scan-actions");
   if (fix?.status === "available" && !outdated && !finding.suppression) {
@@ -593,13 +604,15 @@ function renderDetail(): void {
   const steps = element("ol", "guidance-steps");
   steps.append(...guidance.steps.map((step) => element("li", undefined, step)));
   response.id = "manual-fix-guidance";
-  response.open = openPanels.has(response.id) || !!simulation;
+  response.open = openPanels.has(response.id) || !!simulation || proposal?.phase === "manual";
   const remediationTitle = element("summary", undefined, fixActions.childElementCount ? "Suggested fix and manual steps" : "Manual remediation");
   remediationTitle.id = "manual-fix-summary";
   response.appendChild(remediationTitle);
   if (fixActions.childElementCount) {
     response.append(element("p", "detail-note", "The built-in edit is checked against the saved file. Preview the diff before approving it."), fixActions);
   }
+  if (ai.mode === "off" || !ai.sourceContext) response.appendChild(element("p", "detail-note", ai.mode === "off"
+    ? "AI is disabled. These are built-in recommendations." : "Source context is off. AI can explain manual changes using finding evidence only."));
   response.appendChild(steps);
   const description = element("p", "detail-body", finding.message);
   const location = element("p", "finding-location detail-note", formatLocation(finding));
@@ -685,7 +698,17 @@ function renderDetail(): void {
     if (proposal.rationale) panel.appendChild(element("p", "detail-body", proposal.rationale));
     const notes = element("details", "disclosure");
     notes.id = "proposal-notes";
-    notes.open = openPanels.has(notes.id);
+    notes.open = openPanels.has(notes.id) || proposal.phase === "manual";
+    if (proposal.manualCode) {
+      const code = element("pre", "manual-code", proposal.manualCode);
+      const copy = action("Copy for manual review", async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent ?? "");
+          copy.textContent = "Copied";
+        } catch { copy.textContent = "Select the text and press Ctrl+C"; }
+      });
+      panel.append(code, copy);
+    }
     const notesTitle = element("summary", undefined, "Assumptions and limitations");
     notesTitle.id = "proposal-notes-summary";
     notes.append(notesTitle, element("p", "detail-note", "Simulation compares scanner findings. Test the code to confirm it still behaves as intended."));
@@ -702,8 +725,11 @@ function renderDetail(): void {
       for (const [type, label, enabled] of [
         ["openAiFix", proposal.reviewed ? "Reopen diff" : "Preview exact diff", canChange],
         ["editAiFix", "Edit proposal", canChange],
+        ["copyAiFix", "Copy suggested code", canChange],
+        ["reviewAiFix", "Discuss patch in Assistant", canChange && !ai.busy && ai.sourceContext],
         ["simulateAiFix", "Simulate fix", canSimulate],
-        ["applyAiFix", "Approve and apply", canSimulate && proposal.verified && proposal.reviewed],
+        ["applyAiFix", proposal.unverified ? "Apply unverified" : "Approve and apply",
+          canSimulate && (proposal.verified || proposal.unverified) && proposal.reviewed],
         ["discardAiFix", "Discard", canChange],
       ] as const) {
         const control = action(label, () => api.postMessage({ type, token }),
@@ -724,8 +750,8 @@ function renderDetail(): void {
       cancel.id = "cancel-ai-fix";
       panel.appendChild(cancel);
     }
-    if (proposal.token || proposal.assumptions?.length || proposal.limitations?.length) panel.appendChild(notes);
-    nodes.push(panel);
+    if (proposal.token || proposal.followUp?.length || proposal.assumptions?.length || proposal.limitations?.length) panel.appendChild(notes);
+    nodes.splice(nodes.indexOf(response), 0, panel);
   }
   if (finding.trace?.length) {
     const evidence = evidenceGraph(finding, finding.trace, scanner?.version, Boolean(limitedTrace));
@@ -989,9 +1015,11 @@ function renderAi(): void {
   setText(byId("ai-endpoint-label"), (cloud ? "OpenAI-compatible provider · " : "") +
     (ai.endpoint ?? "Set an endpoint to connect."));
   byId<HTMLInputElement>("ai-source").checked = ai.sourceContext;
+  byId<HTMLInputElement>("ai-code").checked = ai.fixCodeContext;
+  byId<HTMLInputElement>("ai-code").disabled = !ai.sourceContext;
   setText(byId("ai-privacy"), cloud ?
     "Each cloud request requires approval. Requests use normalized findings and file aliases. API keys are stored in VS Code." :
-    "Requests go to a loopback address. With source context on, Code Sentinel can include the shape of an already open source line.");
+    "Requests go to a loopback address. External providers require trust before inference.");
   byId("ai-cancel-settings").hidden = !ai.busy;
   for (const id of ["ai-refresh", "ai-test"]) {
     byId<HTMLButtonElement>(id).disabled = ai.busy || !workspace.trusted || !ai.endpoint;
@@ -1310,6 +1338,9 @@ byId("ollama-autostart").addEventListener("change", () => {
   const field = byId<HTMLInputElement>("ollama-autostart");
   api.postMessage({ type: "setOllamaAutoStart", enabled: field.checked });
   field.checked = state?.ai.ollama.autoStart ?? false;
+});
+byId("ai-code").addEventListener("change", () => {
+  api.postMessage({ type: "setFixCodeContext", enabled: byId<HTMLInputElement>("ai-code").checked });
 });
 byId("ai-source").addEventListener("change", () => {
   api.postMessage({ type: "setAiSourceContext", enabled: byId<HTMLInputElement>("ai-source").checked });

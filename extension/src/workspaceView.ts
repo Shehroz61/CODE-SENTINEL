@@ -184,7 +184,11 @@ export class WorkspaceView implements vscode.WebviewViewProvider {
       case "generateAiFix":
         await this.controller.generateAiFix(message.id);
         break;
+      case "reviewAiFix":
+        if (this.controller.reviewAiFix(message.token)) await this.openAssistant();
+        return;
       case "openAiFix":
+      case "copyAiFix":
       case "editAiFix":
       case "simulateAiFix":
       case "applyAiFix":
@@ -236,6 +240,9 @@ export class WorkspaceView implements vscode.WebviewViewProvider {
       case "setAiProvider":
         await this.controller.setAiProvider(message.provider);
         return;
+      case "setFixCodeContext":
+        await this.controller.setFixCodeContext(message.enabled);
+        break;
       case "setAiSourceContext":
         await this.controller.setAiSourceContext(message.enabled);
         return;

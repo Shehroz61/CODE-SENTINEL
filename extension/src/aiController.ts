@@ -19,6 +19,7 @@ interface AiSettings {
   model: string;
   timeoutMs: number;
   sourceContext: boolean;
+  fixCodeContext: boolean;
   ollamaPath: string;
   ollamaModels: string;
   ollamaAutoStart: boolean;
@@ -35,13 +36,14 @@ function readSettings(): AiSettings {
   const chosenMode = setting<string>(configuration, "mode", "off");
   const mode = chosenMode === "auto" || chosenMode === "local" || chosenMode === "cloud" ? chosenMode : "off";
   const localProtocol = setting<string>(configuration, "localProvider", "ollama") === "openai" ? "openai" : "ollama";
-  const timeout = setting<number>(configuration, "timeoutSeconds", 45);
+  const timeout = setting<number>(configuration, "timeoutSeconds", 90);
   return {
     mode, localProtocol,
     localBase: setting(configuration, "localEndpoint", OLLAMA_DEFAULT),
     cloudBase: setting(configuration, "cloudEndpoint", ""),
     model: setting(configuration, mode === "cloud" ? "cloudModel" : "localModel", "").trim(),
-    timeoutMs: 1_000 * (Number.isFinite(timeout) ? Math.max(5, Math.min(120, timeout)) : 45),
+    timeoutMs: 1_000 * (Number.isFinite(timeout) ? Math.max(5, Math.min(120, timeout)) : 90),
+    fixCodeContext: setting<boolean>(configuration, "fixCodeContext", false),
     sourceContext: setting<boolean>(configuration, "sourceContext", false),
     ollamaPath: setting(configuration, "ollamaPath", ""),
     ollamaModels: setting(configuration, "ollamaModels", ""),
@@ -54,7 +56,7 @@ function endpointFor(settings: AiSettings): AiEndpoint | null {
 }
 
 function consentConfiguration(settings: AiSettings): string {
-  return JSON.stringify([settings.mode, settings.localProtocol, settings.localBase, settings.model, settings.sourceContext,
+  return JSON.stringify([settings.mode, settings.localProtocol, settings.localBase, settings.model, settings.sourceContext, settings.fixCodeContext,
     settings.ollamaPath, settings.ollamaModels, settings.ollamaAutoStart]);
 }
 
@@ -83,7 +85,7 @@ export class AiController {
   });
   private view: AiState = {
     mode: "off", status: "Disabled. Built-in guidance is available.", busy: false, pending: null, result: null, projectResult: null,
-    localProvider: "ollama", endpoint: null, models: [], configuredModel: null, selectedModel: null, sourceContext: false,
+    localProvider: "ollama", endpoint: null, models: [], configuredModel: null, selectedModel: null, sourceContext: false, fixCodeContext: false,
     assistant: emptyAssistant(), ollama: OLLAMA_IDLE,
   };
 
@@ -125,7 +127,7 @@ export class AiController {
     this.view = {
       mode: settings.mode, status, busy: false, pending: null, result: null, projectResult: null,
       localProvider: settings.localProtocol, endpoint: endpoint?.base ?? null, models, configuredModel,
-      selectedModel: this.selectedModel(settings), sourceContext: settings.sourceContext,
+      selectedModel: this.selectedModel(settings), sourceContext: settings.sourceContext, fixCodeContext: settings.fixCodeContext,
       assistant: emptyAssistant(), ollama: native ? { ...this.view.ollama, autoStart: settings.ollamaAutoStart } : OLLAMA_IDLE,
     };
     this.changed();
@@ -299,7 +301,7 @@ export class AiController {
         modal: true,
         detail: (connectionOnly
           ? "A connection check lists models and may send the API key stored for this endpoint. "
-          : "AI requests may send your question, conversation history, scan evidence, redacted source context, and any API key stored for this endpoint. ") +
+          : "AI requests may send your question, conversation history, scan evidence, authorized code context (including identifiers and selected literals when enabled), and any API key stored for this endpoint. ") +
           "The service may forward requests or data to another computer or a cloud provider." +
           (identity === undefined ? "" : " Approval is limited to this window and the current service and AI settings."),
       }, action);
@@ -322,7 +324,7 @@ export class AiController {
     const settings = readSettings();
     if (!vscode.workspace.isTrusted) throw new AiError("AI requires a trusted workspace.");
     const endpoint = endpointFor(settings);
-    if (!endpoint || !settings.sourceContext) {
+    if (!endpoint || ((!context.manual || context.rich) && !settings.sourceContext) || (context.rich && !settings.fixCodeContext)) {
       throw new AiError("Enable AI and redacted source context in Settings to generate a candidate.");
     }
     if (this.operation) throw new AiError("Finish the current AI request before generating a fix.");
@@ -524,6 +526,10 @@ export class AiController {
     if (readSettings().mode === "local") await this.writeSetting("localProvider", provider);
   }
 
+  setFixCodeContext(enabled: boolean): Promise<void> {
+    return this.writeSetting("fixCodeContext", enabled);
+  }
+
   setSourceContext(enabled: boolean): Promise<void> {
     return this.writeSetting("sourceContext", enabled);
   }
@@ -656,7 +662,7 @@ export class AiController {
     const detail = purpose === "connection"
       ? "This connection test requests the provider's model list. It sends no project evidence."
       : purpose === "remediation-source"
-      ? "This sends the finding rule, redacted Python syntax, bundled guidance and available trace locations. File paths, comments, literal values and project identifiers are withheld."
+      ? "This sends finding and advisory evidence, guidance and trace locations with file aliases. If source context is enabled, it can include nearby Python from linked files. Code context may include identifiers, SQL templates and selected argument literals. Check your settings before sharing private code."
       : purpose === "conversation" || purpose === "conversation-source"
         ? "This sends your question, recent questions and replies, and the selected context using file aliases." +
           (purpose === "conversation-source" ? " The context includes redacted Python syntax from your selection and any attached finding evidence." : "")

@@ -325,10 +325,12 @@ export function renderWorkspaceHtml(
               <button type="button" class="button button-secondary" id="ollama-remove" hidden>Remove selected model</button>
               <button type="button" class="button button-secondary" id="ai-cancel-settings" hidden>Cancel request</button>
             </div>
-            <details class="disclosure">
+            <details class="disclosure" id="ai-context" open>
               <summary>Privacy and source context</summary>
               <p class="status-detail" id="ai-privacy"></p>
-              <label class="checkbox"><input id="ai-source" type="checkbox"> Include a redacted source-line shape</label>
+              <label class="checkbox"><input id="ai-source" type="checkbox"> Include masked Python context</label>
+              <label class="checkbox"><input id="ai-code" type="checkbox"> Include names, SQL templates and selected argument literals in fixes</label>
+              <p class="status-detail">Fixes may use nearby and linked code. Use a trusted provider. Redaction can miss sensitive data.</p>
             </details>
           </div>
         </div>
