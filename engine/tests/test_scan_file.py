@@ -25,6 +25,20 @@ def _write(workspace: pathlib.Path, name: str, text: str) -> pathlib.Path:
     return target
 
 
+def test_optional_patch_syntax_validation_compiles_without_running(workspace, monkeypatch):
+    target = _write(workspace, "candidate.py", "raise RuntimeError('must not run')\n")
+    harness = EngineHarness(str(workspace))
+    try:
+        monkeypatch.setattr(harness.server._scanners, "scan", lambda *_args, **_kwargs: ([], [], None))
+        harness.initialize()
+        params = {"path": target.name, "profile": "all", "validateSyntax": True}
+        assert harness.response_for(harness.send("scan.file", params))["result"]["syntaxValid"] is True
+        target.write_text("return 1\n", encoding="utf-8")
+        assert harness.response_for(harness.send("scan.file", params))["result"]["syntaxValid"] is False
+    finally:
+        harness.close()
+
+
 def test_result_envelope_and_canonical_findings(workspace):
     _write(workspace, "app.py", "value = 1\n")
     harness = EngineHarness(

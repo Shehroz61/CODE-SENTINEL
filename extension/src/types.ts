@@ -53,6 +53,18 @@ export interface AiAnswer {
   attempts?: number;
 }
 
+export const OLLAMA_ACTIONS = ["install", "executable", "store", "start", "stop", "recheck", "download", "test", "remove"] as const;
+export type OllamaAction = typeof OLLAMA_ACTIONS[number];
+export interface OllamaState {
+  phase: "idle" | "missing" | "stopped" | "starting" | "running" | "conflict" | "unreachable" | "failed";
+  detail: string;
+  owned: boolean;
+  installed: boolean;
+  autoStart: boolean;
+  manage: boolean;
+  version: string | null;
+}
+
 export interface AiState {
   mode: AiMode;
   status: string;
@@ -64,6 +76,7 @@ export interface AiState {
   localProvider: "ollama" | "openai";
   endpoint: string | null;
   models: ReadonlyArray<{ name: string; bytes: number | null }>;
+  ollama: OllamaState;
   configuredModel: string | null;
   selectedModel: string | null;
   sourceContext: boolean;
@@ -107,6 +120,7 @@ export interface ScanResult {
   findings: Finding[];
   evidence?: SemanticEvidence[];
   dependencyInventory?: unknown;
+  syntaxValid?: boolean;
 }
 
 export interface DependencyManifestInventory {
@@ -185,6 +199,17 @@ export interface ScanHistory {
     potentiallyResolvedFindings: Array<{ fingerprint: string; path: string; line: number; ruleId: string }> | null;
   }) | null;
   recent: Array<ScanComparison & { id: number; phase: ScanPhase; finishedAt: string }>;
+}
+
+export const SETUP_COMPONENTS = ["engine", "bandit", "pip-audit", "opengrep", "gitleaks"] as const;
+export type SetupComponentName = typeof SETUP_COMPONENTS[number];
+export type NativeToolName = "opengrep" | "gitleaks";
+export interface SetupComponent {
+  name: SetupComponentName;
+  state: "unchecked" | "ready" | "missing" | "failed" | "unavailable";
+  version: string | null;
+  source?: "explicit" | "managed" | "system" | null;
+  detail?: string | null;
 }
 
 export interface ScannerAvailability extends ScannerDescription {
@@ -343,7 +368,8 @@ export interface WorkspaceState {
   revision: number;
   workspace: WorkspaceInfo;
   engineSetup: { phase: "unchecked" | "checking" | "ready" | "unavailable"; message: string;
-    upgrade?: boolean; fallback?: boolean; canInstall?: boolean; customConfigured?: boolean; installing?: boolean };
+    upgrade?: boolean; fallback?: boolean; canInstall?: boolean; customConfigured?: boolean; installing?: boolean;
+    components?: SetupComponent[]; semantic?: ScannerAvailability };
   activeFile: string | null;
   fileScan: { phase: "running" | "completed" | "partial" | "cancelled" | "failed"; detail: string } | null;
   stalePaths: string[];
@@ -351,6 +377,8 @@ export interface WorkspaceState {
   health: HealthReport;
   healthChecking: boolean;
   fixSimulation?: FixSimulationState;
+  aiFix?: AiFixState;
+  latestFix?: { path: string; ruleId: string; operation: "apply" | "undo"; verification: string; canUndo: boolean };
   changeImpactAvailable?: boolean;
   changeImpact?: ChangeImpactState;
   dependencyInventory?: DependencyInventorySummary;
@@ -376,6 +404,20 @@ export type ChangeImpactState = { id: string } & (
   { phase: "running" | "cancelled" | "failed"; message: string } |
   { phase: "completed"; result: ChangeImpactResult }
 );
+
+export interface AiFixState {
+  id: string;
+  phase: "generating" | "manual" | "candidate" | "simulating" | "applying" | "applied" | "apply-failed" | "write-unconfirmed";
+  message: string;
+  token?: string;
+  rationale?: string;
+  assumptions?: string[];
+  limitations?: string[];
+  followUp?: string[];
+  reviewed?: boolean;
+  verified?: boolean;
+  coverage?: string[];
+}
 
 export interface FixSimulationComparison {
   before: { findings: number; target: number; version: string };
@@ -413,10 +455,13 @@ export type WebviewMessage =
   | { type: "runDiagnostics" }
   | { type: "chooseEngine" }
   | { type: "setupEngine" }
+  | { type: "repairComponent"; name: SetupComponentName }
   | { type: "useAutomaticEngine" }
   | { type: "openSettings" }
   | { type: "showOutput" }
   | { type: "testAi" }
+  | { type: "ollamaAction"; action: OllamaAction }
+  | { type: "setOllamaAutoStart"; enabled: boolean }
   | { type: "refreshAiModels" }
   | { type: "chooseAiModel" }
   | { type: "selectAiModel"; model: string }
@@ -442,6 +487,8 @@ export type WebviewMessage =
   | { type: "previewFix"; id: string }
   | { type: "simulateFix"; id: string }
   | { type: "cancelFixSimulation" }
+  | { type: "generateAiFix"; id: string }
+  | { type: "openAiFix" | "editAiFix" | "simulateAiFix" | "applyAiFix" | "discardAiFix"; token: string }
   | { type: "inspectChangeImpact"; id: string }
   | { type: "cancelChangeImpact" }
   | { type: "openImpactLocation"; id: string; index: number; caller?: number }

@@ -166,6 +166,9 @@ export class WorkspaceView implements vscode.WebviewViewProvider {
       case "setupEngine":
         await this.controller.setupEngine();
         return;
+      case "repairComponent":
+        await this.controller.setupEngine(message.name);
+        return;
       case "useAutomaticEngine":
         await this.controller.useAutomaticEngine();
         return;
@@ -178,6 +181,16 @@ export class WorkspaceView implements vscode.WebviewViewProvider {
           kind: message.type === "openTraceStep" ? "trace" : "related", index: message.index,
         });
         return;
+      case "generateAiFix":
+        await this.controller.generateAiFix(message.id);
+        break;
+      case "openAiFix":
+      case "editAiFix":
+      case "simulateAiFix":
+      case "applyAiFix":
+      case "discardAiFix":
+        await this.controller.handleAiFix(message.type, message.token);
+        break;
       case "previewFix":
         await this.controller.previewFix(message.id, true);
         return;
@@ -198,6 +211,12 @@ export class WorkspaceView implements vscode.WebviewViewProvider {
         return;
       case "undoLastFix":
         await this.controller.undoLastFix();
+        return;
+      case "ollamaAction":
+        await this.controller.ollamaAction(message.action);
+        return;
+      case "setOllamaAutoStart":
+        await this.controller.setOllamaAutoStart(message.enabled);
         return;
       case "testAi":
         await this.controller.testAi();

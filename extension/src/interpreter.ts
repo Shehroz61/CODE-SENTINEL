@@ -60,7 +60,8 @@ export function engineInterpreters(
     try {
       const marker = path.join(install, MANAGED_POINTER);
       const info = fs.lstatSync(marker);
-      if (info.isFile() && info.size <= 32) {
+      if (info.isFile() && info.nlink === 1 && info.size <= 32 &&
+          !path.relative(marker, fs.realpathSync.native(marker))) {
         const slot = fs.readFileSync(marker, "utf8").trim();
         const location = path.join(install, slot);
         if (MANAGED_SLOT.test(slot) && fs.realpathSync(location) === path.join(fs.realpathSync(install), slot)) {

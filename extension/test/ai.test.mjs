@@ -88,10 +88,11 @@ test("OFF makes no requests and AUTO ignores configured external endpoints", asy
   assert.equal(resolveEndpoint("local", "openai", "http://localhost:1234", "").base, "http://127.0.0.1:1234/v1");
 });
 
-test("AUTO enumerates eligible installed models and picks the smallest without using a key", async () => {
+test("AUTO uses the explicitly selected eligible installed model without using a key", async () => {
   const calls = [];
   const pkg = findingEvidence(finding, "cause");
   const result = await requestAssistance(pkg, finding.id, options(resolveEndpoint("auto", "ollama", "", ""), {
+    model: "larger",
     credential: () => assert.fail("native Ollama must not use a stored key"),
     fetch: async (url, init) => {
       calls.push({ url, init });
@@ -103,16 +104,33 @@ test("AUTO enumerates eligible installed models and picks the smallest without u
     },
   }));
   assert.equal(result.source, "local");
-  assert.equal(result.model, "small");
+  assert.equal(result.model, "larger");
   assert.deepEqual(calls.map(({ url }) => url), ["http://127.0.0.1:11434/api/tags", "http://127.0.0.1:11434/api/chat"]);
   assert.equal(calls[1].init.redirect, "error");
   const request = JSON.parse(calls[1].init.body);
-  assert.equal(request.model, "small");
+  assert.equal(request.model, "larger");
   assert.equal(request.options.num_ctx, 2048);
   assert.deepEqual(request.format.properties.sections.required, ["cause"]);
   assert.deepEqual(request.format.properties.sections.properties.cause.properties.references.items.enum, ["E1", "E2"]);
   assert.deepEqual(request.format.properties.proposal.enum, [null]);
   assert.ok(Number.isFinite(result.latencyMs));
+});
+
+test("Ollama rejects cloud selections and remote-backed models before any Assistant POST", async () => {
+  const endpoint = resolveEndpoint("local", "ollama", "http://127.0.0.1:11434", "");
+  const pkg = conversationEvidence("Review selected source", [], undefined, "yaml . load ( <value> )", true);
+  for (const entry of [{ name: "proxy:cloud", size: 42 }, { name: "local-alias", size: 42, remote_model: "remote" },
+    { name: "another-alias", size: 42, remote_host: "fixture.invalid" }]) {
+    const result = await requestAssistance(pkg, "conversation", options(endpoint, {
+      model: entry.name, fetch: async (url, init) => {
+        assert.equal(init.method, "GET");
+        assert.ok(url.endsWith("/api/tags"));
+        return json({ models: [entry] });
+      },
+    }));
+    assert.equal(result.source, "deterministic");
+    assert.match(result.message, /No matching installed local/);
+  }
 });
 
 test("a local structured answer retries once after invalid references without reusing model text", async () => {

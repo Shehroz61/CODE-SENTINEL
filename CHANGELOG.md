@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 · 12 December 2026
+
+- Provision and repair managed Windows scanners from unified readiness. Preserve explicit interpreter selection and independent results when a tool is missing.
+- Open remediation guidance on every finding. Review, edit and simulate eligible AI proposals before explicit approval. Guard saved bytes, rescan, and offer undo.
+- Require companion syntax validation for AI patches while retaining core scanning with compatible older engines.
+- Manage installed Ollama startup and models. Verify the publisher, version, cloud-off launch and socket ownership before sending project context without separate service consent. AI remains off by default.
+- Document setup concurrency, transitive wheel provenance, concurrent file writes and limits of scanner verification in [INSTALL.md](INSTALL.md).
+
 ## 0.7.1
 
 - Managed Windows engine installation, update, and repair from the extension with explicit consent.

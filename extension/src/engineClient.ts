@@ -52,11 +52,12 @@ export interface InitializeResult {
   name?: unknown;
   engineVersion?: unknown;
   protocolVersion?: unknown;
-  capabilities?: { scanFile?: unknown; multiScanner?: unknown; changeImpact?: unknown; dependencyInventory?: unknown; perFindingHistory?: unknown; historyEvidence?: unknown };
+  capabilities?: { scanFile?: unknown; multiScanner?: unknown; changeImpact?: unknown; dependencyInventory?: unknown;
+    perFindingHistory?: unknown; historyEvidence?: unknown; patchSyntaxValidation?: unknown };
   scanners?: Array<{ name?: unknown; version?: unknown }>;
 }
 
-export const ENGINE_RELEASE = "0.7.1";
+export const ENGINE_RELEASE = "0.8.0";
 const STARTUP_TIMEOUT_MS = 8_000;
 /** 0.2.0 predates the package version field and advertised semantic scanner 3. */
 export function compatibleEngineVersion(result: InitializeResult): string | null {
@@ -67,11 +68,16 @@ export function compatibleEngineVersion(result: InitializeResult): string | null
     return Array.isArray(result.scanners) && result.scanners.some((scanner) => scanner?.name === "semantic" && scanner.version === "3")
       ? "0.2.0" : null;
   }
-  if (typeof version !== "string" || !/^0\.[234567]\.(?:0|[1-9]\d{0,3})$/.test(version)) return null;
-  if (/^0\.[4567]\./.test(version) && (result.capabilities.changeImpact !== true || result.capabilities.dependencyInventory !== true)) return null;
-  if (/^0\.[567]\./.test(version) && result.capabilities.perFindingHistory !== true) return null;
-  if (version.startsWith("0.7.") && result.capabilities.historyEvidence !== true) return null;
+  if (typeof version !== "string" || !/^0\.[2345678]\.(?:0|[1-9]\d{0,3})$/.test(version)) return null;
+  if (/^0\.[45678]\./.test(version) && (result.capabilities.changeImpact !== true || result.capabilities.dependencyInventory !== true)) return null;
+  if (/^0\.[5678]\./.test(version) && result.capabilities.perFindingHistory !== true) return null;
+  if (/^0\.[78]\./.test(version) && result.capabilities.historyEvidence !== true) return null;
+  if (version.startsWith("0.8.") && result.capabilities.patchSyntaxValidation !== true) return null;
   return version;
+}
+
+export function supportsAiRemediation(info: InitializeResult): boolean {
+  return compatibleEngineVersion(info)?.startsWith("0.8.") === true;
 }
 
 export function engineCapabilityStatus(info: InitializeResult) {
@@ -81,9 +87,10 @@ export function engineCapabilityStatus(info: InitializeResult) {
     ...(capabilities?.changeImpact === true ? [] : ["change impact"]),
     ...(capabilities?.dependencyInventory === true ? [] : ["dependency inventory and SBOM export"]),
     ...(capabilities?.historyEvidence === true ? [] : ["current History comparisons and extras/hash-lock inventory support"]),
+    ...(supportsAiRemediation(info) ? [] : ["AI patch syntax validation"]),
   ];
   const label = info.engineVersion === undefined ? version + " (inferred from legacy capabilities)" : version;
-  const upgrade = version === null || !version.startsWith("0.7.") || version === "0.7.0";
+  const upgrade = !supportsAiRemediation(info);
   return { version, upgrade, message: "Code Sentinel engine " + label + " verified." +
     (missing.length ? " Unavailable: " + missing.join(", ") +
       "." : "") + (upgrade ? " Select Update Engine to use the bundled " + ENGINE_RELEASE + " companion." : "") };
@@ -128,7 +135,8 @@ export class EngineClient {
     pythonPath: string,
     workspace: string,
     onStderr: (line: string) => void,
-    historyDb?: string
+    historyDb?: string,
+    scannerRoots: readonly string[] = [],
   ) {
     this.pythonPath = pythonPath;
     this.workspace = workspace;
@@ -139,7 +147,8 @@ export class EngineClient {
     this.child = spawn(
       executable,
       args,
-      { cwd: dirname(process.execPath) }
+      { cwd: dirname(process.execPath), env: { ...process.env,
+        SENTINEL_SCAN_ROOTS: JSON.stringify([workspace, ...scannerRoots]) } }
     );
 
     const input = this.child.stdin;
@@ -213,7 +222,13 @@ export class EngineClient {
 
   request<T>(method: string, params: Record<string, unknown>): Promise<T> {
     const session = this.startPromise ?? this.startSession();
-    return session.then((info) => method === "initialize" ? info as T : this.send<T>(method, params));
+    return session.then((info) => {
+      if (method === "initialize") return info as T;
+      if (method === "scan.file" && params.validateSyntax === true && !supportsAiRemediation(info)) {
+        throw new EngineStartupError("Update to the bundled 0.8.0 companion for AI patch syntax validation.");
+      }
+      return this.send<T>(method, params);
+    });
   }
 
   /**

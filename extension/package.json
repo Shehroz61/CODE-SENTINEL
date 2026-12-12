@@ -2,7 +2,7 @@
   "name": "code-sentinel",
   "displayName": "CODE SENTINEL",
   "description": "Local Python security analysis inside VS Code, with optional public dependency advisory lookup.",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "publisher": "code-sentinel-fyp",
   "private": true,
   "license": "UNLICENSED",
@@ -203,6 +203,24 @@
           "scope": "application",
           "description": "Loopback Ollama origin or OpenAI-compatible API base, such as http://127.0.0.1:1234/v1."
         },
+        "codeSentinel.ai.ollamaPath": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Optional trusted Windows ollama.exe path. Leave empty for standard installation discovery."
+        },
+        "codeSentinel.ai.ollamaModels": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Optional existing Ollama model folder for servers started by Code Sentinel. Leave empty to reuse Ollama’s usual store."
+        },
+        "codeSentinel.ai.ollamaAutoStart": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Allow Code Sentinel to start Ollama on loopback when local AI is requested."
+        },
         "codeSentinel.ai.localModel": {
           "type": "string",
           "default": "",
@@ -225,7 +243,7 @@
           "type": "boolean",
           "default": false,
           "scope": "application",
-          "description": "Include a redacted token shape from the finding line when available. Raw source remains local. Cloud requests require one-time approval."
+          "description": "Include redacted Python syntax in supported finding assistance and AI fix requests. Raw source remains local. Cloud requests require one-time approval."
         },
         "codeSentinel.ai.timeoutSeconds": {
           "type": "number",
@@ -258,7 +276,7 @@
     }
   },
   "scripts": {
-    "prepackage:rc": "node -e \"const fs=require('fs'); const {version}=require('./package.json'); for(const file of ['install-engine.ps1','sentinel_engine-'+version+'-py3-none-any.whl']) if(!fs.existsSync('engine-setup/'+file)) throw Error('Stage the matching engine with scripts/stage-engine-setup.ps1 before packaging')\"",
+    "prepackage:rc": "node -e \"const fs=require('fs'); const {version}=require('./package.json'); for(const file of ['install-engine.ps1','scanner-setup.py','native_tools.py','sentinel_engine-'+version+'-py3-none-any.whl']) if(!fs.existsSync('engine-setup/'+file)) throw Error('Stage the matching engine with scripts/stage-engine-setup.ps1 before packaging')\"",
     "package:rc": "vsce package --allow-missing-repository --skip-license",
     "build": "node esbuild.mjs",
     "types": "tsc --noEmit",

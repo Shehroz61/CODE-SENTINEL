@@ -133,7 +133,7 @@ if ($null -eq $wheel) {
 }
 
 Write-Host "== installing $($wheel.Name) and its pinned dependencies"
-& $venvPython -m pip install --force-reinstall $wheel.FullName
+& $venvPython -m pip install --force-reinstall "$($wheel.FullName)[audit]"
 if ($LASTEXITCODE -ne 0) { throw "wheel install failed" }
 
 Write-Host "== installing the dev extra (pytest)"

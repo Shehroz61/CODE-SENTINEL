@@ -28,8 +28,13 @@ const temp = mkdtempSync(path.join(os.tmpdir(), "sentinel-webview-"));
 try {
   copyFileSync(path.join(buildDir, "dist/webview.js"), path.join(temp, "webview.js"));
   copyFileSync(path.join(buildDir, "media/workspace.css"), path.join(temp, "workspace.css"));
+  const snapshot = process.env.SENTINEL_WEBVIEW_SNAPSHOT;
+  const measured = snapshot ? JSON.parse(readFileSync(snapshot, "utf8")).snapshot : null;
+  if (snapshot) assert.ok(Array.isArray(measured) && measured.length >= 40, "Pass a measured finding snapshot.");
+  const findings = measured?.map((item, index) => ({ ...item, id: String(index) })) ?? null;
   writeFileSync(path.join(temp, "bootstrap.js"),
-    "window.sent = []; window.acquireVsCodeApi = () => ({ postMessage: (message) => sent.push(message) });");
+    "window.measuredFindings = " + JSON.stringify(findings) + "; window.sent = []; " +
+      "window.acquireVsCodeApi = () => ({ postMessage: (message) => sent.push(message) });");
   writeFileSync(path.join(temp, "checks.js"), "(" + checks.toString() + ")(" + Boolean(baseline) + ");");
   const script = (file) => '<script nonce="' + nonce + '" src="./' + file + '"></script>';
   writeFileSync(path.join(temp, "view.html"), html.replace("./media/workspace.css", "./workspace.css")
@@ -42,7 +47,7 @@ try {
       'px;height:800px;border:0" src="view.html"></iframe><script>addEventListener("message",event=>{' +
       'document.getElementById("result").textContent=btoa(JSON.stringify(event.data));});</script></body>');
     const run = spawnSync(chrome, ["--headless", "--disable-gpu", "--disable-background-networking", "--no-first-run",
-      "--no-default-browser-check", "--disable-sync", "--disable-extensions", "--dump-dom",
+      "--no-default-browser-check", "--disable-sync", "--disable-extensions", "--enable-precise-memory-info", "--dump-dom",
       "--user-data-dir=" + path.join(temp, "profile-" + width), pathToFileURL(wrapper).href],
     { encoding: "utf8", timeout: 30_000, windowsHide: true });
     assert.equal(run.status, 0, run.error?.message ?? run.stderr);
@@ -78,6 +83,7 @@ function checks(baseline) {
     mode: "off", status: "Disabled", pending: null, busy: false, result: null, projectResult: null,
     assistant: { context: "general", label: "General question", turns: [], status: "" },
     localProvider: "ollama", endpoint: null, models: [], configuredModel: null, selectedModel: null, sourceContext: false,
+    ollama: { phase: "running", owned: false, version: "0.40.21", detail: "External server", installed: true, autoStart: false, manage: true },
   };
   const workspace = { folders: [{ name: "Demo", id: "demo" }], selectedId: "demo", trusted: true };
   const state = {
@@ -103,11 +109,32 @@ function checks(baseline) {
     if (!baseline) {
       send({ ...state, engineSetup: { phase: "unavailable", message: "Install the companion engine." } });
       expect(!byId("engine-onboarding").hidden && byId("scan-button").disabled, "Unavailable engine must gate scans");
+      click("tab-settings");
       click("engine-guide");
-      expect(byId("engine-install-steps").open, "Onboarding did not open installation instructions");
+      expect(byId("readiness-details").open && document.activeElement.id === "readiness-summary",
+        "Settings did not link to the single readiness surface");
       send({ ...state, engineSetup: { phase: "ready", upgrade: true, message: "Code Sentinel engine 0.3.0 verified. Install the matching wheel." } });
       expect(!byId("engine-onboarding").hidden && !byId("scan-button").disabled &&
         byId("engine-overview-status").textContent.includes("0.3.0"), "Compatible older engine hid its upgrade guidance or gated scanning");
+      send({ ...state, engineSetup: { ...state.engineSetup, canInstall: true, components: [
+        { name: "engine", state: "ready", version: "0.8.0" },
+        { name: "bandit", state: "ready", version: "1.9.4" },
+        { name: "pip-audit", state: "ready", version: "2.10.1", detail: "Advisory lookups are off." },
+        { name: "opengrep", state: "missing", version: null, detail: "Archive unavailable." },
+        { name: "gitleaks", state: "ready", version: "8.30.1", source: "explicit" },
+      ], semantic: { name: "semantic", version: "6", available: true } } });
+      const setup = byId("setup-components-overview");
+      expect(!byId("engine-onboarding").hidden && !byId("scan-button").disabled, "Partial setup should preserve scanning");
+      expect(setup.children.length === 7 && setup.textContent.includes("Archive unavailable") &&
+        setup.textContent.includes("Lookups off") && setup.textContent.includes("Semantic analysis") &&
+        setup.textContent.includes("AI assistance"), "Readiness did not report the tools and AI");
+      expect(!byId("engine-setup-actions").hidden, "Missing components had no prominent action");
+      expect(!byId("run-diagnostics").disabled, "Recheck should be available after diagnostics end");
+      const repairs = [...setup.querySelectorAll("button")];
+      expect(repairs.length === 1, "Ready scanners should not show repair controls");
+      repairs.find((button) => button.textContent === "Set up Opengrep").click();
+      expect(window.sent.at(-1).type === "repairComponent" && window.sent.at(-1).name === "opengrep",
+        "Repair should identify exactly one component");
       send({ ...state, policyThreshold: "high" });
       expect(!byId("policy-summary").hidden && byId("policy-result").textContent.includes("High or higher. 1 active") &&
         byId("policy-result").textContent.includes("Coverage was limited"), "Severity policy did not reflect observed high findings");
@@ -168,6 +195,54 @@ function checks(baseline) {
       expect(window.sent.at(-1).type === "openRelatedObservation" && window.sent.at(-1).index === 0 &&
         window.sent.at(-1).id === "one", "Correlated navigation did not use the validated evidence index");
       expect(document.documentElement.scrollWidth <= innerWidth, "Evidence graph overflowed the webview");
+      const messagesBefore = window.sent.length;
+      click("generate-ai-fix");
+      expect(byId("manual-fix-guidance").open && document.activeElement.id === "manual-fix-summary" &&
+        window.sent.length === messagesBefore, "Built-in guidance required an AI request");
+      click("explain-finding");
+      expect(byId("finding-assistance").open && document.activeElement.id === "finding-explanation-summary",
+        "Explain finding did not expose the explanation");
+      send({ ...state, scan: { ...state.scan, phase: "running", findings: [] } });
+      expect(byId("finding-detail").hidden, "A rescan showed stale actionable evidence");
+      send({ ...state, scan: { ...state.scan, phase: "running", findings: undefined } });
+      send(state);
+      expect(!byId("finding-detail").hidden && byId("finding-detail").dataset.findingId === "one" &&
+        byId("finding-assistance").open, "Progress or a rescan discarded the finding selection");
+      send({ ...state, ai: { ...ai, mode: "auto", sourceContext: true },
+        scan: { ...state.scan, findings: [{ ...row, trace: undefined }, other] } });
+      click("generate-ai-fix");
+      expect(window.sent.at(-1).type === "generateAiFix" && window.sent.at(-1).id === "one",
+        "AI generation did not address the selected finding");
+      const token = "a".repeat(64);
+      const aiFix = { id: "one", phase: "candidate", token, message: "AI candidate", rationale: "Safer loader" };
+      send({ ...state, aiFix });
+      expect(byId("applyAiFix").disabled, "A candidate could apply before simulation or diff review");
+      click("openAiFix");
+      expect(window.sent.at(-1).type === "openAiFix" && window.sent.at(-1).token === token, "Diff used a different proposal");
+      send({ ...state, aiFix: { ...aiFix, verified: true, reviewed: true } });
+      expect(!byId("applyAiFix").disabled, "A reviewed and simulated candidate could not be approved");
+      click("applyAiFix");
+      expect(window.sent.at(-1).token === token && window.sent.at(-1).type === "applyAiFix",
+        "Apply did not identify the reviewed proposal");
+      send({ ...state, aiFix: { ...aiFix, verified: true, reviewed: true }, stalePaths: ["src/one.py"] });
+      expect(!byId("applyAiFix"), "Stale source kept its previous approval control");
+      send({ ...state, aiFix: { id: "one", phase: "apply-failed", message: "The source changed." } });
+      expect(byId("proposal-title").textContent === "Fix could not be applied",
+        "A refused write did not have its own status");
+      send({ ...state, aiFix: { id: "one", phase: "write-unconfirmed", message: "Compare the editor and disk." } });
+      expect(byId("proposal-title").textContent === "Editor state unconfirmed",
+        "An unconfirmed editor state appeared as an ordinary apply");
+      send({ ...state, latestFix: { path: "src/one.py", ruleId: "B506", operation: "apply", verification: "fixed", canUndo: true } });
+      expect(!byId("latest-fix").hidden && byId("latest-fix-status").textContent.includes("target finding cleared"),
+        "The verified result was unavailable after returning to Findings");
+      click("undo-last-fix");
+      expect(window.sent.at(-1).type === "undoLastFix", "Undo was not available with a valid recovery snapshot");
+      send({ ...state, latestFix: { path: "src/one.py", ruleId: "B506", operation: "undo",
+        verification: "finding-observed-after-undo", canUndo: false } });
+      expect(byId("undo-last-fix").hidden && byId("latest-fix-status").textContent.includes("Original source restored"),
+        "The Undo receipt did not replace the applied result");
+      send(state);
+      click("generate-ai-fix");
       byId("simulate-fix").focus();
       click("simulate-fix");
       expect(window.sent.at(-1).type === "simulateFix" && window.sent.at(-1).id === "one",
@@ -251,11 +326,15 @@ function checks(baseline) {
         "Model labels and provider IDs are not separate");
       model.dispatchEvent(new Event("change"));
       expect(window.sent.at(-1).model === "qwen3:1.7b", "Model selection did not send the exact provider ID");
+      expect(byId("ollama-status").textContent.includes("0.40.21"), "Ollama version was absent");
+      expect(byId("ollama-stop").hidden, "Stop was offered for a server owned outside the window");
+      click("ollama-download");
+      expect(window.sent.at(-1).action === "download", "Download action was not routed");
       expect(document.documentElement.scrollWidth <= innerWidth, "Settings overflowed the webview horizontally");
       click("tab-findings");
     }
     select("group", "none");
-    const findings = Array.from({ length: 2000 }, (_, index) => ({
+    const findings = window.measuredFindings ?? Array.from({ length: 609 }, (_, index) => ({
       ...other, trace: undefined, id: "bulk-" + index, path: "src/bulk-" + index + ".py", line: index + 1,
     }));
     const bulk = { ...state, scan: { ...state.scan, findings } };
@@ -273,13 +352,14 @@ function checks(baseline) {
     }
     void document.body.offsetHeight;
     const updatesMs = performance.now() - start;
+    const heapBytes = performance.memory?.usedJSHeapSize ?? null;
     if (!baseline) {
       expect(firstRows === 40, "Page size is not bounded");
       click("next-page");
       expect(byId("page-number").textContent.startsWith("2 / "), "Pagination did not advance");
       expect(document.documentElement.scrollWidth <= innerWidth, "Findings overflowed the webview horizontally");
     }
-    parent.postMessage({ groupRendered, rebuiltOnSelect, misplacedAnswer, firstRows, firstBytes, bytes,
+    parent.postMessage({ groupRendered, rebuiltOnSelect, misplacedAnswer, findings: findings.length, heapBytes, firstRows, firstBytes, bytes,
       firstMs: +firstMs.toFixed(2), updatesMs: +updatesMs.toFixed(2) }, "*");
   } catch (error) {
     parent.postMessage({ error: error.message }, "*");

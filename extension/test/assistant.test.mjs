@@ -20,7 +20,7 @@ test("clearing, retrying, changing context and changing provider isolate assista
   const module = { exports: {} };
   new Function("require", "module", "exports", built.outputFiles[0].text)(
     (name) => name === "vscode" ? vscode : require(name), module, module.exports);
-  const ai = new module.exports.AiController({ get: async () => "private-fixture-key" }, () => undefined);
+  const ai = new module.exports.AiController({ get: async () => "private-fixture-key" }, () => undefined, () => []);
   ai.resetSettings();
 
   const response = () => new Response(JSON.stringify({ choices: [{ message: {

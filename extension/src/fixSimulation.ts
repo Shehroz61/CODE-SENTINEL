@@ -8,7 +8,7 @@ import { findingScanner } from "./findingModel";
 import type { FixPlan } from "./fixModel";
 import { applyPlanToText, SUPPORTED_FIX_RULES } from "./fixModel";
 import { decodeSource, encodeSource } from "./recovery";
-import type { Finding, FixSimulationComparison, ScanResult } from "./types";
+import type { Finding, FindingView, FixSimulationComparison, ScannerOutcome, ScanResult } from "./types";
 
 export const MAX_SIMULATION_BYTES = 512 * 1024;
 const candidateName = "candidate.py";
@@ -34,31 +34,98 @@ function findingDifference(before: readonly Finding[], after: readonly Finding[]
   return { groups: changes.length, locations: changes.slice(0, 5) };
 }
 
-async function scanCandidate(worker: EngineClient) {
-  const result = await worker.request<ScanResult>("scan.file", { path: candidateName, profile: "all", dependencyAudit: false });
+export interface FixScanEvidence {
+  findings: Finding[];
+  coverage: ScannerOutcome[];
+  syntaxValid?: boolean;
+}
+
+async function scanCandidate(worker: EngineClient, validateSyntax: boolean) {
+  const result = await worker.request<ScanResult>("scan.file", {
+    path: candidateName, profile: "all", dependencyAudit: false, validateSyntax,
+  });
   const { findings, rejected } = parseScanFindings(result);
   if (result.path !== candidateName || !Array.isArray(result.scanners) || rejected || findings.some(({ path, ruleId }) =>
     path !== candidateName || !scanners.some((scanner) => scanner === findingScanner(ruleId)))) {
     throw new Error("The engine did not return valid single-file evidence.");
   }
-  return { findings, coverage: result.scanners };
+  return { findings, coverage: result.scanners, syntaxValid: result.syntaxValid };
 }
 
-export async function compareFixInIsolation(options: {
+/** Require the original observation and comparable syntax/scanner evidence on both images. */
+export function assessAiFix(finding: FindingView, required: readonly string[],
+    before: FixScanEvidence, after: FixScanEvidence): { status: "verified" | "incomplete" | "unresolved" | "regression"; message: string; scanners: string[] } {
+  const checked: string[] = [];
+  const result = (status: "verified" | "incomplete" | "unresolved" | "regression", message: string) =>
+    ({ status, message, scanners: checked });
+  if (before.syntaxValid !== true || after.syntaxValid !== true) {
+    return result("incomplete", "Python syntax validation failed or the installed engine does not support it.");
+  }
+  for (const scanner of scanners) {
+    const first = before.coverage.filter(({ name }) => name === scanner);
+    const second = after.coverage.filter(({ name }) => name === scanner);
+    const statuses = [...first, ...second].map(({ status }) => status);
+    const needed = required.includes(scanner) || statuses.some((status) => !["unavailable", "disabled", "not-applicable"].includes(status));
+    if (!needed) continue;
+    if (first.length !== 1 || second.length !== 1 || first[0].status !== "complete" ||
+        second[0].status !== "complete" || !first[0].version || first[0].version !== second[0].version) {
+      return result("incomplete", "Comparable " + scanner + " coverage is required.");
+    }
+    checked.push(scanner);
+  }
+  if (required.some((name) => !checked.includes(name))) {
+    return result("incomplete", "The target scanner cannot be verified in a single-file simulation.");
+  }
+  const observations = [finding, ...(finding.related ?? [])];
+  for (const target of observations) {
+    const matches = ({ ruleId, line, col }: Finding) => ruleId === target.ruleId && line === target.line && col === target.col;
+    const original = before.findings.filter(({ ruleId }) => ruleId === target.ruleId);
+    const remaining = after.findings.filter(({ ruleId }) => ruleId === target.ruleId);
+    if (original.filter(matches).length !== 1) {
+      return result("incomplete", "The original " + target.ruleId + " finding could not be reproduced unambiguously.");
+    }
+    if (remaining.length >= original.length || remaining.some(({ line }) => line === target.line)) {
+      return result("unresolved", "The target " + target.ruleId + " finding remains or may have moved.");
+    }
+  }
+  const observed = new Map<string, number>();
+  const key = (entry: Finding) => JSON.stringify([entry.ruleId, entry.line, entry.col, entry.cwe, entry.message]);
+  for (const entry of before.findings) {
+    if (!checked.includes(findingScanner(entry.ruleId))) continue;
+    const id = key(entry);
+    observed.set(id, (observed.get(id) ?? 0) + 1);
+  }
+  for (const entry of after.findings) {
+    if (!checked.includes(findingScanner(entry.ruleId))) continue;
+    const id = key(entry);
+    const count = observed.get(id) ?? 0;
+    if (count < 1) return result("regression", "The candidate introduces " + entry.ruleId + " at line " + entry.line +
+      (entry.ruleId === "B603" ? ". Review executable selection and arguments using the manual guidance." : "."));
+    observed.set(id, count - 1);
+  }
+  return result("verified", "The target is absent and the comparable scanners found no new observations. Runtime behavior still needs review.");
+}
+
+interface IsolatedFixOptions {
   pythonPath: string;
   workspaceRoots: string[];
   originalBytes: Uint8Array;
-  plan: FixPlan;
   signal: AbortSignal;
-}): Promise<FixSimulationComparison> {
-  const { originalBytes, plan } = options;
+}
+
+export function compareFixInIsolation(options: IsolatedFixOptions & { plan: FixPlan }): Promise<FixSimulationComparison>;
+export function compareFixInIsolation(options: IsolatedFixOptions & { postText: string }): Promise<{ before: FixScanEvidence; after: FixScanEvidence }>;
+export async function compareFixInIsolation(options: IsolatedFixOptions & ({ plan: FixPlan } | { postText: string })): Promise<
+  FixSimulationComparison | { before: FixScanEvidence; after: FixScanEvidence }> {
+  const { originalBytes } = options;
+  const plan = "plan" in options ? options.plan : undefined;
   const signal = AbortSignal.any([options.signal, AbortSignal.timeout(60_000)]);
   signal.throwIfAborted();
-  if (originalBytes.byteLength > MAX_SIMULATION_BYTES || !SUPPORTED_FIX_RULES.includes(plan.ruleId)) {
+  if (originalBytes.byteLength > MAX_SIMULATION_BYTES || (plan && !SUPPORTED_FIX_RULES.includes(plan.ruleId))) {
     throw new Error("Simulation requires a supported fix in a Python file no larger than 512 KiB.");
   }
   const image = decodeSource(originalBytes);
-  const text = image && applyPlanToText(image.text, plan);
+  const text = image && ("postText" in options ? options.postText : applyPlanToText(image.text, options.plan));
   const candidate = image && text !== null ? encodeSource(text, image.encoding) : null;
   if (!candidate || candidate.byteLength > MAX_SIMULATION_BYTES) throw new Error("The isolated candidate could not be prepared.");
 
@@ -77,14 +144,15 @@ export async function compareFixInIsolation(options: {
     const file = path.join(directory, candidateName);
     await fs.promises.writeFile(file, originalBytes, { mode: 0o600, flag: "wx" });
     signal.throwIfAborted();
-    worker = new EngineClient(options.pythonPath, directory, () => undefined);
+    worker = new EngineClient(options.pythonPath, directory, () => undefined, undefined, options.workspaceRoots);
     signal.addEventListener("abort", cancel, { once: true });
-    const before = await scanCandidate(worker);
+    const before = await scanCandidate(worker, !plan);
     signal.throwIfAborted();
     await fs.promises.writeFile(file, candidate, { mode: 0o600, flag: "w" });
     signal.throwIfAborted();
-    const after = await scanCandidate(worker);
+    const after = await scanCandidate(worker, !plan);
     signal.throwIfAborted();
+    if (!plan) return { before, after };
     const checks = scanners.map((name) => {
       const first = before.coverage.find((entry) => entry.name === name);
       const second = after.coverage.find((entry) => entry.name === name);

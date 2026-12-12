@@ -1,47 +1,36 @@
-# CODE SENTINEL
+# CODE SENTINEL 0.8.0
 
-CODE SENTINEL is a VS Code extension for static Python security analysis. A local Python engine combines scanner observations with bounded source-to-sink analysis, then presents findings, coverage, and remediation evidence in the editor. The core workflow runs offline.
+Review Python security findings in VS Code, trace how data reaches a risky operation, and check a proposed repair before changing the file. Core scanning runs locally with the installed Python engine. Analyzed code is never executed.
 
-![CODE SENTINEL project overview showing coverage, severity policy, and dependency inventory](docs/images/overview-inventory-policy.png)
+[Install on Windows](INSTALL.md) · [User guide](docs/user-guide.md) · [Release assets](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.0) · [Changes](CHANGELOG.md)
 
-## What it does
+## First scan
 
-| Capability | How it works |
-|---|---|
-| Multi-scanner analysis | Bandit and the built-in semantic analyzer cover the core Python workflow. Opengrep and Gitleaks are optional. Dependency advisory lookup through pip-audit requires explicit opt-in. Each applicable scanner reports its own status. |
-| Semantic evidence | The custom analyzer follows supported SQL and command data flows across bounded paths. Findings can expose a navigable evidence graph, related observations, and potential change impact through supported imports and call sites. |
-| Review and remediation | Preview an eligible deterministic fix or compare it with the original in an isolated what-if scan. Applying a change requires approval. Guarded undo and hash-based receipts support recovery and review. |
-| History and reports | Compare observed findings under compatible coverage, review a workspace severity threshold, manage suppressions with a recorded reason, and export Markdown, JSON, or SARIF. |
-| Dependency intelligence | Inventory supported Python declarations, distinguish exact pins from unresolved versions, and export a CycloneDX 1.6 SBOM with observed advisory coverage. |
-| Sentinel Assistant | Ask follow-up questions or request a second opinion on a redacted selection. AI is off by default. Local inference uses loopback. An explicitly configured HTTPS cloud provider requires consent per request. Model replies are separate from scanner evidence. |
+Install the VSIX in desktop VS Code 1.146+ with 64-bit CPython 3.14 on Windows x64. Open a disposable copy of the [static demo](demo/security-workspace/README.md). Leave the fixtures unexecuted.
 
-## Install on Windows
+1. Open the shield and expand **Overview → Readiness → Tools and AI status**. Approve managed provisioning if needed. Check each component, then choose **Scan project**.
+2. In **Findings**, follow the SQL evidence graph from `catalog_input.py` to `catalog_queries.py`. Review related scanner evidence, severity, confidence and priority. The trace describes an inferred path through supported syntax.
+3. Try a YAML fix. Compare the exact change, check the simulation and inspect the verification result after approval. Restore the demo with **Undo last applied fix**.
 
-Use **64-bit CPython 3.14** and **VS Code 1.146 or later**. Install the 0.7.1 VSIX,
-open a trusted workspace, and approve **Install / Update / Repair Engine**. The
-extension installs and verifies the matching engine in an isolated per-user
-environment. Setup normally fetches required packages from PyPI. Core scanning
-works offline after setup. [Installation and optional tools](docs/installation.md)
+## What the results mean
 
-## Quick start
+| Area | What to review |
+| --- | --- |
+| Scanners | Bandit and a custom cross-module semantic analyzer provide core Python checks. Optional Opengrep and Gitleaks add patterns and secret detection. Each scanner retains its own coverage and results. Installing pip-audit leaves public advisory lookup off. Its separate opt-in sends only validated package names and exact versions. |
+| Evidence and priority | The analyzer follows bounded SQL and command flows. Evidence correlation, trace steps, scanner agreement and change impact help prioritize findings. Dynamic code and incomplete coverage can leave gaps. |
+| History and policy | Compare scans with compatible coverage, inspect possible relocations, set a workspace severity threshold and record reasons for suppressions. Review declared dependencies, export a CycloneDX 1.6 SBOM, or save Markdown, JSON and SARIF security reports. |
+| Remediation | Every finding has an entry point. Eligible built-in fixes and bounded AI candidates have a guarded write workflow. Use manual guidance for secret rotation, upgrades, migrations, wider SQL or command repairs and changes outside verified scope. |
 
-1. Open a trusted Python workspace in VS Code. The [synthetic demo](demo/security-workspace/README.md) is suitable for a first scan. Its fixtures are designed for static analysis.
-2. Open the CODE SENTINEL shield and choose **Scan project**. Expand **Scanner coverage map** to see which checks completed or had limits.
-3. Open **Findings** to inspect a source location, follow its evidence graph, or open an eligible fix. **Simulate fix** compares supported single-file checks without writing to the workspace.
-4. Review **History** for coverage-aware comparisons and exports. Configure **Assistant** only if you want optional model help.
+## Optional assistance
 
-| Evidence graph | Isolated what-if comparison |
-|---|---|
-| ![A four-step inferred Python data-flow trace](docs/images/evidence-graph.png) | ![The Bandit result before and after a simulated YAML fix](docs/images/what-if-remediation.png) |
+AI defaults off. Automatic discovery stays on loopback. The extension guides you to the official Ollama installer and can start a signed installation after approval. Refresh, select, test, download or remove models from Settings. Downloads and removals need confirmation. Only verified extension-owned Ollama 0.40.21 with cloud disabled and confirmed listener ownership qualifies for project requests without a separate service prompt. Older or external services require informed consent and may forward data. Explicit HTTPS cloud mode asks per request. There is no silent cloud fallback.
 
-## Architecture and evaluation
+For eligible AI changes, opt into redacted source context. Review the read-only diff, use **Edit proposal** to revise it, then preview and simulate again. The engine checks syntax, target removal and new observations under comparable coverage. **Approve and apply** binds approval to the reviewed diff. A rescan checks the saved result. Scanner success cannot prove functional correctness. Check model claims and test intended behavior separately.
 
-The TypeScript extension manages the workspace UI, diagnostics, and engine lifecycle. The Python engine runs applicable static analyzers and exchanges framed JSON-RPC messages over stdio. It never executes the analyzed project. [Architecture](docs/architecture.md)
+## Release scope
 
-The 0.7.1 release verification recorded **450 passing automated tests** and **two skipped opt-in live PyPI checks**. In the 59-case Mutation Lab, semantic case recall was **14/14** under completed coverage and **14/24** conservatively. The evaluation records scanner-specific results, exact sink localization, and the limited real-model sample. [Evaluation and reproduction](docs/evaluation.md)
+Windows x64 was verified. Linux and macOS remain unverified. Run managed setup in one window at a time and use a trusted wheelhouse when reproducibility matters. Python setup has no cross-window lock or full transitive wheel hash lock. Pause concurrent file writers during apply and undo because the final replacement can overwrite a racing write.
 
-## Scope
+The final privacy suite passed **44/44** against the corrected build. The [evaluation record](docs/evaluation.md) separates full runs, focused repeats, mocked model transfers and actual local inference by checkpoint.
 
-Static inference is bounded. Dynamic imports, runtime behavior, unresolved dependencies, and unsupported constructs can leave gaps. A completed scanner status describes the supported check. What-if results report comparable observations within an isolated file. Model schema and citation checks validate response structure and references. Review the technical claims in model replies against the code and scanner evidence. Release verification was performed on Windows.
-
-[User guide](docs/user-guide.md) · [Changelog](CHANGELOG.md) · [Third-party notices](docs/third-party.md)
+[Architecture and protocol](docs/architecture.md) · [Third-party notices](docs/third-party.md)

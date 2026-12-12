@@ -1,5 +1,21 @@
 # Evaluation and reproduction
 
+## 0.8.0 verification on Windows x64
+
+Counts belong to the indicated checkpoints. Runs overlap. The focused rows exercise changed paths and must stay separate from the full suites.
+
+| Checkpoint | Results |
+| --- | --- |
+| M16 audit · 794fc7c | Python 264 passed, 1 skipped. Node 184 passed, 0 skipped. Native Host 31 passed, 1 skipped. This candidate failed review. |
+| R1 · cf5faaa and signature correction b64ca4e | Python 264 passed, 1 skipped. Node 189 passed, 0 skipped. Core and native Host each 31 passed, 1 skipped. Final focused Host 5 passed. The full native run preceded the isolated signature correction. |
+| R2 · 5f86aa3 | Focused Node 32 passed and installed Host 6 passed. Older managed Ollama versions still blocked release. |
+| R3 · f1d3cc6 | Focused Node 44 passed and installed Host 4 passed. Real Ollama 0.40.21 with cached qwen2.5-coder:1.5b produced the exact synthetic YAML preview in 23.144 seconds. |
+| Final clearance · f1d3cc6 | Production build passed. Independent repeat of the three privacy suites passed 44, failed 0, skipped 0. Installed demo with the same real model produced a local Assistant answer and exact YAML change. Four comparable scanners, controlled fixture approval, verified rescan and byte-exact undo. |
+
+Live PyPI checks account for the full-suite skips. The earlier audit exercised opt-in lookup separately. Model transfer, cancellation and deletion used a mock service in the installed walkthrough. Real inference used existing weights. A local response can pass structural checks while getting the task wrong. In the earlier M12 rerun all three models met the YAML expectation and two met the TLS expectation. The third TLS proposal cleared the scanner but failed the fixture expectation. R1 narrowed YAML and TLS validation. This sample does not measure general model accuracy.
+
+The release retains two Medium setup limitations. Follow the [installation precautions](../INSTALL.md#two-medium-installation-limits). All research results below retain their original baselines.
+
 ## 0.7.1 installation verification
 
 The release regression sweep recorded **450 passing tests** (258 Python, 162 Node, and
@@ -24,7 +40,7 @@ The TypeScript build and Chromium webview checks also passed at 200, 300, 480, a
 
 ## Mutation Lab
 
-The current run used engine 0.7.0, semantic analyzer 6, and Bandit 1.9.4. It ran against 59 synthetic cases built from 14 bases, with 38 security-preserving variants and 7 deliberate security changes. The measured run took 44.5 seconds. The [machine-readable record](evidence/mutation-0.7.0-semantic-6.json) contains the run's original provenance and manifest digest.
+The 0.7.0 run used engine 0.7.0, semantic analyzer 6, and Bandit 1.9.4. It ran against 59 synthetic cases built from 14 bases, with 38 security-preserving variants and 7 deliberate security changes. The measured run took 44.5 seconds. The [machine-readable record](evidence/mutation-0.7.0-semantic-6.json) contains the run's original provenance and manifest digest.
 
 | Recall | Bandit | Semantic | Combined |
 |---|---:|---:|---:|

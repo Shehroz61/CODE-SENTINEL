@@ -8,7 +8,7 @@
  * an id is never trusted on its own.
  */
 
-import { AI_FINDING_TASKS, AI_MODES, MAX_QUESTION_LENGTH, type AiFindingTask, type AiMode, type WebviewMessage } from "./types";
+import { AI_FINDING_TASKS, AI_MODES, MAX_QUESTION_LENGTH, OLLAMA_ACTIONS, SETUP_COMPONENTS, type AiFindingTask, type OllamaAction, type AiMode, type SetupComponentName, type WebviewMessage } from "./types";
 import { validModel } from "./aiProvider";
 import { IMPACT_CALLER_LIMIT, IMPACT_EDGE_LIMIT } from "./impactModel";
 
@@ -67,6 +67,9 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | null {
     case "cancelFixSimulation":
     case "cancelChangeImpact":
       return Object.keys(value).length === 1 ? { type } : null;
+    case "repairComponent":
+      return Object.keys(value).length === 2 && SETUP_COMPONENTS.includes(value.name as SetupComponentName)
+        ? { type, name: value.name as SetupComponentName } : null;
     case "assistantAsk":
       return Object.keys(value).length === 2 && typeof value.question === "string" &&
         value.question.length <= MAX_QUESTION_LENGTH && value.question.trim() &&
@@ -83,6 +86,10 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | null {
     case "setAiProvider":
       return Object.keys(value).length === 2 && (value.provider === "ollama" || value.provider === "openai")
         ? { type, provider: value.provider } : null;
+    case "ollamaAction":
+      return Object.keys(value).length === 2 && OLLAMA_ACTIONS.includes(value.action as OllamaAction)
+        ? { type, action: value.action as OllamaAction } : null;
+    case "setOllamaAutoStart":
     case "setAiSourceContext":
       return Object.keys(value).length === 2 && typeof value.enabled === "boolean"
         ? { type, enabled: value.enabled } : null;
@@ -94,10 +101,18 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | null {
       return Object.keys(value).length === 3 && isId(value.id) && typeof value.index === "number" &&
         Number.isInteger(value.index) && value.index >= 0 && value.index < 20
         ? { type, id: value.id, index: value.index } : null;
+    case "generateAiFix":
     case "toggleSuppression":
     case "simulateFix":
     case "inspectChangeImpact":
       return Object.keys(value).length === 2 && isId(value.id) ? { type, id: value.id } : null;
+    case "openAiFix":
+    case "editAiFix":
+    case "simulateAiFix":
+    case "applyAiFix":
+    case "discardAiFix":
+      return Object.keys(value).length === 2 && typeof value.token === "string" && /^[a-f0-9]{64}$/.test(value.token)
+        ? { type, token: value.token } : null;
     case "openImpactLocation": {
       const { id, index, caller } = value;
       const keys = Object.keys(value).length;

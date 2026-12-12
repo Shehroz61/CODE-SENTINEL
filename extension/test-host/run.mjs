@@ -22,7 +22,7 @@
  * survives the host's shutdown (deactivation evidence).
  */
 
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -78,20 +78,12 @@ function engineProcesses() {
 }
 
 function runQuery(command, commandArgs) {
-  return new Promise((resolve) => {
-    let child;
-    try {
-      child = spawn(command, commandArgs);
-    } catch {
-      resolve([]);
-      return;
-    }
-    let out = "";
-    child.stdout.on("data", (chunk) => {
-      out += chunk;
-    });
-    child.on("error", () => resolve([]));
-    child.on("close", () => {
+  return new Promise((resolve, reject) => {
+    execFile(command, commandArgs, { timeout: 4500, maxBuffer: 512 * 1024, windowsHide: true }, (error, out) => {
+      if (error && !(command === "pgrep" && error.code === 1)) {
+        reject(new Error("Could not verify the test process inventory: " + error.message));
+        return;
+      }
       resolve(
         out
           .split(/\r?\n/)
@@ -182,7 +174,19 @@ async function main() {
   let exitCode = child.exitCode;
   if (timedOut) {
     console.error("[host] timed out after " + timeoutSeconds + " s; terminating the host");
-    child.kill();
+    if (process.platform === "win32" && process.env.SystemRoot && child.pid && child.exitCode === null) {
+      // A hard stop of the Code main process alone leaves Extension Host
+      // children and their scanner workers behind on Windows.
+      await new Promise((resolve) => {
+        const taskkill = path.join(process.env.SystemRoot, "System32", "taskkill.exe");
+        execFile(taskkill, ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true, timeout: 5_000 }, (error) => {
+          if (error && child.exitCode === null) child.kill();
+          resolve();
+        });
+      });
+    } else if (child.exitCode === null) {
+      child.kill();
+    }
     exitCode = 124;
   }
 
@@ -216,7 +220,8 @@ async function main() {
   console.log("[host] engine processes after host exit: " + (leftover.length === 0 ? "none" : leftover.join(" ; ")));
 
   if (payload === null) {
-    console.error("[host] no results file; the host did not reach the test runner");
+    console.error(timedOut ? "[host] timeout before a final results file was written" :
+      "[host] the host exited before writing a final results file");
     if (stderr.trim() !== "") {
       console.error("[host] stderr tail:\n" + stderr.split("\n").slice(-20).join("\n"));
     }

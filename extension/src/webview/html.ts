@@ -65,16 +65,33 @@ export function renderWorkspaceHtml(
 
   <main class="panels">
     <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
-      <section class="overview-section engine-onboarding" id="engine-onboarding" aria-labelledby="engine-title" hidden>
-        <h2 id="engine-title">Set up the analysis engine</h2>
-        <p class="status-detail" id="engine-overview-status" role="status"></p>
-        <div class="scan-actions">
-          <button type="button" class="button button-primary" id="engine-setup">Install Engine</button>
-          <button type="button" class="button button-secondary" id="engine-guide">Setup help</button>
-          <button type="button" class="button button-secondary" id="engine-recheck">Recheck engine</button>
+      <section class="engine-onboarding" id="engine-onboarding" aria-labelledby="engine-title">
+        <h2 id="engine-title">Readiness</h2>
+        <p class="status-detail" id="engine-overview-status" role="status">Checking local tools…</p>
+        <div class="scan-actions" id="engine-setup-actions" hidden>
+          <button type="button" class="button button-primary" id="engine-setup">Set up tools</button>
         </div>
+        <details class="disclosure readiness-details" id="readiness-details">
+          <summary id="readiness-summary">Tools and AI status</summary>
+          <ul class="readiness-list" id="setup-components-overview" aria-label="Tools and AI"></ul>
+          <div class="scan-actions">
+            <button type="button" class="button button-secondary" id="run-diagnostics">Recheck tools</button>
+            <button type="button" class="button button-link" id="readiness-ai">AI settings</button>
+          </div>
+          <details class="disclosure" id="engine-install-steps">
+            <summary>Tool settings and diagnostics</summary>
+            <p class="status-detail" id="health-summary"></p>
+            <p class="status-detail" id="engine-install-help"></p>
+            <div class="scan-actions">
+              <button type="button" class="button button-secondary" id="automatic-engine">Use automatic discovery</button>
+              <button type="button" class="button button-secondary" id="choose-engine">Choose Python interpreter</button>
+              <button type="button" class="button button-link" id="open-settings">All VS Code settings</button>
+            </div>
+            <ul class="health-list" id="health-list"></ul>
+          </details>
+        </details>
       </section>
-      <section class="scan-summary" aria-labelledby="scan-title">
+      <section class="overview-section scan-summary" aria-labelledby="scan-title">
         <h2 id="scan-title">Project scan</h2>
         <p class="status-line" id="status-line" role="status">Checking workspace…</p>
         <p class="status-detail" id="status-detail"></p>
@@ -89,7 +106,7 @@ export function renderWorkspaceHtml(
           <span class="progress-text" id="progress-text"></span>
         </div>
         <div class="scan-actions" id="banner" hidden>
-          <button type="button" class="button button-secondary" id="banner-action">Open engine diagnostics</button>
+          <button type="button" class="button button-secondary" id="banner-action">Open readiness diagnostics</button>
         </div>
       </section>
 
@@ -132,6 +149,11 @@ export function renderWorkspaceHtml(
     </section>
 
     <section id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden>
+      <section class="fix-result" id="latest-fix" aria-labelledby="latest-fix-title" hidden>
+        <h2 id="latest-fix-title">Latest fix</h2>
+        <p class="status-detail" id="latest-fix-status" role="status"></p>
+        <button type="button" class="button button-secondary" id="undo-last-fix" hidden>Undo last applied fix</button>
+      </section>
       <div class="findings-layout">
         <div class="findings-column" id="findings-column">
           <div class="toolbar" id="toolbar" hidden>
@@ -206,7 +228,6 @@ export function renderWorkspaceHtml(
         <h2 id="review-tools">Review tools</h2>
         <div class="scan-actions">
           <button type="button" class="button button-secondary" id="manage-suppressions">Manage suppressions</button>
-          <button type="button" class="button button-secondary" id="undo-last-fix">Undo last applied fix</button>
         </div>
       </section>
     </section>
@@ -248,25 +269,7 @@ export function renderWorkspaceHtml(
     </section>
 
     <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-      <section aria-labelledby="engine-settings-title" id="engine-settings">
-        <h2 id="engine-settings-title">Analysis engine</h2>
-        <p class="status-detail" id="engine-settings-status" role="status"></p>
-        <details class="disclosure" id="engine-install-steps">
-          <summary>Windows installation</summary>
-          <ol class="guidance-steps">
-            <li>Install 64-bit Python 3.14.</li>
-            <li>Run the release's Install Code Sentinel Engine PowerShell script in the same folder as the engine wheel.</li>
-            <li>Select Recheck engine. If you installed the wheel in another environment, choose its Python interpreter.</li>
-          </ol>
-        </details>
-        <div class="scan-actions">
-          <button type="button" class="button button-primary" id="engine-setup-settings">Install Engine</button>
-          <button type="button" class="button button-secondary" id="automatic-engine">Use automatic discovery</button>
-          <button type="button" class="button button-secondary" id="choose-engine">Choose interpreter</button>
-          <button type="button" class="button button-secondary" id="check-engine">Recheck engine</button>
-        </div>
-      </section>
-      <section class="overview-section" aria-labelledby="ai-title">
+      <section aria-labelledby="ai-title">
         <h2 id="ai-title">AI assistance</h2>
         <p class="status-detail" id="ai-health-status" role="status"></p>
         <div class="settings-fields">
@@ -292,14 +295,34 @@ export function renderWorkspaceHtml(
               <button type="button" class="button button-secondary" id="ai-endpoint">Edit endpoint</button>
               <button type="button" class="button button-secondary" id="ai-key">Manage API key</button>
             </div>
+            <div class="settings-fields" id="ollama-settings" hidden>
+              <p class="status-detail" id="ollama-status" role="status"></p>
+              <div class="scan-actions" id="ollama-lifecycle">
+                <button type="button" class="button button-secondary" id="ollama-install">Get Ollama for Windows</button>
+                <button type="button" class="button button-secondary" id="ollama-start">Start</button>
+                <button type="button" class="button button-secondary" id="ollama-stop">Stop</button>
+                <button type="button" class="button button-secondary" id="ollama-recheck">Recheck and refresh models</button>
+              </div>
+              <details class="disclosure" id="ollama-managed">
+                <summary>Ollama startup settings</summary>
+                <label class="checkbox"><input id="ollama-autostart" type="checkbox"> Allow automatic startup when local AI is requested</label>
+                <div class="scan-actions">
+                  <button type="button" class="button button-secondary" id="ollama-executable">Choose portable executable</button>
+                  <button type="button" class="button button-secondary" id="ollama-store">Choose existing model folder</button>
+                </div>
+              </details>
+            </div>
             <label class="field">
               <span class="field-label">Model</span>
-              <select id="ai-model" aria-describedby="ai-model-info"><option value="">Refresh to list models</option></select>
+              <select id="ai-model" aria-describedby="ai-model-info"><option value="">No models listed</option></select>
             </label>
             <p class="status-detail" id="ai-model-info"></p>
             <div class="scan-actions">
               <button type="button" class="button button-secondary" id="ai-refresh">Refresh models</button>
               <button type="button" class="button button-secondary" id="ai-test">Test connection</button>
+              <button type="button" class="button button-secondary" id="ollama-download" hidden>Download model</button>
+              <button type="button" class="button button-secondary" id="ollama-test" hidden>Test selected model</button>
+              <button type="button" class="button button-secondary" id="ollama-remove" hidden>Remove selected model</button>
               <button type="button" class="button button-secondary" id="ai-cancel-settings" hidden>Cancel request</button>
             </div>
             <details class="disclosure">
@@ -311,15 +334,10 @@ export function renderWorkspaceHtml(
         </div>
       </section>
 
-      <details class="disclosure overview-section" id="engine-setup">
-        <summary>Engine and scanner diagnostics</summary>
-        <p class="status-detail" id="health-summary" role="status">Diagnostics have not run.</p>
-        <div class="scan-actions">
-          <button type="button" class="button button-secondary" id="run-diagnostics">Run diagnostics</button>
-          <button type="button" class="button button-link" id="open-settings">All VS Code settings</button>
-        </div>
-        <ul class="health-list" id="health-list"></ul>
-      </details>
+      <section class="overview-section" aria-labelledby="tool-settings-title">
+        <h2 id="tool-settings-title">Analysis tools</h2>
+        <button type="button" class="button button-secondary" id="engine-guide">Open readiness and setup</button>
+      </section>
     </section>
   </main>
 </div>

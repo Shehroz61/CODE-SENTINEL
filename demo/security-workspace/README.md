@@ -6,7 +6,7 @@ fabricated and belongs to no account.
 
 1. Open the CODE SENTINEL shield. Choose **Overview → Scan project**.
    Expand **Scanner coverage** to see what ran. For setup problems, open
-   **Settings → Engine and scanner diagnostics**.
+   **Overview → Readiness → Tools and AI status**.
 2. In **Findings**, search for `catalog_queries.py`. Expand **Sort, group
    and filter** to group by file.
 3. Open **Untrusted input reaches a SQL query**. Expand **Evidence graph**
@@ -17,9 +17,9 @@ fabricated and belongs to no account.
 4. With Gitleaks configured, inspect the fabricated-secret finding. The
    finding shows location and rule metadata. The matching value stays out
    of diagnostics, reports and assistance.
-5. Select **Preview fix** for B501 on `tls_wrapper.py` or B506 on
+5. Select **Preview built-in fix** for B501 on `tls_wrapper.py` or B506 on
    `yaml_loader.py`. Reject the preview once, then apply it and observe the
-   verification scan. Use **History → Undo last applied fix**. The Command
+   verification scan. Use **Findings → Undo last applied fix**. The Command
    Palette can also export the remediation receipt.
 6. Use **History → Export report** and choose Markdown, JSON or SARIF.
    Keep AI disabled for an offline walkthrough, or select an installed

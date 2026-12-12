@@ -94,7 +94,10 @@ test("compatibility recognizes verified legacy engines and requires current engi
   assert.equal(compatibleEngineVersion(current), "0.7.0");
   assert.equal(compatibleEngineVersion({ ...current, capabilities: { ...current.capabilities, historyEvidence: false } }), null);
   assert.equal(engineCapabilityStatus(current).upgrade, true);
-  assert.equal(engineCapabilityStatus({ ...current, engineVersion: "0.7.1" }).upgrade, false);
+  assert.equal(engineCapabilityStatus({ ...current, engineVersion: "0.7.1" }).upgrade, true);
+  const next = { ...current, engineVersion: "0.8.0" };
+  assert.equal(compatibleEngineVersion(next), null);
+  assert.equal(engineCapabilityStatus({ ...next, capabilities: { ...next.capabilities, patchSyntaxValidation: true } }).upgrade, false);
   const older = engineCapabilityStatus({ ...common, engineVersion: "0.3.0" });
   assert.equal(older.upgrade, true);
   assert.match(older.message, /engine 0\.3\.0.*change impact.*dependency inventory.*History.*Update Engine/);

@@ -41,6 +41,7 @@ export interface TextImage {
 
 /** One exact, validated character-range edit in one line of one file. */
 export interface ValidatedEdit {
+  readonly endLineIndex?: number;
   readonly lineIndex: number;
   readonly startCharacter: number;
   readonly endCharacter: number;
@@ -51,6 +52,7 @@ export interface ValidatedEdit {
 }
 
 export interface RecoverySnapshot {
+  readonly targetLine?: number;
   readonly id: string;
   readonly sessionId: string;
   /** Workspace-relative path (file identity). */
@@ -74,6 +76,8 @@ export interface RecoverySnapshot {
   readonly documentVersion: number;
   /** Document version immediately after the verified save, or null. */
   readonly postDocumentVersion: number | null;
+  readonly preFileIdentity?: string;
+  readonly postFileIdentity?: string;
   readonly createdAtMs: number;
   readonly expiresAtMs: number;
 }
@@ -92,6 +96,9 @@ export type SnapshotResult =
   | { readonly ok: false; readonly code: SnapshotRefusalCode; readonly reason: string };
 
 export interface SnapshotInput {
+  readonly targetLine?: number;
+  readonly preFileIdentity?: string;
+  readonly endLineIndex?: number;
   readonly id: string;
   readonly sessionId: string;
   readonly path: string;
@@ -217,23 +224,21 @@ function splitLines(text: string): string[] {
   return text.split(/(\r\n|\r|\n)/);
 }
 
-/** Apply a validated single-token edit.  Returns null when it does not match. */
+/** Apply an exact match for one validated range. */
 export function applyValidatedEdit(text: string, edit: ValidatedEdit): string | null {
   const parts = splitLines(text);
-  const index = edit.lineIndex * 2;
-  if (index >= parts.length) {
-    return null;
-  }
-  const line = parts[index];
-  if (line !== edit.lineText) {
-    return null;
-  }
-  if (line.slice(edit.startCharacter, edit.endCharacter) !== edit.before) {
-    return null;
-  }
-  parts[index] =
-    line.slice(0, edit.startCharacter) + edit.after + line.slice(edit.endCharacter);
-  return parts.join("");
+  const first = edit.lineIndex * 2;
+  const last = (edit.endLineIndex ?? edit.lineIndex) * 2;
+  const { startCharacter, endCharacter } = edit;
+  if (![first, last, startCharacter, endCharacter].every(Number.isSafeInteger) || first < 0 || last < first ||
+      last >= parts.length || startCharacter < 0 || endCharacter < 0 || parts[first] !== edit.lineText ||
+      startCharacter > parts[first].length || endCharacter > parts[last].length ||
+      (first === last && startCharacter > endCharacter)) return null;
+  const span = first === last ? parts[first].slice(startCharacter, endCharacter) :
+    parts[first].slice(startCharacter) + parts.slice(first + 1, last).join("") + parts[last].slice(0, endCharacter);
+  if (span !== edit.before) return null;
+  return parts.slice(0, first).join("") + parts[first].slice(0, startCharacter) + edit.after +
+    parts[last].slice(endCharacter) + parts.slice(last + 1).join("");
 }
 
 function lineAt(text: string, lineIndex: number): string | null {
@@ -262,6 +267,7 @@ function planDigest(input: SnapshotInput, pre: TextImage, post: TextImage): stri
     input.uri,
     input.ruleId,
     String(input.lineIndex),
+    ...(input.targetLine === undefined ? [] : [String(input.targetLine), String(input.endLineIndex)]),
     String(input.startCharacter),
     String(input.endCharacter),
     input.before,
@@ -297,7 +303,7 @@ export function createRecoverySnapshot(input: SnapshotInput): SnapshotResult {
   if (preLine === null) {
     return { ok: false, code: "identity-mismatch", reason: "The plan line is not in the pre-image." };
   }
-  if (preLine.slice(input.startCharacter, input.endCharacter) !== input.before) {
+  if (input.endLineIndex === undefined && preLine.slice(input.startCharacter, input.endCharacter) !== input.before) {
     return {
       ok: false,
       code: "plan-mismatch",
@@ -307,6 +313,7 @@ export function createRecoverySnapshot(input: SnapshotInput): SnapshotResult {
 
   const forward: ValidatedEdit = {
     lineIndex: input.lineIndex,
+    ...(input.endLineIndex === undefined ? {} : { endLineIndex: input.endLineIndex }),
     startCharacter: input.startCharacter,
     endCharacter: input.endCharacter,
     before: input.before,
@@ -342,10 +349,12 @@ export function createRecoverySnapshot(input: SnapshotInput): SnapshotResult {
   if (postLine === null) {
     return { ok: false, code: "identity-mismatch", reason: "The plan line is not in the post-image." };
   }
+  const replacement = input.after.split(/\r\n|\r|\n/);
   const inverse: ValidatedEdit = {
     lineIndex: input.lineIndex,
     startCharacter: input.startCharacter,
-    endCharacter: input.startCharacter + input.after.length,
+    ...(input.endLineIndex === undefined ? {} : { endLineIndex: input.lineIndex + replacement.length - 1 }),
+    endCharacter: replacement.length === 1 ? input.startCharacter + input.after.length : replacement.at(-1)!.length,
     before: input.after,
     after: input.before,
     lineText: postLine,
@@ -362,6 +371,7 @@ export function createRecoverySnapshot(input: SnapshotInput): SnapshotResult {
   return {
     ok: true,
     snapshot: {
+      targetLine: input.targetLine,
       id: input.id,
       sessionId: input.sessionId,
       path: input.path,
@@ -377,6 +387,7 @@ export function createRecoverySnapshot(input: SnapshotInput): SnapshotResult {
       planDigest: planDigest(input, pre, post),
       documentVersion: input.documentVersion,
       postDocumentVersion: null,
+      preFileIdentity: input.preFileIdentity,
       createdAtMs: input.nowMs,
       expiresAtMs: input.nowMs + RECOVERY_TTL_MS,
     },
@@ -670,12 +681,12 @@ export class RecoveryLedger {
   }
 
   /** Finish a successful apply: the snapshot stays usable for one undo. */
-  finishApply(id: string, postDocumentVersion: number, kind: "apply-verified" | "apply-disk-written"): void {
+  finishApply(id: string, postDocumentVersion: number, kind: "apply-verified" | "apply-disk-written", postFileIdentity?: string): void {
     const entry = this.snapshots.get(id);
     if (entry?.state !== "in-use") {
       return;
     }
-    entry.snapshot = { ...entry.snapshot, postDocumentVersion };
+    entry.snapshot = { ...entry.snapshot, postDocumentVersion, postFileIdentity };
     entry.appliedSeq = this.record(kind, entry.snapshot, kind === "apply-verified"
       ? "expected editor and disk images verified" : "expected disk image verified; editor still dirty").seq;
   }
@@ -807,6 +818,7 @@ export class RecoveryLedger {
 // -- apply / undo runner -----------------------------------------------------
 
 export interface RescanOutcome {
+  readonly verification?: VerificationResult;
   readonly scanSucceeded: boolean;
   readonly cancelled: boolean;
   readonly schemaRejected: number;
@@ -823,21 +835,31 @@ export interface RecoveryDocument {
   readonly dirty: boolean;
 }
 
-export interface RecoveryHost {
+interface RecoveryReadHost {
   /** Raw bytes currently on disk, or null when unreadable. */
   readDisk(): Promise<Uint8Array | null>;
   bufferText(): string;
   documentVersion(): number;
   isDirty(): boolean;
   isCurrentDocument(uri: string): boolean;
+  rescan(): Promise<RescanOutcome>;
+}
+
+interface EditRecoveryHost extends RecoveryReadHost {
   /** Apply one exact edit to the document buffer.  False means it was refused. */
   applyEdit(edit: ValidatedEdit, expected: RecoveryDocument): Promise<boolean>;
   /** Save only if the expected buffer and original disk image still match. */
   save(expected: RecoveryDocument, disk: TextImage): Promise<boolean>;
   /** Restore from the expected disk image without saving or discarding unrelated edits. */
   revertToDisk(expected: RecoveryDocument, disk: TextImage, inverse?: ValidatedEdit): Promise<boolean>;
-  rescan(): Promise<RescanOutcome>;
 }
+
+export interface GuardedRecoveryHost extends RecoveryReadHost {
+  fileIdentity(): string | null;
+  persistExact(expected: RecoveryDocument, from: TextImage, to: TextImage, identity: string): Promise<string | null>;
+}
+
+export type RecoveryHost = EditRecoveryHost | GuardedRecoveryHost;
 
 export type RecoveryOutcomeCategory =
   | "applied"
@@ -892,7 +914,7 @@ async function restoreBuffer(
   image: TextImage,
   inverse?: ValidatedEdit
 ): Promise<number | null> {
-  if (!matchesImage(await readImage(host), image) ||
+  if (!("revertToDisk" in host) || !matchesImage(await readImage(host), image) ||
       !ledger.isInUse(snapshot.id) || !matchesDocument(host, snapshot.uri, before)) {
     return null;
   }
@@ -923,6 +945,42 @@ async function writeSnapshot(
   const edit = applying ? snapshot.forwardEdit : snapshot.inverseEdit;
   const inverse = applying ? snapshot.inverseEdit : snapshot.forwardEdit;
   const snapshotId = snapshot.id;
+
+  if ("persistExact" in host) {
+    const identity = applying ? snapshot.preFileIdentity : snapshot.postFileIdentity;
+    if (!identity || host.fileIdentity() !== identity) {
+      ledger.invalidate(snapshotId, "the filesystem identity changed");
+      return { category: "terminal-refusal", snapshotId, message: "The source file identity changed. Reopen the file and scan again." };
+    }
+    let committed: string | null = null;
+    try {
+      if (ledger.isInUse(snapshotId) && matchesDocument(host, snapshot.uri, before)) {
+        committed = await host.persistExact(before, original, intended, identity);
+      }
+    } catch { /* Check actual disk and editor state before deciding recovery. */ }
+    const resultingDisk = await readImage(host);
+    const resultingIdentity = host.fileIdentity();
+    if (committed && resultingIdentity === committed && matchesImage(resultingDisk, intended)) {
+      const after = currentDocument(host);
+      if (ledger.isInUse(snapshotId) && matchesDocument(host, snapshot.uri, {
+        text: intended.text, version: before.version + 1, dirty: false,
+      })) {
+        if (applying) ledger.finishApply(snapshotId, after.version, "apply-verified", committed);
+        return null;
+      }
+      ledger.invalidate(snapshotId, "the editor did not confirm the written image");
+      return { category: "disk-written", snapshotId,
+        message: "The intended bytes reached disk, but the editor could not confirm the change. Compare the editor and disk before continuing." };
+    }
+    if (!committed && resultingIdentity === identity && matchesImage(resultingDisk, original) &&
+        ledger.isInUse(snapshotId) && matchesDocument(host, snapshot.uri, before)) {
+      ledger.release(snapshotId, "apply-retryable", "the original source remained intact after persistence failed");
+      return { category: "save-failure", snapshotId, message: "The file could not be replaced. The original editor and disk bytes are intact." };
+    }
+    ledger.invalidate(snapshotId, "the persistence result could not be verified");
+    return { category: "terminal-refusal", snapshotId,
+      message: "The source changed or the write could not be verified. Review the editor and disk before continuing." };
+  }
 
   let applied = false;
   try {
@@ -1031,9 +1089,15 @@ export async function applySnapshot(
   } catch {
     scan = { scanSucceeded: false, cancelled: false, schemaRejected: 0, findings: [] };
   }
-  const verification = classifyVerification({
+  if ("persistExact" in host && (host.fileIdentity() !== ledger.get(snapshot.id)?.postFileIdentity ||
+      !matchesImage(await readImage(host), snapshot.post))) {
+    ledger.invalidate(snapshot.id, "the saved image changed during verification");
+    return { category: "terminal-refusal", snapshotId: snapshot.id,
+      message: "The disk changed during verification. Review the saved file before continuing." };
+  }
+  const verification = scan.verification ?? classifyVerification({
     targetRuleId: snapshot.ruleId,
-    targetLine: snapshot.lineIndex + 1,
+    targetLine: snapshot.targetLine ?? snapshot.lineIndex + 1,
     scanSucceeded: scan.scanSucceeded,
     cancelled: scan.cancelled,
     schemaRejected: scan.schemaRejected,
@@ -1156,12 +1220,16 @@ export async function undoSnapshot(
   } catch {
     scan = { scanSucceeded: false, cancelled: false, schemaRejected: 0, findings: [] };
   }
-  const scanCompleted = scan.scanSucceeded && !scan.cancelled;
+  if ("persistExact" in host && !matchesImage(await readImage(host), snapshot.pre)) {
+    return { category: "terminal-refusal", snapshotId: snapshot.id, guards: report.guards,
+      message: "The disk changed during undo verification. Review the saved file before continuing." };
+  }
+  const scanCompleted = scan.scanSucceeded && !scan.cancelled && scan.schemaRejected === 0;
   const present =
     scanCompleted &&
     scan.findings.some(
       (finding) =>
-        finding.ruleId === snapshot.ruleId && finding.line === snapshot.lineIndex + 1
+        finding.ruleId === snapshot.ruleId && finding.line === (snapshot.targetLine ?? snapshot.lineIndex + 1)
     );
   ledger.record(
     "undo-verified",

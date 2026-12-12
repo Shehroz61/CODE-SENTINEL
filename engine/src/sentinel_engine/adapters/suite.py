@@ -6,7 +6,6 @@ import importlib.metadata
 import json
 import os
 import re
-import shutil
 import sys
 import tempfile
 import time
@@ -15,6 +14,7 @@ from pathlib import Path
 from .bandit import BanditAdapter, ScannerProcess, ScannerUnavailable
 from ..dependencies import ADVISORY_ID, Manifest, is_manifest, package_name, read_manifest, read_pins
 from ..findings import Finding, sort_findings, sort_key
+from ..native_tools import discover, workspace_roots
 
 NAMES = ("bandit", "opengrep", "gitleaks", "pip-audit")
 RULES_DIR = Path(__file__).resolve().parent
@@ -53,18 +53,8 @@ class ScannerSuite:
             self.pip_version = None
 
     def _executable(self, name: str) -> str | None:
-        configured = os.environ.get("SENTINEL_" + name.upper())
-        # Ignore relative PATH entries, including the implicit Windows cwd.
-        directories = [entry for entry in os.get_exec_path() if os.path.isabs(entry)]
-        candidate = configured or shutil.which(name, path=os.pathsep.join(directories))
-        if not candidate or not os.path.isabs(candidate) or not os.path.isfile(candidate):
-            return None
-        candidate = os.path.realpath(candidate)
-        if os.name == "nt" and not candidate.lower().endswith(".exe"):
-            return None
-        if not configured and Path(candidate).is_relative_to(self.workspace):
-            return None
-        return candidate
+        candidate, _, _ = discover(name, (Path(self.workspace), *workspace_roots()))
+        return str(candidate) if candidate else None
 
     def describe(self) -> list[dict]:
         bandit = self.bandit.describe()
@@ -82,7 +72,9 @@ class ScannerSuite:
         for process in self.processes.values():
             process.cancel()
 
-    def scan(self, path: str, relative: str, audit_enabled: bool) -> tuple[list[Finding], list[dict], dict | None]:
+    def scan(
+        self, path: str, relative: str, audit_enabled: bool, *, verify_versions: bool = False
+    ) -> tuple[list[Finding], list[dict], dict | None]:
         python = path.lower().endswith(".py")
         manifest_path = is_manifest(path)
         manifest = None
@@ -125,6 +117,8 @@ class ScannerSuite:
                             status, detail = "partial", "Opengrep reported a parse error or could not confirm that the file was scanned."
                     elif name == "gitleaks":
                         findings.extend(self._gitleaks(path, relative))
+                        if verify_versions:
+                            scanner["version"] = self._gitleaks_version()
                     else:
                         if manifest is None:
                             raise ValueError("unreadable manifest")
@@ -177,6 +171,16 @@ class ScannerSuite:
         version = result.get("version")
         version = version if isinstance(version, str) and re.fullmatch(r"\d+\.\d+\.\d+", version) else None
         return findings, bool(result["errors"] or result.get("skipped_rules")) or not scanned, version
+
+    def _gitleaks_version(self) -> str | None:
+        try:
+            output, status = self.processes["gitleaks"].run([self.tools["gitleaks"], "version"], cwd=sys.base_prefix)
+        except (OSError, ScannerUnavailable):
+            return None
+        version = output.strip() if len(output) <= 64 else b""
+        if status == 0 and re.fullmatch(rb"\d{1,4}\.\d{1,4}\.\d{1,4}", version):
+            return version.decode("ascii")
+        return None
 
     def _gitleaks(self, path: str, relative: str) -> list[Finding]:
         with open(path, "rb") as source:

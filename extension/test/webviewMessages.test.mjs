@@ -36,6 +36,17 @@ test("the known parameterless messages are accepted", { skip: missing }, async (
   }
 });
 
+test("setup accepts only the managed component names and no path or URL", { skip: missing }, async () => {
+  const { parseWebviewMessage } = await load();
+  assert.deepEqual(parseWebviewMessage({ type: "setupEngine" }), { type: "setupEngine" });
+  for (const name of ["engine", "bandit", "pip-audit", "opengrep", "gitleaks"]) {
+    assert.deepEqual(parseWebviewMessage({ type: "repairComponent", name }), { type: "repairComponent", name });
+  }
+  assert.equal(parseWebviewMessage({ type: "repairComponent", name: "../scanner" }), null);
+  assert.equal(parseWebviewMessage({ type: "repairComponent", name: "gitleaks", url: "https://example.invalid" }), null);
+  assert.equal(parseWebviewMessage({ type: "setupEngine", repair: true }), null);
+});
+
 test("export report accepts only the fixed action", { skip: missing }, async () => {
   const { parseWebviewMessage } = await load();
   assert.deepEqual(parseWebviewMessage({ type: "exportReport" }), { type: "exportReport" });
@@ -108,11 +119,15 @@ test("AI controls accept bounded setting values and exact provider IDs", { skip:
   const accepted = [
     { type: "setAiMode", mode: "auto" }, { type: "setAiProvider", provider: "ollama" },
     { type: "setAiSourceContext", enabled: false }, { type: "selectAiModel", model: "qwen3:1.7b" },
+    { type: "ollamaAction", action: "start" }, { type: "ollamaAction", action: "download" },
+    { type: "setOllamaAutoStart", enabled: true },
     { type: "refreshAiModels" }, { type: "editAiEndpoint" }, { type: "manageAiKey" }, { type: "scanActiveFile" },
   ];
   for (const message of accepted) assert.deepEqual(parseWebviewMessage(message), message);
   for (const message of [
     { type: "setAiMode", mode: "remote" }, { type: "setAiProvider", provider: "https://example.invalid" },
+    { type: "ollamaAction", action: "download", model: "arbitrary" }, { type: "ollamaAction", action: "execute" },
+    { type: "setOllamaAutoStart", enabled: "true" },
     { type: "setAiSourceContext", enabled: "true" }, { type: "selectAiModel", model: "a".repeat(151) },
     { type: "selectAiModel", model: "qwen3:1.7b", endpoint: "https://example.invalid" },
     { type: "editAiEndpoint", endpoint: "http://example.invalid" }, { type: "manageAiKey", key: "fixture" },

@@ -34,9 +34,7 @@ if ($LASTEXITCODE -ne 0 -or $check -ne '3.14-64') {
     throw 'A working 64-bit CPython 3.14 interpreter is required. Pass its executable with -Python.'
 }
 $InstallDir = [IO.Path]::GetFullPath($InstallDir)
-if ((Test-Path -LiteralPath $InstallDir) -and
-    -not (Test-Path -LiteralPath (Join-Path $InstallDir 'pyvenv.cfg')) -and
-    @(Get-ChildItem -LiteralPath $InstallDir -Force).Count) {
+if ((Test-Path -LiteralPath $InstallDir) -and @(Get-ChildItem -LiteralPath $InstallDir -Force).Count) {
     throw 'The destination already contains files. Choose a dedicated empty folder for the engine.'
 }
 
@@ -45,7 +43,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Python could not create the isolated engine en
 $engine = Join-Path $InstallDir 'Scripts/python.exe'
 $env:PIP_CONFIG_FILE = 'nul'
 $installation = @('-I', '-m', 'pip', '--isolated', '--no-input', 'install', '--disable-pip-version-check',
-    '--only-binary=:all:', '--retries', '2', '--timeout', '15', '--upgrade', $Wheel)
+    '--only-binary=:all:', '--retries', '2', '--timeout', '15', '--upgrade', "$Wheel[audit]")
 if ($Wheelhouse) {
     $installation += @('--no-index', '--find-links', (Resolve-Path -LiteralPath $Wheelhouse).Path)
 } else {
@@ -55,6 +53,10 @@ if ($Wheelhouse) {
 if ($LASTEXITCODE -ne 0) { throw 'Engine install failed. Check your Python version and wheel directory, then retry.' }
 & $engine -I -m pip check
 if ($LASTEXITCODE -ne 0) { throw 'The engine environment has incompatible dependencies.' }
+$audit = & $engine -I -m pip_audit --version
+if ($LASTEXITCODE -ne 0 -or ($audit -join ' ') -notmatch '^pip-audit 2\.10\.1$') {
+    throw 'The installed environment could not start the pinned pip-audit. Check the approved wheelhouse or PyPI access.'
+}
 & $engine -I -m sentinel_engine --help | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'The installed engine failed its launch check.' }
 

@@ -11,16 +11,19 @@
  */
 
 import * as vscode from "vscode";
+import { OLLAMA_ACTIONS, SETUP_COMPONENTS, type OllamaAction, type SetupComponentName } from "./types";
 
-import { PREVIEW_FIX_COMMAND, SIMULATE_FIX_COMMAND, SentinelFixActions } from "./fixActions";
+import { PREVIEW_FIX_COMMAND, SIMULATE_FIX_COMMAND, SUGGEST_FIX_COMMAND, SentinelFixActions } from "./fixActions";
 import { WorkspaceController } from "./workspaceController";
 import { WorkspaceView } from "./workspaceView";
 
 let controller: WorkspaceController | undefined;
+let shutdown: Promise<void> | undefined;
 
 export function activate(context: vscode.ExtensionContext): void {
   const active = new WorkspaceController(context.storageUri?.fsPath, context.secrets, context.extensionPath, context.globalStorageUri.fsPath);
   controller = active;
+  shutdown = undefined;
 
   const view = new WorkspaceView(
     context.extensionUri,
@@ -33,11 +36,10 @@ export function activate(context: vscode.ExtensionContext): void {
     })
   );
 
-  // Native Quick Fix for Python documents.  The provider only builds actions
-  // for findings whose source shape a deterministic fix was proven on.
+  // Native remediation actions for Code Sentinel diagnostics.
   context.subscriptions.push(
     vscode.languages.registerCodeActionsProvider(
-      { language: "python" },
+      { scheme: "file" },
       new SentinelFixActions(active),
       SentinelFixActions.metadata
     )
@@ -58,6 +60,8 @@ export function activate(context: vscode.ExtensionContext): void {
     ["codeSentinel.runDiagnostics", () => active.runDiagnostics(true)],
     ["codeSentinel.chooseEngine", () => active.chooseEngine()],
     ["codeSentinel.setupEngine", () => active.setupEngine()],
+    ["codeSentinel.repairComponent", (name) => SETUP_COMPONENTS.includes(name as SetupComponentName)
+      ? active.setupEngine(name as SetupComponentName) : false],
     ["codeSentinel.useAutomaticEngine", () => active.useAutomaticEngine()],
     ["codeSentinel.openAssistant", () => view.openAssistant()],
     ["codeSentinel.useAssistantSelection", async () => {
@@ -71,11 +75,14 @@ export function activate(context: vscode.ExtensionContext): void {
     }],
     ["codeSentinel.openSettings", () => active.openSettings()],
     ["codeSentinel.testAi", () => active.testAi()],
+    ["codeSentinel.ollamaAction", (action) => OLLAMA_ACTIONS.includes(action as OllamaAction)
+      ? active.ollamaAction(action as OllamaAction) : undefined],
     ["codeSentinel.chooseAiModel", () => active.chooseAiModel()],
     ["codeSentinel.manageAiKey", () => active.manageAiKey()],
     ["codeSentinel.summarizeAi", async () => { await view.reveal(); await active.summarizeAi(); }],
     ["codeSentinel.explainActiveAi", async () => { await active.explainActiveFinding(); await view.reveal(); }],
     ["codeSentinel.cancelAi", () => active.cancelAi()],
+    [SUGGEST_FIX_COMMAND, (id) => typeof id === "string" && active.suggestFixFromEditor(id)],
     [
       PREVIEW_FIX_COMMAND,
       (id?: unknown) =>
@@ -89,20 +96,14 @@ export function activate(context: vscode.ExtensionContext): void {
   }
 
   context.subscriptions.push({
-    dispose: () => {
-      const current = controller;
-      controller = undefined;
-      if (current !== undefined) {
-        void current.dispose();
-      }
-    },
+    dispose: () => { void deactivate(); },
   });
 }
 
 export async function deactivate(): Promise<void> {
-  const current = controller;
-  controller = undefined;
-  if (current !== undefined) {
-    await current.dispose();
+  if (controller) {
+    shutdown = controller.dispose();
+    controller = undefined;
   }
+  await shutdown;
 }

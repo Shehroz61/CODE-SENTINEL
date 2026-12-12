@@ -11,7 +11,8 @@
  * unknown rule gets a generic, honest fallback instead of invented specifics.
  */
 
-import type { Finding } from "./types";
+import { findingScanner, isWorkspaceRelativePath } from "./findingModel";
+import type { Finding, FindingView } from "./types";
 
 export const SQL_PARAMETER_GUIDANCE =
   "Leave driver placeholders unquoted and pass values separately through the driver. Use a fixed allowlist for table and column names.";
@@ -93,6 +94,26 @@ const BY_RULE: Record<string, RemediationGuidance> = {
       "Use a data-only format such as JSON for untrusted input.",
       "If pickle is unavoidable, verify integrity and origin before loading.",
       "Re-scan and confirm the unsafe deserialisation path is gone.",
+    ],
+  },
+  B302: {
+    general: true,
+    title: "Use a data format for untrusted input",
+    summary: "Python's marshal format is intended for internal interpreter use and cannot safely consume untrusted serialized data.",
+    steps: [
+      "Use a format such as JSON with explicit structure, size and type validation.",
+      "Migrate the producer and consumer together and review backwards compatibility.",
+      "Scan the updated code and review the remaining deserialize paths."
+    ],
+  },
+  B306: {
+    general: true,
+    title: "Create temporary files atomically",
+    summary: "Generating a temporary path and opening it later leaves a window for another process to claim that path.",
+    steps: [
+      "Create and open the file atomically using tempfile.TemporaryFile, NamedTemporaryFile, or mkstemp.",
+      "Review file visibility, permissions and cleanup across supported platforms.",
+      "Use the returned file or descriptor directly and scan again."
     ],
   },
   B307: {
@@ -183,9 +204,9 @@ function passwordGuidance(ruleId: string): RemediationGuidance {
     summary:
       "A credential in source is copied into history, builds and backups, and cannot be rotated without a code change.",
     steps: [
-      "Remove the literal from the file and rotate the exposed credential.",
-      "Load the value from a secret store or environment variable at runtime.",
-      "Re-scan and confirm the literal is gone from the repository history you control.",
+      "Revoke the exposed credential and rotate any dependent credentials. Review recent use with the issuing service.",
+      "Remove the literal and load the replacement from an approved secret store or managed runtime injection.",
+      "Review repository history, artifacts and logs for copies, then scan again.",
     ],
   };
 }
@@ -205,7 +226,48 @@ function shellGuidance(): RemediationGuidance {
   };
 }
 
+export function aiFixManualReason(finding: FindingView): string | undefined {
+  if (/^GL-|^B10[567]$/.test(finding.ruleId) || [259, 321, 798].includes(finding.cwe ?? 0)) {
+    return "Exposed credentials require revocation or rotation and secure storage. Use the manual steps below.";
+  }
+  if (findingScanner(finding.ruleId) === "pip-audit") {
+    return "This advisory requires a reviewed dependency upgrade using the published advisory. Use the manual steps below.";
+  }
+  if (/^B30[12]$/.test(finding.ruleId) || (finding.cwe === 502 && !/^(?:B506|OG-python-yaml-unsafe-load)$/.test(finding.ruleId))) {
+    return "Review the serialization format and producer and consumer together. Use the manual steps below.";
+  }
+  if (finding.trace?.some((step) => step.path !== finding.path) ||
+      finding.related?.some((observation) => observation.path !== finding.path)) {
+    return "This finding depends on evidence in another file. Review the linked locations together using the manual steps below.";
+  }
+  if (!isWorkspaceRelativePath(finding.path) || !finding.path.endsWith(".py") ||
+      finding.path.split("/").some((part) => /^[.]|[. ]$|[:\u0000-\u001f]/.test(part) ||
+        /^(?:settings|config|configure|configuration|secrets?|credentials?|setup|conftest|manage|sitecustomize|usercustomize)(?:$|[_.-])/i.test(part))) {
+    return "Automatic proposals require an existing Python source file outside configuration and credential paths.";
+  }
+  return undefined;
+}
+
 export function guidanceFor(finding: Finding): RemediationGuidance {
+  if (/^GL-|^B10[567]$/.test(finding.ruleId) || [259, 321, 798].includes(finding.cwe ?? 0)) {
+    return passwordGuidance("credential exposure");
+  }
+  if (finding.ruleId.startsWith("PA-")) {
+    const advisory = finding.ruleId.slice(3);
+    return {
+      general: true,
+      title: "Review the affected dependency and advisory",
+      summary: "The finding identifies a declared version and advisory. Fixed version information must come from the advisory or maintainer.",
+      steps: [
+        "Find " + advisory + " in the project or package maintainer's advisory database and confirm the affected version range.",
+        "Choose a compatible version listed as fixed, then update the dependency declaration and lockfile through your normal review process.",
+        "Review transitive dependencies and re-run the dependency audit when lookup consent is enabled.",
+      ],
+    };
+  }
+  if (finding.ruleId === "OG-python-yaml-unsafe-load") return BY_RULE.B506;
+  if (finding.ruleId === "OG-python-tls-verification-disabled") return BY_RULE.B501;
+  if (finding.ruleId === "B303") return BY_RULE.B324;
   if (finding.ruleId === "CS-SQL-TAINT") return BY_RULE.B608;
   if (finding.ruleId === "CS-COMMAND-TAINT") return BY_RULE.B602;
   return BY_RULE[finding.ruleId] ?? GENERIC;

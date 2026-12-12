@@ -3,7 +3,7 @@ import {
   formatLocation, groupFindings, priorityScore, severityPolicyCounts, sortFindings,
   type FindingFilters, type FindingGroupKey, type FindingSortKey, type SortDirection,
 } from "../findingModel";
-import { guidanceFor, SQL_PARAMETER_GUIDANCE } from "../remediation";
+import { aiFixManualReason, guidanceFor, SQL_PARAMETER_GUIDANCE } from "../remediation";
 import { CONVERSATION_AI_SUBJECT, PROJECT_AI_SUBJECT, type AiAnswer, type AiFindingTask, type AiMode, type AiSectionKind,
   type FindingView, type HealthItem, type Severity, type WebviewMessage, type WorkspaceSnapshot } from "../types";
 
@@ -95,10 +95,10 @@ window.addEventListener("message", (event: MessageEvent) => {
   const findings = next.scan.findings ?? state?.scan.findings;
   if (findings === undefined) return;
   const changedFolder = state !== null && state.workspace.selectedId !== next.workspace.selectedId;
-  const changedFindings = findings !== state?.scan.findings;
   state = { ...next, scan: { ...next.scan, findings } };
   stalePaths = new Set(next.stalePaths);
-  if (changedFolder || (changedFindings && selectedId && !findings.some(({ id }) => id === selectedId))) {
+  if (changedFolder || (next.scan.phase !== "running" && selectedId &&
+      !findings.some(({ id }) => id === selectedId))) {
     if (detailOpen && tab === "findings" && byId("finding-detail").contains(document.activeElement)) {
       byId("tab-findings").focus();
     }
@@ -109,6 +109,7 @@ window.addEventListener("message", (event: MessageEvent) => {
   renderWorkspace();
   renderEngineSetup();
   renderScan();
+  renderLatestFix();
   renderAi();
   if (tab === "findings") {
     renderResults();
@@ -116,7 +117,7 @@ window.addEventListener("message", (event: MessageEvent) => {
   }
   if (tab === "history") renderHistory();
   if (tab === "assistant") renderAssistant();
-  if (tab === "settings") renderHealth();
+  if (tab === "overview" && byId<HTMLDetailsElement>("engine-install-steps").open) renderHealth();
 });
 
 function renderWorkspace(): void {
@@ -143,9 +144,11 @@ function renderScan(): void {
   const busy = running || fileScan?.phase === "running";
   const ready = workspace.trusted && workspace.folders.length > 0;
   const engineReady = !state.engineSetup || state.engineSetup.phase === "ready";
+  const checking = state.engineSetup?.phase === "checking" || state.healthChecking;
   const lines: Record<typeof scan.phase, string> = {
     idle: !workspace.folders.length ? "Open a folder to get started" :
-      !workspace.trusted ? "Workspace is in Restricted Mode" : engineReady ? "Ready to scan" : "Scanner setup required",
+      !workspace.trusted ? "Workspace is in Restricted Mode" : engineReady ? "Ready to scan" :
+        checking ? "Checking local tools…" : "Set up the analysis engine to scan",
     running: "Scanning project…",
     completed: scan.counts.discovered ? "Project scan complete" : "No supported files found",
     partial: "Project scan finished with limited coverage",
@@ -252,23 +255,90 @@ function renderDependencyInventory(): void {
 
 function renderEngineSetup(): void {
   if (!state?.engineSetup) return;
-  const { phase, message, upgrade, fallback, canInstall, customConfigured, installing } = state.engineSetup;
-  byId("engine-onboarding").hidden = (phase === "ready" && !upgrade && !fallback) || !state.workspace.trusted;
-  setText(byId("engine-title"), state.engineSetup.upgrade ? "Analysis engine update" : "Set up the analysis engine");
-  setText(byId("engine-overview-status"), message);
-  setText(byId("engine-settings-status"), message);
-  for (const id of ["choose-engine", "check-engine", "engine-recheck"]) {
-    byId<HTMLButtonElement>(id).disabled = phase === "checking" || !state.workspace.trusted ||
-      state.scan.phase === "running" || state.fileScan?.phase === "running";
+  const { phase, message, upgrade, fallback, canInstall, customConfigured, installing, components = [], semantic } = state.engineSetup;
+  const missing = components.filter(({ state: status }) => status === "missing" || status === "failed");
+  const installable = missing.some(({ source }) => source !== "explicit");
+  const busy = installing || phase === "checking" || !state.workspace.trusted || state.healthChecking ||
+    state.scan.phase === "running" || state.fileScan?.phase === "running";
+  const install = byId<HTMLButtonElement>("engine-setup");
+  const showSetup = !!canInstall && (phase === "unavailable" || !!upgrade || installable || !!installing);
+  byId("engine-setup-actions").hidden = !showSetup || !state.workspace.trusted;
+  install.disabled = !!busy;
+  setText(install, installing ? "Setting up tools…" : upgrade ? "Update tools" : "Install missing tools");
+  setText(byId("engine-overview-status"), !state.workspace.trusted ? "Trust this workspace in VS Code to check the local tools." :
+    phase === "ready" && !upgrade && !fallback
+      ? missing.length ? "Engine ready. Some optional checks need attention." : "Engine ready."
+      : message);
+  byId<HTMLButtonElement>("run-diagnostics").disabled = !!busy;
+  byId<HTMLButtonElement>("choose-engine").disabled = !!busy;
+  byId<HTMLButtonElement>("automatic-engine").disabled = !!busy;
+  byId("automatic-engine").hidden = !customConfigured;
+  setText(byId("engine-install-help"), canInstall
+    ? "Managed setup uses 64-bit Python 3.14. You can reuse a compatible interpreter."
+    : "Managed setup is available in local Windows x64 VS Code. Choose a compatible interpreter for this host.");
+  const busyState = !!busy;
+  const { ai } = state;
+  const native = ai.mode === "auto" || (ai.mode === "local" && ai.localProvider === "ollama");
+  const provider = native ? "Ollama" : ai.mode === "cloud" ? "Cloud" : "Local OpenAI-compatible";
+  const aiStatus = ai.mode === "off" ? "Off" : !state.workspace.trusted ? "Requires trust" :
+    native && ai.ollama.phase === "running" || !native && ai.models.length
+      ? ai.models.some(({ name }) => name === ai.selectedModel) ? "Ready" : "Select a model"
+      : native && ai.ollama.phase === "stopped" ? "Stopped" :
+        native && ai.ollama.phase === "missing" ? "Unavailable" :
+          !ai.endpoint || native && ["conflict", "unreachable", "failed"].includes(ai.ollama.phase) ? "Needs attention" : "Not connected";
+  const aiDetail = ai.mode === "off" ? "" : [provider, ai.selectedModel].filter(Boolean).join(" · ");
+  const signature = JSON.stringify([components, semantic, phase, busyState, canInstall, aiStatus, aiDetail]);
+  const list = byId("setup-components-overview");
+  if (list.dataset.setup === signature) return;
+  list.dataset.setup = signature;
+  const focused = list.contains(document.activeElement) ? (document.activeElement as HTMLElement).id : "";
+  const labels = { engine: "Analysis engine", bandit: "Bandit", "pip-audit": "pip-audit", opengrep: "Opengrep", gitleaks: "Gitleaks" };
+  const states = { unchecked: "Not checked", ready: "Ready", missing: "Missing", failed: "Needs attention", unavailable: "Unavailable" };
+  function row(label: string, status: string, note?: string | null): HTMLLIElement {
+    const item = element("li", "readiness-row");
+    const heading = element("div", "readiness-heading");
+    heading.append(element("strong", undefined, label), element("span", "readiness-state", status));
+    item.appendChild(heading);
+    if (note) item.appendChild(element("p", "status-detail", note));
+    return item;
   }
-  for (const id of ["engine-setup", "engine-setup-settings", "automatic-engine"]) {
-    const control = byId<HTMLButtonElement>(id);
-    control.hidden = id === "automatic-engine" ? !customConfigured : !canInstall;
-    control.disabled = phase === "checking" || !state.workspace.trusted || state.scan.phase === "running" || state.fileScan?.phase === "running";
-    if (id !== "automatic-engine") setText(control, installing ? "Setting up engine…" : upgrade ? "Update Engine" :
-      phase === "ready" || fallback ? "Repair Engine" : "Install / Repair Engine");
-  }
+  const componentRows = components.map((component) => {
+    const { name, detail, state: status } = component;
+    const label = name === "engine" && component.source === "managed" ? "Managed engine" : labels[name];
+    const auditOff = name === "pip-audit" && status === "ready" && detail === "Advisory lookups are off.";
+    const item = row(label, auditOff ? "Lookups off" : states[status],
+      auditOff ? "Installed. Online advisory lookups are optional." : status === "ready" ? null : detail);
+    if (canInstall && component.source !== "explicit" && (status === "missing" || status === "failed")) {
+      const repair = action((status === "missing" ? "Set up " : "Repair ") + label,
+        () => api.postMessage({ type: "repairComponent", name }), "link");
+      repair.id = "setup-" + name;
+      repair.disabled = busyState;
+      item.appendChild(repair);
+    }
+    return item;
+  });
+  list.replaceChildren(...componentRows,
+    row("Semantic analysis", semantic?.available ? "Ready" : phase === "ready" ? "Unavailable" : "Not checked"),
+    row("AI assistance", aiStatus, aiDetail));
+  if (focused) (document.getElementById(focused) ?? byId("readiness-summary")).focus({ preventScroll: true });
 }
+
+function renderLatestFix(): void {
+  const update = state?.latestFix;
+  byId("latest-fix").hidden = !update;
+  if (!update) return;
+  const verification: Record<string, string> = {
+    fixed: "Saved and verified. The target finding cleared.",
+    "not-fixed": "Saved. The target finding is still reported.",
+    "verification-failed": "Saved. Verification reported a regression.",
+    "finding-observed-after-undo": "Original source restored. The finding was observed again.",
+    "finding-not-confirmed-after-undo": "Original source restored. The scanner did not confirm the finding.",
+  };
+  setText(byId("latest-fix-status"), update.path + " · " + update.ruleId + ". " +
+    (verification[update.verification] ?? "Saved. Scanner verification was unavailable."));
+  byId("undo-last-fix").hidden = !update.canUndo;
+}
+
 
 function renderCoverage(): void {
   if (!state) return;
@@ -450,11 +520,11 @@ function closeDetail(): void {
 
 function renderDetail(): void {
   const detail = byId("finding-detail");
-  detail.hidden = !detailOpen;
-  detail.parentElement?.classList.toggle("detail-open", detailOpen);
-  if (!detailOpen || !state) return;
-  const finding = state.scan.findings.find(({ id }) => id === selectedId);
-  if (!finding) return;
+  const finding = detailOpen ? state?.scan.findings.find(({ id }) => id === selectedId) : undefined;
+  if (!finding && detail.contains(document.activeElement)) byId("tab-findings").focus();
+  detail.hidden = !finding;
+  detail.parentElement?.classList.toggle("detail-open", !!finding);
+  if (!finding || !state) return;
   const ai = state.ai;
   const aiResult = ai.result?.subject === finding.id && ai.result.task !== "summary" ? ai.result : null;
   const scanner = state.scan.scanners.find(({ name }) => name === findingScanner(finding.ruleId));
@@ -464,12 +534,15 @@ function renderDetail(): void {
   const outdated = stale(finding);
   const simulation = state.fixSimulation?.id === finding.id ? state.fixSimulation : undefined;
   const impact = state.changeImpact?.id === finding.id ? state.changeImpact : undefined;
+  const proposal = state.aiFix?.id === finding.id ? state.aiFix : undefined;
+  const proposalBusy = proposal?.phase === "generating" || proposal?.phase === "simulating" || proposal?.phase === "applying";
   const canChange = state.workspace.trusted && state.scan.phase !== "running" && state.fileScan?.phase !== "running" &&
-    state.fixSimulation?.phase !== "running" && state.changeImpact?.phase !== "running";
+    state.fixSimulation?.phase !== "running" && state.changeImpact?.phase !== "running" && !proposalBusy;
   const canSimulate = canChange && state.engineSetup.phase === "ready" && !state.healthChecking;
   const showImpact = finding.path.toLowerCase().endsWith(".py") && state.changeImpactAvailable;
   const signature = JSON.stringify([finding, scanner?.version, limitedTrace, outdated, canChange, canSimulate,
-    simulation, showImpact, impact, ai.mode, ai.busy, ai.pending === finding.id, aiResult]);
+    simulation, proposal, showImpact, impact, ai.mode, ai.sourceContext, ai.busy, ai.pending === finding.id, aiResult,
+    proposal?.phase === "generating" ? ai.status : null]);
   if (signature === lastDetail) return;
   lastDetail = signature;
 
@@ -484,36 +557,50 @@ function renderDetail(): void {
   if (outdated) header.appendChild(element("span", "meta-text", "Needs re-scan"));
   const back = action("Back to findings", closeDetail, "link");
   back.classList.add("back-to-findings");
-  const source = action("Open source", () => api.postMessage({ type: "openFinding", id: finding.id }), "primary");
+  const source = action("Open source", () => api.postMessage({ type: "openFinding", id: finding.id }));
   source.id = "open-source";
   const primary = element("div", "scan-actions");
-  primary.appendChild(source);
-  if (!outdated) {
-    primary.appendChild(action("Discuss with Assistant", () => {
-      api.postMessage({ type: "assistantFinding", id: finding.id });
-      selectTab("assistant", true);
-    }, "link"));
-  }
+  const manual = ai.mode === "off" || !ai.sourceContext || outdated || finding.suppression ||
+    !state.workspace.trusted || aiFixManualReason(finding);
+  const suggest = action(proposal?.token ? "Review proposed fix" : manual
+    ? "Suggested fix" : "Generate fix", () => {
+    if (proposal?.token) byId("proposal-title").focus();
+    else if (manual) openDetailSection("manual-fix-guidance", "manual-fix-summary");
+    else api.postMessage({ type: "generateAiFix", id: finding.id });
+  }, "primary");
+  suggest.id = "generate-ai-fix";
+  suggest.disabled = proposalBusy || (!manual && !proposal?.token && (!canChange || ai.busy));
+  const explain = action("Explain finding", () => openDetailSection("finding-assistance", "finding-explanation-summary"));
+  explain.id = "explain-finding";
+  primary.append(suggest, explain, source);
   const fix = finding.fix;
+  const fixActions = element("div", "scan-actions");
   if (fix?.status === "available" && !outdated && !finding.suppression) {
-    const preview = action("Preview fix", () => api.postMessage({ type: "previewFix", id: finding.id }));
+    const preview = action("Preview built-in fix", () => api.postMessage({ type: "previewFix", id: finding.id }), "primary");
     preview.id = "preview-fix";
     preview.disabled = !canChange;
-    primary.appendChild(preview);
-    const simulate = action("Simulate fix", () => api.postMessage({ type: "simulateFix", id: finding.id }));
+    const simulate = action("Simulate built-in fix", () => api.postMessage({ type: "simulateFix", id: finding.id }));
     simulate.id = "simulate-fix";
     simulate.disabled = !canSimulate;
-    primary.appendChild(simulate);
+    fixActions.append(preview, simulate);
   }
   const status = outdated ? "A file in this finding changed after analysis. Scan again to refresh the evidence." :
     finding.suppression ? "Suppression reason: " + finding.suppression.reason : "";
   const guidance = guidanceFor(finding);
   const cause = element("section", "detail-section");
   cause.append(element("h3", undefined, "Why it matters"), element("p", "detail-body", guidance.summary));
-  const response = element("section", "detail-section");
+  const response = element("details", "disclosure");
   const steps = element("ol", "guidance-steps");
   steps.append(...guidance.steps.map((step) => element("li", undefined, step)));
-  response.append(element("h3", undefined, "What to do"), steps);
+  response.id = "manual-fix-guidance";
+  response.open = openPanels.has(response.id) || !!simulation;
+  const remediationTitle = element("summary", undefined, fixActions.childElementCount ? "Suggested fix and manual steps" : "Manual remediation");
+  remediationTitle.id = "manual-fix-summary";
+  response.appendChild(remediationTitle);
+  if (fixActions.childElementCount) {
+    response.append(element("p", "detail-note", "The built-in edit is checked against the saved file. Preview the diff before approving it."), fixActions);
+  }
+  response.appendChild(steps);
   const description = element("p", "detail-body", finding.message);
   const location = element("p", "finding-location detail-note", formatLocation(finding));
 
@@ -527,15 +614,18 @@ function renderDetail(): void {
   appendMeta(meta, "Confidence", severityLabels[finding.confidence]);
   appendMeta(meta, "Priority", priorityScore(finding) + " / 93. Based on severity, confidence, trace evidence and scanner agreement.");
   if (finding.lineRange.length > 1) appendMeta(meta, "Also reported on", finding.lineRange.join(", "));
-  technical.append(element("summary", undefined, "Technical details"), meta);
+  const technicalTitle = element("summary", undefined, "Technical details");
+  technicalTitle.id = "finding-technical-summary";
+  technical.append(technicalTitle, meta);
   if (fix && (fix.status !== "available" || !finding.suppression && !outdated)) {
     technical.appendChild(element("p", "detail-note", fix.reason));
   }
   const nodes: HTMLElement[] = [back, header, element("h2", "detail-title", findingTitle(finding)), description, location, primary];
   if (status) nodes.push(element("p", "detail-note", status));
+  nodes.push(response);
   if (simulation && (!outdated || simulation.phase === "running")) {
     const result = element("section", "detail-section");
-    result.appendChild(element("h3", undefined, "What-if remediation"));
+    result.appendChild(element("h3", undefined, "Built-in fix simulation"));
     const details = element("div");
     details.setAttribute("role", "status");
     if (simulation.phase === "completed") {
@@ -580,7 +670,63 @@ function renderDetail(): void {
     }
     nodes.push(result);
   }
-  nodes.push(cause, response);
+  if (proposal) {
+    const panel = element("section", "detail-section");
+    const heading = element("h3", undefined, proposal.token ? "AI fix proposal" :
+      proposal.phase === "apply-failed" ? "Fix could not be applied" :
+        proposal.phase === "write-unconfirmed" ? "Editor state unconfirmed" : "AI remediation");
+    heading.id = "proposal-title";
+    heading.tabIndex = -1;
+    panel.appendChild(heading);
+    const status = element("p", "detail-note", proposal.phase === "generating" && ai.busy ? ai.status : proposal.message);
+    status.setAttribute("role", "status");
+    panel.appendChild(status);
+    if (proposal.coverage?.length) panel.appendChild(element("p", "detail-note", "Comparable scanners · " + proposal.coverage.join(", ")));
+    if (proposal.rationale) panel.appendChild(element("p", "detail-body", proposal.rationale));
+    const notes = element("details", "disclosure");
+    notes.id = "proposal-notes";
+    notes.open = openPanels.has(notes.id);
+    const notesTitle = element("summary", undefined, "Assumptions and limitations");
+    notesTitle.id = "proposal-notes-summary";
+    notes.append(notesTitle, element("p", "detail-note", "Simulation compares scanner findings. Test the code to confirm it still behaves as intended."));
+    for (const [title, entries] of [["Assumptions", proposal.assumptions], ["Limitations and side effects", proposal.limitations],
+        ["Manual follow-up", proposal.followUp]] as const) {
+      if (!entries?.length) continue;
+      const list = element("ul", "guidance-steps");
+      list.append(...entries.map((entry) => element("li", undefined, entry)));
+      notes.append(element("h4", undefined, title), list);
+    }
+    if (proposal.token && !outdated && !finding.suppression) {
+      const token = proposal.token;
+      const controls = element("div", "scan-actions");
+      for (const [type, label, enabled] of [
+        ["openAiFix", proposal.reviewed ? "Reopen diff" : "Preview exact diff", canChange],
+        ["editAiFix", "Edit proposal", canChange],
+        ["simulateAiFix", "Simulate fix", canSimulate],
+        ["applyAiFix", "Approve and apply", canSimulate && proposal.verified && proposal.reviewed],
+        ["discardAiFix", "Discard", canChange],
+      ] as const) {
+        const control = action(label, () => api.postMessage({ type, token }),
+          type === "applyAiFix" && enabled || type === "openAiFix" && !proposal.reviewed ? "primary" : "secondary");
+        control.id = type;
+        control.disabled = !enabled;
+        controls.appendChild(control);
+      }
+      const regenerate = action("Regenerate", () => api.postMessage({ type: "generateAiFix", id: finding.id }));
+      regenerate.id = "regenerate-ai-fix";
+      regenerate.disabled = !canChange || ai.busy;
+      controls.appendChild(regenerate);
+      panel.appendChild(controls);
+    }
+    if (proposal.phase === "simulating" || proposal.phase === "generating") {
+      const cancel = action(proposal.phase === "simulating" ? "Cancel simulation" : "Cancel generation",
+        () => api.postMessage({ type: "cancelFixSimulation" }));
+      cancel.id = "cancel-ai-fix";
+      panel.appendChild(cancel);
+    }
+    if (proposal.token || proposal.assumptions?.length || proposal.limitations?.length) panel.appendChild(notes);
+    nodes.push(panel);
+  }
   if (finding.trace?.length) {
     const evidence = evidenceGraph(finding, finding.trace, scanner?.version, Boolean(limitedTrace));
     evidence.open = openPanels.has(evidence.id);
@@ -642,8 +788,18 @@ function renderDetail(): void {
   const assistance = element("details", "disclosure");
   assistance.id = "finding-assistance";
   assistance.open = openPanels.has(assistance.id);
-  assistance.appendChild(element("summary", undefined, "Finding assistance"));
+  const explanationTitle = element("summary", undefined, "Finding explanation");
+  explanationTitle.id = "finding-explanation-summary";
+  assistance.append(explanationTitle, cause);
   appendFindingAi(assistance, finding, aiResult, previousQuestion, outdated);
+  if (!outdated) {
+    const discuss = action("Discuss with Assistant", () => {
+      api.postMessage({ type: "assistantFinding", id: finding.id });
+      selectTab("assistant", true);
+    }, "link");
+    discuss.id = "discuss-finding";
+    assistance.appendChild(discuss);
+  }
   nodes.push(assistance);
   const suppression = action(finding.suppression ? "Restore finding" : "Suppress finding",
     () => api.postMessage({ type: "toggleSuppression", id: finding.id }), "link");
@@ -656,6 +812,9 @@ function renderDetail(): void {
   if (focusId) {
     const target = document.getElementById(focusId);
     if (target?.matches(":enabled, summary")) target.focus({ preventScroll: true });
+    else if ((["generate-ai-fix", "regenerate-ai-fix", "simulateAiFix"].includes(focusId)) && document.getElementById("cancel-ai-fix")) {
+      byId("cancel-ai-fix").focus({ preventScroll: true });
+    } else if (focusId === "cancel-ai-fix") byId("generate-ai-fix").focus({ preventScroll: true });
     else if (focusId === "simulate-fix" && simulation?.phase === "running") byId("cancel-fix-simulation").focus({ preventScroll: true });
     else if (focusId === "cancel-fix-simulation" && document.getElementById("simulate-fix")) byId("simulate-fix").focus({ preventScroll: true });
     else if (focusId === "run-change-impact" && impact?.phase === "running") byId("cancel-change-impact").focus({ preventScroll: true });
@@ -666,6 +825,11 @@ function renderDetail(): void {
       detail.focus({ preventScroll: true });
     }
   }
+}
+
+function openDetailSection(id: string, summary: string): void {
+  byId<HTMLDetailsElement>(id).open = true;
+  byId(summary).focus();
 }
 
 function evidenceGraph(finding: FindingView, trace: NonNullable<FindingView["trace"]>, version: string | null | undefined,
@@ -848,12 +1012,41 @@ function renderAi(): void {
   }
   models.value = ai.models.some(({ name }) => name === ai.selectedModel) ? ai.selectedModel ?? "" : "";
   models.disabled = ai.busy || !workspace.trusted || !ai.models.length;
-  const recommendation = !cloud && (automatic || ai.localProvider === "ollama") &&
-    ai.models.some(({ name }) => name === "qwen3:1.7b");
-  setText(byId("ai-model-info"), [
-    automatic && !ai.configuredModel && ai.selectedModel ? "Automatic selection: " + ai.selectedModel + "." : "",
-    recommendation ? "Laptop benchmark recommendation: qwen3:1.7b." : "",
-  ].filter(Boolean).join(" "));
+  const native = !off && !cloud && (automatic || ai.localProvider === "ollama");
+  const local = ai.ollama;
+  const running = local.phase === "running";
+  const unavailable = ai.busy || !workspace.trusted || !ai.endpoint;
+  byId("ollama-settings").hidden = !native;
+  byId("ollama-managed").hidden = !local.manage;
+  const setupStatus = local.version ? "Ollama " + local.version + " · " + local.detail :
+    local.detail === ai.status ? "" : local.detail;
+  setText(byId("ollama-status"), setupStatus);
+  byId("ollama-status").hidden = !setupStatus;
+  const autoStart = byId<HTMLInputElement>("ollama-autostart");
+  autoStart.checked = local.autoStart;
+  autoStart.disabled = unavailable;
+  for (const [id, hidden, disabled] of [
+    ["install", !local.manage || running || local.installed, unavailable],
+    ["start", !local.manage || running, unavailable || !local.installed],
+    ["stop", !local.owned, unavailable],
+    ["recheck", false, unavailable],
+    ["executable", false, unavailable],
+    ["store", false, unavailable],
+    ["download", !native, unavailable || !running],
+    ["test", !native, unavailable || !(models.value || (local.autoStart && !running && ai.configuredModel)) ||
+      (!running && !local.autoStart)],
+    ["remove", !native || !running || !models.value, unavailable],
+  ] as const) {
+    const button = byId<HTMLButtonElement>("ollama-" + id);
+    button.hidden = hidden;
+    button.disabled = disabled;
+  }
+  byId("ai-test").hidden = native;
+  byId("ai-refresh").hidden = native;
+  setText(byId("ai-model-info"), ai.configuredModel && !models.value
+    ? running || ai.models.length ? "The saved model is unavailable. Select an installed model." :
+      "Model availability will be checked when Ollama starts."
+    : "");
 }
 
 function appendMeta(list: HTMLElement, label: string, value: string): void {
@@ -922,7 +1115,6 @@ function renderHistory(): void {
     byId<HTMLButtonElement>(id).disabled = busy || !workspace.trusted || !workspace.folders.length ||
       (!!state.engineSetup && state.engineSetup.phase !== "ready");
   }
-  byId<HTMLButtonElement>("undo-last-fix").disabled = !workspace.trusted || busy;
   const recent = scan.history?.recent ?? [];
   const signature = JSON.stringify([recent, scan.findingsRefreshed]);
   if (signature === lastHistory) return;
@@ -956,7 +1148,6 @@ function renderHistory(): void {
 function renderHealth(): void {
   if (!state) return;
   const { health, healthChecking } = state;
-  byId<HTMLButtonElement>("run-diagnostics").disabled = healthChecking;
   const signature = JSON.stringify([health, healthChecking]);
   if (signature === lastHealth) return;
   lastHealth = signature;
@@ -974,7 +1165,7 @@ function healthRow(item: HealthItem): HTMLElement {
   const label = { ok: "Ready", warning: "Limited", error: "Action needed", unknown: "Unchecked" };
   header.append(element("h3", undefined, item.label), element("span", "health-badge", label[item.level]));
   row.append(header, element("p", "status-detail", item.detail));
-  if (item.action !== null) {
+  if (item.action !== null && item.action !== "runDiagnostics") {
     const type = item.action;
     const labels = { runDiagnostics: "Check again", openSettings: "Open VS Code settings", showOutput: "Show output" };
     row.appendChild(action(labels[type], () => api.postMessage({ type })));
@@ -997,10 +1188,8 @@ function selectTab(name: Tab, focus: boolean): void {
   }
   if (tab === "history") renderHistory();
   if (tab === "assistant") renderAssistant();
-  if (tab === "settings") {
-    renderAi();
-    renderHealth();
-  }
+  if (tab === "settings") renderAi();
+  if (tab === "overview") renderHealth();
   if (focus) byId("tab-" + name).focus();
 }
 
@@ -1021,12 +1210,19 @@ const fixedActions: Record<string, WebviewMessage> = {
   "export-sbom": { type: "exportSbom" },
   "manage-suppressions": { type: "manageSuppressions" }, "undo-last-fix": { type: "undoLastFix" },
   "run-diagnostics": { type: "runDiagnostics" }, "open-settings": { type: "openSettings" },
-  "choose-engine": { type: "chooseEngine" }, "check-engine": { type: "runDiagnostics" },
-  "engine-setup": { type: "setupEngine" }, "engine-setup-settings": { type: "setupEngine" },
+  "choose-engine": { type: "chooseEngine" }, "engine-setup": { type: "setupEngine" },
   "automatic-engine": { type: "useAutomaticEngine" },
-  "engine-recheck": { type: "runDiagnostics" },
   "ai-summary": { type: "summarizeAi" }, "ai-cancel": { type: "cancelAi" }, "ai-cancel-settings": { type: "cancelAi" },
   "ai-refresh": { type: "refreshAiModels" }, "ai-test": { type: "testAi" },
+  "ollama-install": { type: "ollamaAction", action: "install" },
+  "ollama-executable": { type: "ollamaAction", action: "executable" },
+  "ollama-store": { type: "ollamaAction", action: "store" },
+  "ollama-start": { type: "ollamaAction", action: "start" },
+  "ollama-stop": { type: "ollamaAction", action: "stop" },
+  "ollama-recheck": { type: "ollamaAction", action: "recheck" },
+  "ollama-download": { type: "ollamaAction", action: "download" },
+  "ollama-test": { type: "ollamaAction", action: "test" },
+  "ollama-remove": { type: "ollamaAction", action: "remove" },
   "ai-endpoint": { type: "editAiEndpoint" }, "ai-key": { type: "manageAiKey" },
   "assistant-general": { type: "assistantContext", context: "general" },
   "assistant-project": { type: "assistantContext", context: "project" },
@@ -1037,18 +1233,21 @@ const fixedActions: Record<string, WebviewMessage> = {
 for (const [id, message] of Object.entries(fixedActions)) {
   byId(id).addEventListener("click", () => api.postMessage(message));
 }
-byId("banner-action").addEventListener("click", () => {
-  selectTab("settings", true);
-  byId<HTMLDetailsElement>("engine-setup").open = true;
-  byId("engine-setup").scrollIntoView({ block: "nearest" });
-});
+function showReadiness(showDiagnostics: boolean): void {
+  selectTab("overview", false);
+  byId<HTMLDetailsElement>("readiness-details").open = true;
+  if (showDiagnostics) byId<HTMLDetailsElement>("engine-install-steps").open = true;
+  renderHealth();
+  byId("readiness-summary").focus();
+}
+byId("banner-action").addEventListener("click", () => showReadiness(true));
+byId("engine-install-steps").addEventListener("toggle", renderHealth);
+byId("readiness-details").addEventListener("toggle", renderHealth);
+byId("readiness-ai").addEventListener("click", () => selectTab("settings", true));
 
 byId("view-findings").addEventListener("click", () => selectTab("findings", true));
 byId("open-assistant").addEventListener("click", () => selectTab("assistant", true));
-byId("engine-guide").addEventListener("click", () => {
-  selectTab("settings", true);
-  byId<HTMLDetailsElement>("engine-install-steps").open = true;
-});
+byId("engine-guide").addEventListener("click", () => showReadiness(false));
 byId("ai-setup").addEventListener("click", () => selectTab("settings", true));
 const question = byId<HTMLTextAreaElement>("assistant-question");
 question.addEventListener("input", renderAssistant);
@@ -1107,6 +1306,11 @@ selectOnChange("workspace-select", (id) => api.postMessage({ type: "selectWorksp
 selectOnChange("ai-mode", (mode) => api.postMessage({ type: "setAiMode", mode: mode as AiMode }));
 selectOnChange("ai-provider", (provider) => api.postMessage({ type: "setAiProvider", provider: provider as "ollama" | "openai" }));
 selectOnChange("ai-model", (model) => api.postMessage({ type: "selectAiModel", model }));
+byId("ollama-autostart").addEventListener("change", () => {
+  const field = byId<HTMLInputElement>("ollama-autostart");
+  api.postMessage({ type: "setOllamaAutoStart", enabled: field.checked });
+  field.checked = state?.ai.ollama.autoStart ?? false;
+});
 byId("ai-source").addEventListener("change", () => {
   api.postMessage({ type: "setAiSourceContext", enabled: byId<HTMLInputElement>("ai-source").checked });
 });

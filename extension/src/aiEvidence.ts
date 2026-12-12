@@ -4,7 +4,7 @@ import { codeMasksForLines } from "./fixModel";
 import { countBySeverity, findingScanner, sortFindings } from "./findingModel";
 import { guidanceFor, SQL_PARAMETER_GUIDANCE } from "./remediation";
 import type { AiAnswer, AiFindingTask, AiSection, AiSectionKind, AiTask, AssistantTurn, FindingView, ProjectScanState } from "./types";
-import { AiError, AiResponseError, createProvider, validModel, type AiEndpoint } from "./aiProvider";
+import { AiError, AiResponseError, createProvider, validModel, type AiEndpoint, type AiFetch } from "./aiProvider";
 
 interface EvidenceItem {
   id: string;
@@ -319,7 +319,7 @@ interface AssistanceOptions {
   signal: AbortSignal;
   authorize(purpose: "metadata" | "source" | "conversation" | "conversation-source", origin: string): Promise<boolean>;
   credential(endpoint: AiEndpoint): Promise<string | undefined>;
-  fetch?: typeof fetch;
+  fetch?: AiFetch;
 }
 
 /** Declines, offline operation and invalid responses all have the same deterministic fallback. */
@@ -334,8 +334,8 @@ export async function requestAssistance(
   const fallback = (message: string) => ({ ...deterministicAnswer(pkg, subject, message), ...measurement() });
   if (endpoint === null) return fallback("AI is off. Showing deterministic assistance.");
   try {
-    let model = options.model;
-    if ((endpoint.mode !== "auto" || model !== "") && !validModel(model)) {
+    const model = options.model;
+    if (!validModel(model)) {
       throw new AiError("Select a model in Settings or use Select AI Model.");
     }
     const purpose = pkg.conversation ? (pkg.hasSource ? "conversation-source" : "conversation") :
@@ -348,7 +348,6 @@ export async function requestAssistance(
     const provider = createProvider(endpoint, key, options.fetch);
     if (endpoint.mode !== "cloud") {
       const installed = await provider.listModels(options.signal);
-      if (model === "") model = installed[0]?.name ?? "";
       if (!installed.some(({ name }) => name === model)) {
         throw new AiError("No matching installed local chat model was found. Select a model that is already available on this endpoint.");
       }

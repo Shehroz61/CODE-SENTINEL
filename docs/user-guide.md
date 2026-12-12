@@ -1,12 +1,41 @@
-# User guide
+# CODE SENTINEL user guide
 
 ## Install on Windows
 
-Follow the [Windows installation guide](installation.md) to install the matching engine and extension. Open the shield in a trusted workspace and check engine readiness.
+1. Install `code-sentinel-0.8.0.vsix` with **Extensions → Install from VSIX** in VS Code 1.146 or later.
+2. Open a trusted local folder and the CODE SENTINEL shield. In **Overview → Readiness**, select **Install missing tools** if setup is needed.
+3. When verification finishes, select **Scan project**. The extension uses the managed engine automatically.
+
+Managed setup runs in a local Windows x64 extension host with 64-bit CPython 3.14. If setup reports that Python is missing, use **Get Python**, complete the Python installation, and retry from **Readiness**.
+
+Setup installs the bundled engine with Bandit and pip-audit 2.10.1 in a new per-user environment. It downloads pinned Opengrep and Gitleaks archives from their official GitHub releases unless an approved offline wheelhouse is configured. **Tools and AI status** lists readiness for each check. **Recheck tools** refreshes those states. Set up or repair individual missing or failed components from their rows. Repairing the engine, Bandit, or pip-audit verifies a replacement Python runtime before activating it. A failed scanner install leaves successful components usable. Managed tools are discovered in other workspaces and after restart.
+
+The 0.8.0 extension can still run core scans with a compatible 0.7.1 companion. AI patches require a companion that advertises syntax validation. Upgrade from **Tools and AI status**. An explicitly selected interpreter keeps its priority. Choose **Use Automatic Discovery** to use a newly installed managed companion.
+
+Advisory lookups have their own opt-in setting. Installing pip-audit leaves that setting off. Explicit scanner paths from the process environment take precedence over managed copies and trusted system discovery. A broken explicit path is reported so it can be corrected.
+
+**Repair Engine** builds and verifies a fresh isolated environment before activating it. A failed setup leaves the previous working engine available. **Use automatic discovery** lets the extension ignore a custom setting without erasing it. An advanced user can still choose a custom interpreter. To retry a startup failure, use **Overview → Tools and AI status → Recheck tools**. Interpreter options and detailed checks are under **Tool settings and diagnostics**. Setup controls become available after Workspace Trust is granted.
+
+See the [two Medium installation limits](../INSTALL.md#two-medium-installation-limits). Use one setup window and independently verified wheels when repeatability matters.
+
+### Build from source
+
+An offline managed setup accepts a trusted `SENTINEL_ENGINE_WHEELHOUSE` directory outside the workspace. Populate it with Windows x64 CPython 3.14 wheels for the bundled engine's `[audit]` extra and the exact release ZIPs listed in [dependencies](dependencies.md). For example, run `python -m pip download --only-binary=:all: --dest <wheelhouse> "<engine-wheel>[audit]"` from the supported development runtime. A core-only wheelhouse can set up the engine and report the two native tools as missing.
+
+Run `scripts/setup.ps1` to build the wheel and prepare the development environment. Use `scripts/stage-engine-setup.ps1 -Wheel <matching-wheel>` before `npm --prefix extension run package:rc`. Build the TypeScript extension with `npm --prefix extension ci`, `npm --prefix extension run types`, and `npm --prefix extension run build`.
 
 ## Scanner setup
 
-Use the [optional tools guide](installation.md#optional-tools) for Opengrep, Gitleaks, pip-audit, and Ollama.
+| Check | Configuration |
+|---|---|
+| Bandit and semantic analysis | Installed with the engine. Covers the core Python workflow. |
+| [Opengrep](https://github.com/opengrep/opengrep/releases/tag/v2.1.0) | Optional Windows executable. Put it on PATH or set `SENTINEL_OPENGREP` to its full path. |
+| [Gitleaks](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) | Optional Windows executable. Put it on PATH or set `SENTINEL_GITLEAKS` to its full path. |
+| pip-audit | Optional. Install `pip-audit==2.10.1` in the engine environment and enable **Code Sentinel: Dependency Audit** if exact package pins may be sent to public PyPI. |
+
+Restart VS Code after changing environment variables. The optional
+scanners are installed separately. No executable, model or advisory
+lookup is required for the core demo.
 
 ## Run and review a scan
 
@@ -18,14 +47,15 @@ Use the [optional tools guide](installation.md#optional-tools) for Opengrep, Git
    different meanings.
 3. In **Findings**, search by title, rule or file. Use the severity filters or
    expand **Sort, group and filter** to change grouping, sort order or
-   confidence. Open a finding, use **Open source**, or expand **Evidence graph**
+   confidence. Open a finding and choose **Suggested fix**, **Generate fix**,
+   **Explain finding**, or **Open source**. Expand **Evidence graph**
    and select a location. The graph shows the inferred flow, scanner confidence
    and coverage limits. Observations that agree at the sink appear separately.
    Use **Potential change impact** to review workspace files that import the
    saved finding file directly or through other files, and supported function
    call sites that use those imports. The check follows up to three import hops
    across up to 48 Python files and omits runtime behavior and dynamic imports.
-   Use the matching companion engine for the full capability set.
+   This operation requires the 0.3 companion engine.
 4. Re-scan findings marked **Needs re-scan** after editing affected files.
    The finding may still apply. Reports retain it with its freshness status.
 5. Use **History** for comparisons between recorded project scans.
@@ -65,7 +95,7 @@ performs no installation or lookup and requires unchanged manifest files.
   findings** under the filters to review it, or **History → Manage suppressions**
   to restore a saved decision. Suppression changes visibility and keeps the observation in
   scanner totals. Moving a finding can change its fingerprint.
-- **Preview fix** presents an exact diff for eligible B506 YAML, B501 Requests,
+- **Preview built-in fix** presents an exact diff for eligible B506 YAML, B501 Requests,
   B323 TLS client context, and B201 Flask debug fixes. The B323 edit requires a
   direct, argument-free standard-library TLS client factory. Review the diff
   and approve the change. The extension checks the file against disk before
@@ -79,7 +109,20 @@ performs no installation or lookup and requires unchanged manifest files.
   Bandit, semantic analysis and available optional local scanners. Only
   complete matching-version checks contribute to deltas. Project imports,
   project-wide analysis and advisory lookups are outside the simulation.
-  Use **Preview fix** to review any actual edit.
+  Use **Preview built-in fix** to review the proposed edit.
+- Every finding offers **Suggested fix** or **Generate fix**. The finding detail
+  includes built-in manual guidance, and the editor offers **Suggested fix** on
+  Code Sentinel diagnostics. Enable AI and redacted source context to request
+  a candidate for an eligible Python finding. Choose **Preview exact diff**
+  and run **Simulate fix** before using **Approve and apply**. Editing a proposal
+  requires fresh review and simulation. The saved file is rescanned and can be
+  restored with **Undo Last Applied Fix**. Secret rotation, dependency upgrades,
+  serialization format changes and cross-file repairs use the manual guidance.
+- Apply and undo use a guarded file replacement that bypasses editor save
+  participants such as format-on-save. Keep the source buffer clean and wait
+  for it to reload. Review the editor and the saved file if the change cannot
+  be confirmed. Code Sentinel checks file identity and bytes before and after
+  writing. A separate process can still modify the file between those checks. A competing write can be lost. Pause other writers during apply and undo.
 - **History → Export report** saves Markdown, JSON or SARIF. Suppression reasons
   are included, so keep confidential information out of them.
   **Export Remediation Evidence** records file hashes and verification
@@ -95,9 +138,57 @@ performs no installation or lookup and requires unchanged manifest files.
 Open **Settings → AI assistance**. **Disabled** uses built-in guidance.
 **Automatic** discovers loopback Ollama. **Local** supports a configured
 loopback provider. **Cloud** uses an HTTPS OpenAI-compatible provider and
-asks for permission per request. Test the connection or refresh the list,
-then select a model from the provider. Store credentials with **Manage API key**,
-which uses VS Code SecretStorage.
+asks for permission per request. Store credentials for OpenAI-compatible
+providers with **Manage API key**, which uses VS Code SecretStorage.
+Requests carrying AI context to an external loopback service or an Ollama
+runtime with unverified cloud-off behavior require explicit approval. The
+dialog explains that the service may forward data to another computer or a
+cloud provider. On Windows IPv4 loopback, Code Sentinel checks the connected
+process before releasing a request. **Trust until the service changes**
+applies in the current window while the process and AI settings match.
+**Trust for this request** is used when a stable process identity is unavailable.
+Approval for a model list does not authorize sharing project context.
+
+### Set up Ollama on Windows
+
+1. Choose **Automatic (local Ollama)** for the standard loopback port, or
+   **Local → Ollama** to specify a loopback endpoint. **Recheck and refresh models** detects an
+   existing server or an installed executable.
+2. If Ollama is missing, choose **Get Ollama for Windows** and approve opening the
+   [official Windows download page](https://ollama.com/download/windows).
+   Complete setup in Ollama and select **Recheck and refresh models**. If you already use a
+   portable copy, open **Ollama startup settings** and choose its trusted
+   executable with a valid Ollama Inc. signature. You can also choose its
+   existing model folder. Both paths must be outside your open workspaces.
+3. Select **Start** if Ollama is stopped. Approving startup lets Code
+   Sentinel start an installed copy on HTTP loopback when local assistance
+   needs it. **Stop** is available for the server owned by the current window.
+   Turn off this permission under **Ollama startup settings**.
+4. Refresh the list, select an installed model, then choose **Test selected
+   model**. The first test may take longer while Ollama loads the weights.
+   Your model selection is saved across windows and workspaces.
+5. **Download model** shows the published size and an estimate of free RAM
+   before approval. Ollama obtains the model from its registry, verifies its
+   layers and reuses cached data. Cancel from Settings and refresh to check
+   the current list. Choose the new model explicitly if you want to use it.
+   **Remove selected model** requires confirmation because the store may be
+   shared across apps.
+
+Code Sentinel starts one server per loopback port across its VS Code windows on Windows.
+A stopped or unexpectedly exited server can start again on the next local
+request if permission is enabled. Existing servers keep their own settings.
+Startup approval lets Code Sentinel launch the server. Sending project
+context without a separate prompt also requires a verified Ollama Inc.
+signature and an owned IPv4 loopback listener launched with
+`OLLAMA_NO_CLOUD=1`. Code Sentinel verifies that the connected process
+reports Ollama `0.40.21`, the release reviewed for cloud-off enforcement.
+Other versions can start and require explicit approval before receiving
+project context. Native Ollama inference uses eligible installed local chat
+models only. The checks assume a trusted Windows account, OS and Ollama
+installation, including its adjacent libraries and model store.
+The extension limits its native requests to a 2,048-token context and gives
+CPU-based sizing guidance. Available memory and speed vary during use. If
+local AI is unavailable, scanning and built-in guidance are still available.
 
 Use **Finding assistance** for the selected finding or **Overview → Summarize
 findings** for the project. A model response displays its provider mode,
@@ -137,8 +228,25 @@ recent turns and attached context.
 The product validates reference IDs. Review model interpretations against
 the actual scanner evidence and bundled guidance. Source context is off
 by default. Enabled context uses a redacted token shape and requires
-separate consent for cloud requests. [Local model measurements](evaluation.md#local-assistant)
+separate consent for cloud requests. [Local model measurements](evaluation.md)
 
-## Demonstration
+## Demonstration and checks
 
-Use the [static demonstration](../demo/security-workspace/README.md) in a disposable folder. See [Evaluation and reproduction](evaluation.md) for the source checks and benchmark commands.
+Use the [static demo](../demo/security-workspace/README.md) from a
+disposable copy. For the recorded test results, see the
+[technical inventory](evaluation.md).
+When validating a code change, run the engine, Node and host suites:
+
+```powershell
+.sentinel/venv/Scripts/python.exe -m pytest engine/tests -q
+node --test extension/test
+npm --prefix extension run test:host -- --timeout 420
+node extension/test-host/webview.mjs
+```
+
+Set the native scanner environment variables before running tests that
+exercise those tools. The live public advisory fixture is separately
+opt-in. For the webview regression, set `SENTINEL_CHROME` if Chromium is
+installed outside the default Windows Chrome path. Benchmark commands and
+denominators are in the
+[evaluation record](evaluation.md).

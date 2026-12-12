@@ -63,7 +63,8 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import warnings
 from typing import Any, Callable, Optional
 
 from . import protocol
@@ -109,6 +110,7 @@ class _Target:
     audit_enabled: bool = False
     impact_files: tuple[str, ...] | None = None
     impact_truncated: bool = False
+    validate_syntax: bool = False
 
 
 def _has_control_characters(value: str) -> bool:
@@ -315,6 +317,7 @@ class EngineServer:
             info["capabilities"]["dependencyInventory"] = True
             info["capabilities"]["perFindingHistory"] = True
             info["capabilities"]["historyEvidence"] = True
+            info["capabilities"]["patchSyntaxValidation"] = True
         if self._history_db is not None:
             info["capabilities"]["projectHistory"] = True
         return info
@@ -414,6 +417,9 @@ class EngineServer:
         if error is not None:
             self._write(error)
             return
+
+        if all_scanners and request.params.get("validateSyntax") is True:
+            target = replace(target, validate_syntax=True)
 
         if impact:
             files = request.params.get("files")
@@ -592,7 +598,9 @@ class EngineServer:
                     self._workspace, target.relative, target.impact_files, target.impact_truncated, self._cancelled_event.is_set
                 ))
             if target.all_scanners and self._scanners is not None:
-                findings, coverage, inventory = self._scanners.scan(target.path, target.relative, target.audit_enabled)
+                findings, coverage, inventory = self._scanners.scan(
+                    target.path, target.relative, target.audit_enabled, verify_versions=target.validate_syntax
+                )
                 semantic_started = time.perf_counter()
                 evidence = []
                 if target.path.lower().endswith(".py") and not self._cancelled_event.is_set():
@@ -612,6 +620,7 @@ class EngineServer:
                     "findings": [finding.model_dump() for finding in findings],
                     "evidence": evidence,
                     **({"dependencyInventory": inventory} if inventory is not None else {}),
+                    **({"syntaxValid": self._valid_python_syntax(target.path)} if target.validate_syntax else {}),
                 })
             findings, version = self._adapter.scan(target.path)
             scanner = self._adapter.describe()
@@ -637,6 +646,23 @@ class EngineServer:
                 "internal error",
                 {"detailId": detail},
             )
+
+    @staticmethod
+    def _valid_python_syntax(path: str) -> bool:
+        # Compile for syntax and scope errors without importing or executing the file.
+        if not path.lower().endswith(".py"):
+            return False
+        try:
+            with open(path, "rb") as source:
+                data = source.read(512 * 1024 + 1)
+            if len(data) > 512 * 1024:
+                return False
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", SyntaxWarning)
+                compile(data, "<candidate>", "exec", dont_inherit=True)
+            return True
+        except (OSError, SyntaxError, ValueError, LookupError, RecursionError):
+            return False
 
     def _finish_scan(self, response: Optional[dict]) -> None:
         # CM4': the response frame is written *before* the flag is cleared, both

@@ -11,7 +11,7 @@ export function remediationEvidence(snapshot: RecoverySnapshot, outcome: Recover
     outcome.verified ? "finding-observed-after-undo" : "finding-not-confirmed-after-undo";
   const fields: ReceiptFields = {
     schemaVersion: 2, recordedAt: at, operation: applying ? "apply" : "undo",
-    path: snapshot.path, line: snapshot.lineIndex + 1, ruleId: snapshot.ruleId,
+    path: snapshot.path, line: snapshot.targetLine ?? snapshot.lineIndex + 1, ruleId: snapshot.ruleId,
     planDigest: snapshot.planDigest,
     beforeSha256: applying ? snapshot.pre.sha256 : snapshot.post.sha256,
     afterSha256: applying ? snapshot.post.sha256 : snapshot.pre.sha256,

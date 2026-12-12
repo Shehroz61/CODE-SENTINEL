@@ -113,6 +113,26 @@ def test_gitleaks_drops_raw_fields_and_deduplicates(tmp_path, monkeypatch):
     assert "RAW-FABRICATED-VALUE" not in json.dumps([item.model_dump() for item in findings])
 
 
+@pytest.mark.parametrize("output, version", [(b"8.30.1\n", "8.30.1"), (b"untrusted output", None)])
+def test_patch_verification_reports_gitleaks_version_without_changing_findings(tmp_path, monkeypatch, output, version):
+    target = tmp_path / "candidate.env"
+    target.write_text("VALUE=1\n", encoding="utf-8")
+    suite = ScannerSuite(str(tmp_path), BanditAdapter(str(tmp_path)), 10)
+    suite.tools.update(opengrep=None, gitleaks="injected")
+    monkeypatch.setattr(suite, "_report", lambda *_args, **_kwargs: [{"RuleID": "fixture", "StartLine": 1}])
+
+    def check_version(args, *, cwd):
+        assert args == ["injected", "version"]
+        return output, 0
+
+    monkeypatch.setattr(suite.processes["gitleaks"], "run", check_version)
+    findings, coverage, _ = suite.scan(str(target), target.name, False, verify_versions=True)
+    gitleaks = next(entry for entry in coverage if entry["name"] == "gitleaks")
+    assert gitleaks["status"] == "complete"
+    assert gitleaks["version"] == version
+    assert [item.ruleId for item in findings if item.ruleId.startswith("GL-")] == ["GL-fixture"]
+
+
 def test_audit_opt_in_and_partial_advisory_result(tmp_path, monkeypatch):
     requirements = tmp_path / "requirements-dev.txt"
     requirements.write_text("requests==2.19.1\n-r other.txt\nmissing==1.0\n", encoding="utf-8")
