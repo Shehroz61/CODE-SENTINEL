@@ -205,8 +205,8 @@ function installInterception() {
     };
     vscode.window.showWarningMessage = (message, _options, ...items) => {
       notifications.warning.push(String(message));
-      if (approveFixes && items.indexOf("Apply fix") >= 0) {
-        return Promise.resolve("Apply fix");
+      if (approveFixes && items.indexOf("Apply changes") >= 0) {
+        return Promise.resolve("Apply changes");
       }
       return Promise.resolve(undefined);
     };
@@ -1320,7 +1320,7 @@ async function run() {
             JSON.stringify(sentinelDiagnostics(uri).map(describe))
         );
         assert.ok(
-          notifications.info.some((message) => /fix verified/i.test(message)),
+          notifications.info.some((message) => /no longer reports the target finding/i.test(message)),
           "no verified message: " + JSON.stringify(notifications.info.slice(-5))
         );
         reportDestination = vscode.Uri.file(path.join(path.dirname(RESULTS_FILE), "remediation-applied.json"));
@@ -1356,7 +1356,7 @@ async function run() {
           "the finding was not reported again after undo: " + JSON.stringify(restored.map(describe))
         );
         assert.ok(
-          notifications.info.some((message) => /undo verified/i.test(message)),
+          notifications.info.some((message) => /original text was restored and the scanner reports the finding again/i.test(message)),
           "no undo verification message: " + JSON.stringify(notifications.info.slice(-5))
         );
         reportDestination = vscode.Uri.file(path.join(path.dirname(RESULTS_FILE), "remediation-undone.json"));
@@ -1668,15 +1668,15 @@ async function run() {
       await vscode.commands.executeCommand(suggestion.command.command, ...suggestion.command.arguments);
       assert.equal(prompts.length, 0, "a compatible Ollama listener must not receive an unapproved patch prompt");
       assert.equal(fs.readFileSync(fixture, "utf8"), original);
-      const round = ["Regenerate", "Open before/after diff", "Simulate fix", "Edit proposal", "Line 4", "Open before/after diff", "Simulate fix", "Apply fix"];
+      const round = ["Regenerate", "Preview changes", "Simulate fix", "Edit fix", "Line 4", "Preview changes", "Simulate fix", "Apply changes"];
       let observedInvalidation = false;
       let consentPrompts = 0;
       vscode.window.showQuickPick = async (items, options) => {
         const next = round.shift();
-        if (next === "Edit proposal") assert.ok(items.some(({ label }) => label === "Apply fix"), "validated diff must be eligible: " + options?.placeHolder);
-        if (!observedInvalidation && next === "Open before/after diff" && round.length === 2) {
+        if (next === "Edit fix") assert.ok(items.some(({ label }) => label === "Apply changes"), "validated diff must be eligible: " + options?.placeHolder);
+        if (!observedInvalidation && next === "Preview changes" && round.length === 2) {
           observedInvalidation = true;
-          assert.ok(!items.some(({ label }) => label === "Apply fix"), "editing must invalidate simulation and approval");
+          assert.ok(!items.some(({ label }) => label === "Apply changes"), "editing must invalidate simulation and approval");
         }
         return items.find(({ label }) => label === next);
       };
@@ -1688,10 +1688,10 @@ async function run() {
           assert.match(options.detail, /may forward/);
           return choice;
         }
-        if (!items.includes("Apply reviewed diff")) return originalWarning(message, options, ...items);
+        if (!items.includes("Apply changes")) return originalWarning(message, options, ...items);
         assert.match(options.detail, /Diff SHA-256 [a-f0-9]{64}/);
         approved++;
-        return "Apply reviewed diff";
+        return "Apply changes";
       };
       await vscode.commands.executeCommand(suggestion.command.command, ...suggestion.command.arguments);
       assert.equal(approved, 1);
@@ -1707,13 +1707,13 @@ async function run() {
       assert.ok(sentinelDiagnostics(uri).some(({ code }) => code === "B506"));
       assert.equal(participants, 0, "approved writes and undo bypass VS Code save participants");
       const concurrent = original + "# preserved concurrent user edit\n";
-      round.push("Open before/after diff", "Simulate fix", "Apply fix");
+      round.push("Preview changes", "Simulate fix", "Apply changes");
       vscode.window.showWarningMessage = async (message, options, ...items) => {
         const choice = items.find((item) => item === "Trust until the service changes" || item === "Trust for this request");
         if (choice) return choice;
-        if (!items.includes("Apply reviewed diff")) return originalWarning(message, options, ...items);
+        if (!items.includes("Apply changes")) return originalWarning(message, options, ...items);
         fs.writeFileSync(fixture, concurrent);
-        return "Apply reviewed diff";
+        return "Apply changes";
       };
       await vscode.commands.executeCommand(suggestion.command.command, ...suggestion.command.arguments);
       assert.equal(round.length, 0);

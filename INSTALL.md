@@ -1,13 +1,13 @@
-# Install CODE SENTINEL 0.8.1 on Windows
+# Install CODE SENTINEL 0.8.1 classroom submission on Windows
 
 Use desktop VS Code 1.146 or later and 64-bit CPython 3.14 on Windows x64. Verification used VS Code 1.150.0 and CPython 3.14.10. Linux, macOS and remote hosts were outside release verification.
 
 ## Verify the release
 
-Download all five files from the [private v0.8.1 release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.1) into one folder. Use the uploaded `INSTALL.md` asset for verification. Run this PowerShell block there. Stop if any file is missing or any SHA-256 value differs.
+Download all six files from the [private classroom release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.1-classroom) into one folder. Use the uploaded `INSTALL.md` asset for verification. Run this PowerShell block there. Stop if any file is missing or any SHA-256 value differs.
 
 ```powershell
-$expected = @("code-sentinel-0.8.1.vsix", "sentinel_engine-0.8.1-py3-none-any.whl", "INSTALL.md", "code-sentinel-0.8.1-demo.zip")
+$expected = @("code-sentinel-0.8.1-classroom.vsix", "sentinel_engine-0.8.1-py3-none-any.whl", "INSTALL.md", "code-sentinel-0.8.1-classroom-demo.zip", "classroom-final.md")
 $rows = @(Get-Content -LiteralPath .\SHA256SUMS.txt -ErrorAction Stop)
 if ($rows.Count -ne $expected.Count) { throw "Unexpected checksum count" }
 foreach ($file in $expected) {
@@ -18,20 +18,24 @@ foreach ($file in $expected) {
 }
 ```
 
+The classroom VSIX SHA-256 is `b819865da52d59265300e8417d1fe87100b36910bac7347a9a8f0edd686e2bb4`. The downloaded `classroom-final.md` is also available [in the repository with its evidence links](https://github.com/Shehroz61/CODE-SENTINEL/blob/v0.8.1-classroom/docs/evidence/classroom-final.md).
+
 ## Install or upgrade
 
+Both 0.8.1 packages have the same extension ID and version. The command below replaces the extension in the selected VS Code profile. Keep the earlier VSIX if you need to switch back.
+
 ```powershell
-code.cmd --install-extension ".\code-sentinel-0.8.1.vsix" --force
+code.cmd --install-extension ".\code-sentinel-0.8.1-classroom.vsix" --force
 ```
 
-Alternatively, choose **Extensions → … → Install from VSIX**. Reload if prompted. The VSIX includes the matching engine wheel. Managed setup handles its installation.
+Alternatively, choose **Extensions → … → Install from VSIX**. Run **Developer: Reload Window** after installing. The VSIX includes the matching engine wheel. Managed setup handles its installation.
 
 1. Open a trusted local folder. Open the shield and check **Overview → Readiness → Tools and AI status**. Choose **Install missing tools** if necessary. Approve setup in one window at a time.
 2. Setup prepares an isolated Python runtime with Bandit and pip-audit using PyPI or a trusted wheelhouse. It can provision pinned Opengrep and Gitleaks archives. **Recheck tools** and repair individual missing or failed components. Core scans work offline with the installed engine alone.
 3. With 0.7.1, choose **Update tools** for patch syntax validation. On a compatible 0.8.0 engine, choose **Update engine to 0.8.1** on the engine row for the matching companion. A valid explicit interpreter outside open workspaces retains priority. Choose **Use automatic discovery** once to switch to the managed copy without erasing your setting. Missing and workspace-contained interpreter paths are skipped. Correct obsolete scanner environment overrides and restart VS Code.
 4. Choose **Scan project**. Inspect coverage and findings before exporting Markdown, JSON or SARIF in **History**. Inventory can export a CycloneDX SBOM. Installing pip-audit leaves lookups off. Only enable **Code Sentinel: Dependency Audit** if sending validated names and exact versions to PyPI is approved.
 
-For offline setup set `SENTINEL_ENGINE_WHEELHOUSE` before starting VS Code. Use a trusted folder outside the workspace with Windows x64 CPython 3.14 wheels for the engine's `[audit]` extra and the original ZIPs from the [pinned scanner list](https://github.com/Shehroz61/CODE-SENTINEL/blob/v0.8.1/docs/dependencies.md).
+For offline setup set `SENTINEL_ENGINE_WHEELHOUSE` before starting VS Code. Use a trusted folder outside the workspace with Windows x64 CPython 3.14 wheels for the engine's `[audit]` extra and the original ZIPs from the [pinned scanner list](https://github.com/Shehroz61/CODE-SENTINEL/blob/v0.8.1-classroom/docs/dependencies.md).
 
 ## Classroom demo and reset
 
@@ -39,7 +43,7 @@ Run from the download folder. Each run makes a fresh temporary copy.
 
 ```powershell
 $folder = Join-Path $env:TEMP ("SentinelDemo-" + [guid]::NewGuid().ToString("N"))
-Expand-Archive -LiteralPath ".\code-sentinel-0.8.1-demo.zip" -DestinationPath $folder
+Expand-Archive -LiteralPath ".\code-sentinel-0.8.1-classroom-demo.zip" -DestinationPath $folder
 $demo = & "$folder\new-classroom.ps1"
 code.cmd --new-window $demo
 ```
@@ -54,15 +58,25 @@ Only the verified, extension-owned Ollama 0.40.21 with cloud disabled and confir
 
 ## Review and recovery
 
-Select **Generate fix** or use the built-in steps. For a supported proposal, edit or regenerate if needed, preview the exact diff and simulate. A new finding or unresolved target blocks application. **Apply unverified** is available after review when comparison is skipped or incomplete. It requires explicit approval and valid syntax. Inspect the saved file re-scan. Use **Undo Last Applied Fix** within 30 minutes in the same session while the document remains open and unchanged. Re-scan the project for cross-file changes.
+Select **Generate fix** or use the built-in steps. For a supported proposal, edit or regenerate if needed, preview the exact diff and simulate. A new finding or unresolved target blocks application. **Apply changes** requires a reviewed diff, valid syntax and explicit approval. If you skip comparison or coverage is incomplete, the confirmation explains the gap. The result remains unverified. With AI disabled use **View built-in guidance**. For B501 or B506 use **Simulate built-in fix** and **Preview built-in fix**. Inspect the saved file re-scan. Use **Undo Last Applied Fix** within 30 minutes in the same session while the document remains open and unchanged. Re-scan the project for cross-file changes.
 
-Pause formatters, synchronization jobs and other writers during apply and undo. A competing write during final replacement can be lost. Inspect disk and editor on any unconfirmed result. Review behavior separately. Manual advice covers credential rotation, dependency upgrades and cross-file edits.
+Pause formatters, synchronization jobs and other writers during apply and undo. A competing write during final replacement can be lost. Inspect disk and editor on any unconfirmed result. Review behavior separately. Removing a literal from code does not rotate it. Revoke exposed credentials and review related files and deployment settings separately. Apply dependency and cross-file suggestions manually.
 
 ## Two Medium installation limits
 
 - Concurrent managed Python installs have no cross-window lock. Finish setup in one window and recheck the other windows.
-- Binary-only pip setup does not hash-lock every transitive wheel. Use an independently verified wheelhouse for reproducibility. Release checksums cover the four listed assets.
+- Binary-only pip setup does not hash-lock every transitive wheel. Use an independently verified wheelhouse for reproducibility. Release checksums cover the five listed files. The sixth file is the checksum manifest.
 
 ## Build from source
 
-In the v0.8.1 source tree run `./scripts/setup.ps1`, then `npm.cmd --prefix extension ci`, `npm.cmd --prefix extension run types` and `npm.cmd --prefix extension run build`. Stage the matching wheel with `./scripts/stage-engine-setup.ps1 -Wheel <path-to-wheel>` before `npm.cmd --prefix extension run package:rc`. Keep build outputs outside version control.
+For development only, use a fresh checkout of `v0.8.1-classroom` with Python 3.14, Node.js and npm. Run these commands at the repository root. The setup script prints the wheel path. Use that path when prompted. A local rebuild can differ from the accepted VSIX.
+
+```powershell
+.\scripts\setup.ps1
+npm.cmd --prefix extension ci
+npm.cmd --prefix extension run types
+npm.cmd --prefix extension run build
+$wheel = Read-Host "Full path of the 0.8.1 wheel printed by setup"
+.\scripts\stage-engine-setup.ps1 -Wheel $wheel
+npm.cmd --prefix extension run package:rc -- --out ..\.verify\classroom-local.vsix
+```

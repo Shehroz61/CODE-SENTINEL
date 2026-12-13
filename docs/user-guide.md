@@ -2,7 +2,7 @@
 
 ## Install on Windows
 
-1. Install `code-sentinel-0.8.1.vsix` with **Extensions → Install from VSIX** in VS Code 1.146 or later.
+1. Install [the verified classroom VSIX](../INSTALL.md#verify-the-release) (`code-sentinel-0.8.1-classroom.vsix`) with **Extensions → Install from VSIX** in VS Code 1.146 or later.
 2. Open a trusted local folder and the CODE SENTINEL shield. In **Overview → Readiness**, select **Install missing tools** if setup is needed.
 3. When verification finishes, select **Scan project**. The extension uses the managed engine automatically.
 
@@ -10,7 +10,7 @@ Managed setup runs in a local Windows x64 extension host with 64-bit CPython 3.1
 
 Setup installs the bundled engine with Bandit and pip-audit 2.10.1 in a new per-user environment. It downloads pinned Opengrep and Gitleaks archives from their official GitHub releases unless an approved offline wheelhouse is configured. **Tools and AI status** lists readiness for each check. **Recheck tools** refreshes those states. Set up or repair individual missing or failed components from their rows. Repairing the engine, Bandit, or pip-audit verifies a replacement Python runtime before activating it. A failed scanner install leaves successful components usable. Managed tools are discovered in other workspaces and after restart.
 
-**Migrating from 0.7.1 or 0.8.0** — Check the engine version in **Tools and AI status**. A compatible 0.7.1 engine can run core scans. Choose **Update tools** for AI patch validation. A compatible 0.8.0 engine can remain in use. Choose **Update engine to 0.8.1** on the engine row for the matching companion. A valid explicit interpreter outside the open projects retains priority. If an old interpreter is missing or inside a workspace, select **Use Automatic Discovery** once. This remembers the choice and preserves the configured value. Recheck tools after changing paths.
+**Migrating from 0.7.1 or 0.8.0** — Check the engine version in **Tools and AI status**. A compatible 0.7.1 engine can run core scans. Choose **Update tools** for AI patch validation. A compatible 0.8.0 engine can remain in use. Choose **Update engine to 0.8.1** on the engine row for the matching companion. A valid explicit interpreter outside the open projects retains priority. If an old interpreter is missing or inside a workspace, select **Use automatic discovery** once. This remembers the choice and preserves the configured value. Recheck tools after changing paths.
 
 Advisory lookups have their own opt-in setting. Installing pip-audit leaves that setting off. Explicit scanner paths from the process environment take precedence over managed copies and trusted system discovery. A broken explicit path is reported so it can be corrected.
 
@@ -22,7 +22,7 @@ See the [two Medium installation limits](../INSTALL.md#two-medium-installation-l
 
 An offline managed setup accepts a trusted `SENTINEL_ENGINE_WHEELHOUSE` directory outside the workspace. Populate it with Windows x64 CPython 3.14 wheels for the bundled engine's `[audit]` extra and the exact release ZIPs listed in [dependencies](dependencies.md). For example, run `python -m pip download --only-binary=:all: --dest <wheelhouse> "<engine-wheel>[audit]"` from the supported development runtime. A core-only wheelhouse can set up the engine and report the two native tools as missing.
 
-Run `scripts/setup.ps1` to build the wheel and prepare the development environment. Use `scripts/stage-engine-setup.ps1 -Wheel <matching-wheel>` before `npm --prefix extension run package:rc`. Build the TypeScript extension with `npm --prefix extension ci`, `npm --prefix extension run types`, and `npm --prefix extension run build`.
+For a development checkout follow [Build from source](../INSTALL.md#build-from-source).
 
 ## Scanner setup
 
@@ -39,13 +39,15 @@ Restart VS Code after changing environment variables. The core demo works with t
 
 1. In **Overview**, choose **Scan project** or open a supported file and choose
    **Scan active file**. File scans show their results in VS Code **Problems**.
+   If prompted, choose **Save and scan** to use the editor changes. Cancelling leaves the buffer and file intact. A **Needs re-scan** label means the observation may be outdated.
    Optional **Scan On Save** scans a saved Python file when the engine is idle.
 2. Review **Scanner coverage map** before interpreting counts. Completed,
    unavailable, disabled, partial and failed scanner outcomes have
    different meanings.
 3. In **Findings**, search by title, rule or file. Use the severity filters or
    expand **Sort, group and filter** to change grouping, sort order or
-   confidence. Open a finding and choose **Suggested fix**, **Generate fix**,
+   confidence. Open a finding and choose **View built-in guidance** or **Generate fix**,
+   depending on your AI settings. You can also use
    **Explain finding**, or **Open source**. Expand **Evidence graph**
    and select a location. The graph shows the inferred flow, scanner confidence
    and coverage limits. Observations that agree at the sink appear separately.
@@ -53,7 +55,7 @@ Restart VS Code after changing environment variables. The core demo works with t
    saved finding file directly or through other files, and supported function
    call sites that use those imports. The check follows up to three import hops
    across up to 48 Python files and omits runtime behavior and dynamic imports.
-   This operation requires the 0.3 companion engine.
+   The 0.8.1 engine supports this operation.
 4. Re-scan findings marked **Needs re-scan** after editing affected files.
    The finding may still apply. Reports retain it with its freshness status.
 5. Use **History** for comparisons between recorded project scans.
@@ -100,7 +102,7 @@ performs no installation or lookup and requires unchanged manifest files.
   preview and again before writing.
   It then re-scans to check the target rule. **Undo Last Applied Fix**
   uses a guarded snapshot held for up to 30 minutes in the current session.
-- **Simulate fix**, also offered as a native Quick Fix, compares single-file scanner results
+- **Simulate built-in fix**, also offered as a native Quick Fix, compares single-file scanner results
   for the original and proposed edit in a temporary copy. It checks up to 512 KiB,
   reports added and removed groups by rule and line, and rejects changes to the
   real source during the comparison. The simulation runs locally and covers
@@ -108,18 +110,11 @@ performs no installation or lookup and requires unchanged manifest files.
   complete matching-version checks contribute to deltas. Project imports,
   project-wide analysis and advisory lookups are outside the simulation.
   Use **Preview built-in fix** to review the proposed edit.
-- Select **Generate fix** on a current finding. With AI disabled, **Generate fix · built-in**
-  opens local steps. Use **Enable AI in Settings** to configure a model. For Python edits,
-  enable **Include masked Python context**. The second checkbox permits ordinary names,
-  SQL templates and selected arguments. Secrets and dependencies get manual guidance.
-  Cross-file suggestions identify the files to review together. Apply those by hand.
-- Review the suggested code, copy it, discuss it with the Assistant or choose **Edit proposal**
-  or **Regenerate**. Each edit requires a fresh **Preview exact diff**. Run **Simulate fix**
-  before **Approve and apply**. A new scanner finding or a remaining target blocks approval.
-  If the comparison is skipped or incomplete, **Apply unverified** requires separate
-  confirmation and valid Python syntax. The saved file is rescanned. An inconclusive result
-  stays unverified. Check behavior separately. Use **Undo Last Applied Fix** while the
-  document is still open and unchanged. Run **Scan project** to refresh cross-file evidence.
+- With AI off, choose **View built-in guidance**. To request help, configure a provider through **Enable AI in Settings**. In **Privacy and source context**, the first checkbox permits masked Python. The second permits ordinary names, selected arguments and SQL templates for fixes. Treat names and schema information as sensitive when deciding what to share.
+- Select **Generate fix** on a current finding. Names such as `password` and `token` can appear in approved context. Confidential values are masked where recognized. A fix may remove a literal without reproducing it. Rotate any exposed value independently. Review cross-file and dependency suggestions manually.
+- Use **Edit fix**, **Copy code** or **Regenerate** as needed. An incomplete response may still supply editable text. Manual text cannot write a file. Read the reason and check imports, return values and behavior before copying code.
+- Choose **Preview changes** and **Simulate fix**. **Review changes** reopens a reviewed diff. Editing invalidates the review. An unresolved or relocated target or a new warning blocks the simulated edit. For B603, check the executable and allowed arguments even when the shell is disabled.
+- **Apply changes** asks for confirmation. A skipped or incomplete comparison requires explicit acknowledgment and valid syntax. It cannot establish resolution. After applying, check the saved-file rescan. A passing simulation alone changes no source. Use **Undo Last Applied Fix** with the unchanged file open in the same session. Refresh project evidence with **Scan project**.
 - Apply and undo use a guarded file replacement that bypasses editor save
   participants such as format-on-save. Keep the source buffer clean and wait
   for it to reload. Review the editor and the saved file if the change cannot
@@ -204,12 +199,11 @@ model and inference duration.
 
 ### Sentinel Assistant
 
-Attach an editor selection and choose **Request second opinion**, or invoke
-**Code Sentinel: Request Second Opinion on Selected Code**. The review uses
+Attach an editor selection and choose **Review selected code**, or invoke
+**Code Sentinel: Review Selected Code with AI**. The review uses
 the redacted selection and one current scanner observation if it is the only
 one on the selected lines. Each possible risk, false-positive assessment or
-defensive alternative cites the selection. The reply is an unverified review
-and leaves scanner findings, suppressions and files as they were.
+defensive alternative cites the selection. Review the advice against the source. Asking alone leaves findings, suppressions and files unchanged.
 When a model response fails validation, built-in guidance is available.
 Local inference can retry once within the original time limit when a returned
 response is invalid. Native Ollama uses a response schema, and Sentinel
@@ -233,7 +227,7 @@ for the current window session. Cancel or retry the latest question at any
 point. A cloud request requires explicit approval for the current question,
 recent turns and attached context.
 
-The product validates reference IDs. Review model interpretations against
+Defensive examples appear in copyable code blocks. Check the provider attribution or built-in guidance label. The product validates reference IDs. Review model interpretations against
 the actual scanner evidence and bundled guidance. Source context is off
 by default. **Privacy and source context** has separate switches for masked
 Python and richer fix context. Names and query structure can be sensitive.
@@ -242,15 +236,8 @@ Cloud requests still require individual approval. [Local model measurements](eva
 ## Demonstration and checks
 
 Use a fresh [classroom copy](../demo/classroom/README.md) and see the
-[0.8.1 results and source map](evidence/final-0.8.1.md).
-When validating a code change, run the engine, Node and host suites:
-
-```powershell
-.sentinel/venv/Scripts/python.exe -m pytest engine/tests -q
-node --test extension/test
-npm --prefix extension run test:host -- --timeout 420
-node extension/test-host/webview.mjs
-```
+[classroom acceptance](evidence/classroom-final.md) and [source map](source-map.md).
+Use the [reproduction commands](evaluation.md#reproduction) for the engine, extension, webview and host suites.
 
 Set the native scanner environment variables before running tests that
 exercise those tools. The live public advisory fixture is separately

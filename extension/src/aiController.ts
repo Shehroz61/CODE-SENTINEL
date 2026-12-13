@@ -178,7 +178,7 @@ export class AiController {
     }
     const settings = readSettings();
     const trusted = vscode.workspace.isTrusted;
-    const review = assistant.context === "review";
+    const review = assistant.context === "review" && recent.length === 0;
     if (review && (!trusted || !assistant.shape)) return;
     const pkg = conversationEvidence(prompt, recent, context, trusted ? assistant.shape : undefined, review);
     const turns = [...recent, { question: prompt, answer: null }];
@@ -226,8 +226,8 @@ export class AiController {
     }
     if (!endpoint) {
       this.publish({ [slot]: deterministicAnswer(pkg, subject, trusted
-        ? "AI is off. Showing deterministic assistance."
-        : "AI requests require a trusted workspace. Showing deterministic assistance.") });
+        ? "AI is off. Showing built-in guidance."
+        : "AI requests require a trusted workspace. Showing built-in guidance.") });
       return;
     }
     const operation = this.begin(subject, "Checking the provider and selected model…");
@@ -324,18 +324,18 @@ export class AiController {
     const settings = readSettings();
     if (!vscode.workspace.isTrusted) throw new AiError("AI requires a trusted workspace.");
     const endpoint = endpointFor(settings);
-    if (!endpoint || ((!context.manual || context.rich) && !settings.sourceContext) || (context.rich && !settings.fixCodeContext)) {
-      throw new AiError("Enable AI and redacted source context in Settings to generate a candidate.");
+    if (!endpoint || ((!context.manual || !!context.excerpts?.length || context.rich) && !settings.sourceContext) || (context.rich && !settings.fixCodeContext)) {
+      throw new AiError("Enable AI and redacted source context in Settings to generate an editable fix.");
     }
     if (this.operation) throw new AiError("Finish the current AI request before generating a fix.");
-    const operation = this.begin(null, "Checking the provider for patch generation…");
+    const operation = this.begin(null, "Connecting to the selected model…");
     try {
       const combined = AbortSignal.any([signal, operation.signal]);
       const transport = await this.prepareInference(endpoint, settings, combined);
       if (this.operation === operation && !combined.aborted) {
         this.publish({ status: endpoint.protocol === "ollama"
-          ? "Generating a patch. The first request may load model weights."
-          : endpoint.mode === "cloud" ? "Waiting for cloud approval to generate a patch." : "Generating a patch from redacted context." });
+          ? "Generating fix… The model may take a moment to start."
+          : endpoint.mode === "cloud" ? "Waiting for cloud approval to generate a patch." : "Generating fix…" });
       }
       return await requestAiFix(context, {
         endpoint, model: settings.model, timeoutMs: settings.timeoutMs,

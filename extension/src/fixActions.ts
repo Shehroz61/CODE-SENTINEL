@@ -79,7 +79,7 @@ export class SentinelFixActions implements vscode.CodeActionProvider {
       actions.push(action);
       const simulation = new vscode.CodeAction("CODE SENTINEL: Simulate " + candidate.finding.ruleId + " fix", vscode.CodeActionKind.QuickFix);
       simulation.diagnostics = [diagnostic];
-      simulation.command = { command: SIMULATE_FIX_COMMAND, title: "Simulate deterministic fix", arguments: [candidate.finding.id] };
+      simulation.command = { command: SIMULATE_FIX_COMMAND, title: "Simulate built-in fix", arguments: [candidate.finding.id] };
       actions.push(simulation, suggested);
     }
 

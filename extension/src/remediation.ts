@@ -17,6 +17,21 @@ import type { Finding, FindingView } from "./types";
 export const SQL_PARAMETER_GUIDANCE =
   "Leave driver placeholders unquoted and pass values separately through the driver. Use a fixed allowlist for table and column names.";
 
+export const PASSWORD_HASH_EXAMPLE = [
+  "import hashlib, hmac, os",
+  "",
+  "def hash_password(password):",
+  "    salt = os.urandom(16)",
+  "    params = dict(n=16384, r=8, p=1)",
+  "    digest = hashlib.scrypt(password.encode(), salt=salt, **params)",
+  "    return salt, params, digest",
+  "",
+  "def verify_password(password, record):",
+  "    salt, params, expected = record",
+  "    actual = hashlib.scrypt(password.encode(), salt=salt, **params)",
+  "    return hmac.compare_digest(actual, expected)",
+].join("\n");
+
 export interface RemediationGuidance {
   /** True when no rule-specific entry exists. */
   general: boolean;
@@ -124,7 +139,7 @@ const BY_RULE: Record<string, RemediationGuidance> = {
       "`eval` executes arbitrary Python expressions. If any part of the input is attacker-controlled, it becomes code execution.",
     steps: [
       "Replace `eval` with explicit parsing or a lookup table of allowed operations.",
-      "Validate the input against a strict allow-list if evaluation is truly required.",
+      "For literal data, ast.literal_eval accepts Python literals. It will reject ordinary calculations. For a calculator, parse only the required operators and bound the input size.",
       "Re-scan the file after the change.",
     ],
   },
@@ -134,8 +149,8 @@ const BY_RULE: Record<string, RemediationGuidance> = {
     summary:
       "MD5 and SHA-1 are unsuitable where collision resistance matters, such as integrity or signature checks.",
     steps: [
-      "Use SHA-256 or stronger for security-relevant hashing.",
-      "Use a password hashing function (for example scrypt, bcrypt or Argon2) for passwords.",
+      "For passwords use scrypt or Argon2 with a fresh salt per password. Store the digest, salt and parameters. Verify with the same salt and parameters using a constant-time comparison. Migrate existing hashes at login.",
+      "For non-password integrity checks use SHA-256 or stronger.",
       "Re-scan to confirm the weak hash use is resolved.",
     ],
   },
@@ -143,7 +158,7 @@ const BY_RULE: Record<string, RemediationGuidance> = {
     general: true,
     title: "Use a secure random generator for security decisions",
     summary: "Predictable values can expose reset links, session tokens or verification codes.",
-    steps: ["Use secrets.token_urlsafe(32) for new opaque tokens or secrets.choice for a required alphabet.",
+    steps: ["Use secrets.token_urlsafe(32) for opaque tokens. For an integer between lo and hi inclusive, use lo + secrets.randbelow(hi - lo + 1).",
       "Check the token length, expiration and storage. Keep ordinary random for simulations."],
   },
   B404: {
@@ -158,7 +173,12 @@ const BY_RULE: Record<string, RemediationGuidance> = {
     ],
   },
   B602: shellGuidance(),
-  B603: shellGuidance(),
+  B603: {
+    ...shellGuidance(),
+    title: "Check the executable and its arguments",
+    summary: "Avoiding the shell reduces injection risk. An unexpected executable or user-controlled option can still change what runs.",
+    steps: ["Choose a trusted executable path.", "Pass separate arguments and validate allowed options and input values.", "Check how output and errors are handled."],
+  },
   B604: shellGuidance(),
   B605: shellGuidance(),
   B606: shellGuidance(),
@@ -166,9 +186,9 @@ const BY_RULE: Record<string, RemediationGuidance> = {
   B501: {
     general: true,
     title: "Verify TLS certificates",
-    summary: "Disabling verification removes the server identity check. A trusted certificate or certificate authority bundle is needed to retain that check.",
+    summary: "TLS certificate verification is off. The client cannot confirm the server’s identity.",
     steps: [
-      "Keep certificate verification enabled.",
+      "Set verify=True to check the server certificate. Keep the existing timeout.",
       "Configure the intended private certificate authority if this service uses one.",
       "Re-scan the wrapper after reviewing the change.",
     ],
@@ -229,6 +249,7 @@ function shellGuidance(): RemediationGuidance {
     summary:
       "Running a command through a shell lets metacharacters in interpolated input change what executes.",
     steps: [
+      "If the command only echoes a string, return or print the string directly. No subprocess is needed.",
       "Use an argument list with `shell=False`. For example, subprocess.run([trusted_program, validated_name], check=True).",
       "Select the executable from a fixed path or an explicit allowlist.",
       "Validate or avoid interpolating untrusted values into the command.",
@@ -238,23 +259,15 @@ function shellGuidance(): RemediationGuidance {
 }
 
 export function aiFixManualReason(finding: FindingView): string | undefined {
-  if (/^GL-|^B10[567]$/.test(finding.ruleId) || [259, 321, 798].includes(finding.cwe ?? 0)) {
-    return "Exposed credentials require revocation or rotation and secure storage. Use the manual steps below.";
-  }
   if (findingScanner(finding.ruleId) === "pip-audit") {
     return "This advisory requires a reviewed dependency upgrade using the published advisory. Use the manual steps below.";
-  }
-  if (/^B30[12]$/.test(finding.ruleId) || (finding.cwe === 502 && !/^(?:B506|OG-python-yaml-unsafe-load)$/.test(finding.ruleId))) {
-    return "Review the serialization format and producer and consumer together. Use the manual steps below.";
   }
   if (finding.trace?.some((step) => step.path !== finding.path) ||
       finding.related?.some((observation) => observation.path !== finding.path)) {
     return "This finding depends on evidence in another file. Review the linked locations together using the manual steps below.";
   }
-  if (!isWorkspaceRelativePath(finding.path) || !finding.path.endsWith(".py") ||
-      finding.path.split("/").some((part) => /^[.]|[. ]$|[:\u0000-\u001f]/.test(part) ||
-        /^(?:settings|config|configure|configuration|secrets?|credentials?|setup|conftest|manage|sitecustomize|usercustomize)(?:$|[_.-])/i.test(part))) {
-    return "Automatic proposals require an existing Python source file outside configuration and credential paths.";
+  if (!isWorkspaceRelativePath(finding.path) || !/\.py$/i.test(finding.path)) {
+    return "Automatic edits require a workspace Python file. Other file types have no Python syntax or recovery check.";
   }
   return undefined;
 }
@@ -283,6 +296,7 @@ export function guidanceFor(finding: Finding): RemediationGuidance {
   }
   if (finding.ruleId === "OG-python-yaml-unsafe-load") return BY_RULE.B506;
   if (finding.ruleId === "OG-python-tls-verification-disabled") return BY_RULE.B501;
+  if (finding.ruleId === "B403") return BY_RULE.B301;
   if (finding.ruleId === "B303") return BY_RULE.B324;
   if (finding.ruleId === "CS-SQL-TAINT") return BY_RULE.B608;
   if (finding.ruleId === "CS-COMMAND-TAINT") return BY_RULE.B602;

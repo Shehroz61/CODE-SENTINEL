@@ -144,7 +144,7 @@ test("an unsupported rule is refused with a reason and no plan", { skip: missing
   const result = planFix(finding({ ruleId: "B608" }), SOURCE, null);
   assert.equal(result.available, false);
   assert.equal(result.code, "unsupported-rule");
-  assert.match(result.reason, /No verified automatic fix/);
+  assert.match(result.reason, /No built-in fix/);
   assert.equal("plan" in result, false);
 
   const info = fixInfoFor(finding({ ruleId: "B110" }), SOURCE);
@@ -391,7 +391,7 @@ test("fix availability is reported without touching the finding", { skip: missin
   const input = finding();
   const info = fixInfoFor(input, SOURCE);
   assert.equal(info.status, "available");
-  assert.match(info.reason, /Verified deterministic fix/);
+  assert.match(info.reason, /built-in fix changes one token/);
   assert.equal(input.line, 4);
   assert.equal(input.ruleId, "B506");
 

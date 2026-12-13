@@ -56,7 +56,7 @@
       },
       {
         "command": "codeSentinel.reviewSelectedCode",
-        "title": "Code Sentinel: Request Second Opinion on Selected Code"
+        "title": "Code Sentinel: Review Selected Code with AI"
       },
       {
         "command": "codeSentinel.useAssistantSelection",
@@ -188,7 +188,7 @@
           "enum": ["off", "auto", "local", "cloud"],
           "default": "off",
           "scope": "application",
-          "description": "Off uses deterministic assistance. Auto discovers loopback Ollama. Local uses the configured loopback provider. Cloud uses the configured HTTPS provider with per-request approval."
+          "description": "Off uses built-in guidance. Auto discovers loopback Ollama. Local uses the configured loopback provider. Cloud uses the configured HTTPS provider with per-request approval."
         },
         "codeSentinel.ai.localProvider": {
           "type": "string",

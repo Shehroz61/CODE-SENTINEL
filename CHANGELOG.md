@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.1 classroom submission · 14 December 2026
+
+[Classroom release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.1-classroom) · [Installed acceptance](docs/evidence/classroom-final.md) · [Academic summary](docs/classroom-changes.md)
+
+- Keep the 0.8.1 engine and dependency set. The classroom VSIX replaces the older extension only in the profile where it is installed.
+- Retain ordinary identifiers in authorized context, mask confidential values and preserve editable suggestions when validation prevents application. Improve explanations, follow-ups, copyable examples and password guidance.
+- Offer saving before scanning modified inputs. Show clearer finding titles and retain the underlying rule and evidence.
+- Account for shifted observations and duplicate rules in AI comparisons. Distinguish simulation, approval, saved-file verification and undo. Explain remaining subprocess warnings.
+- Record 205 extension passes and 31 Extension Host passes with one opt-in skip. All four webview widths passed. Built-in TLS and YAML repairs were applied, rescanned and undone in a fresh classroom copy.
+
 ## 0.8.1 · 13 December 2026
 
 - Give every finding a visible fix or guidance action. Optional richer context includes ordinary names, selected argument literals and SQL templates. Keep secrets redacted and cloud requests subject to consent.

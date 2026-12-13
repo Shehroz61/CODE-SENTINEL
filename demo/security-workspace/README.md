@@ -9,7 +9,7 @@ fabricated and belongs to no account.
    **Overview → Readiness → Tools and AI status**.
 2. In **Findings**, search for `catalog_queries.py`. Expand **Sort, group
    and filter** to group by file.
-3. Open **Untrusted input reaches a SQL query**. Expand **Evidence graph**
+3. Open the `CS-SQL-TAINT` finding. Expand **Evidence graph**
    and select the source step in `catalog_input.py` or the sink step in
    `catalog_queries.py`. The nearby function with bound parameters is the
    safe comparison. Scan the active sink file and confirm the project still
@@ -19,7 +19,7 @@ fabricated and belongs to no account.
    of diagnostics, reports and assistance.
 5. Select **Preview built-in fix** for B501 on `tls_wrapper.py` or B506 on
    `yaml_loader.py`. Reject the preview once, then apply it and observe the
-   verification scan. Use **Findings → Undo last applied fix**. The Command
+   verification scan. Use **Code Sentinel: Undo Last Applied Fix** in the Command Palette. The Command
    Palette can also export the remediation receipt.
 6. Use **History → Export report** and choose Markdown, JSON or SARIF.
    Keep AI disabled for an offline walkthrough, or select an installed

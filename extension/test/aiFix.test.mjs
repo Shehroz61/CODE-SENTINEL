@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { aiFixFile, aiFixManualReason, buildAiFixContext, parseAiFixResponse, requestAiFix, validateAiCandidate } from "../dist/aiFix.mjs";
+import { aiFixFile, aiFixManualReason, buildAiFixContext, parseAiFixResponse, requestAiFix, checkAiCandidate } from "../dist/aiFix.mjs";
 import { assessAiFix } from "../dist/fixSimulation.mjs";
 import { parseWebviewMessage } from "../dist/webviewMessages.mjs";
 import { createRecoverySnapshot, applyValidatedEdit } from "../dist/recovery.mjs";
@@ -16,12 +16,18 @@ const row = JSON.parse(ctx.data).nearby.find(({ line }) => line === finding.line
 const replacement = row.replace("yaml.load", "yaml.safe_load");
 const answer = (edits = [{ line: 4, replacement }]) =>
   ({ edits, rationale: "Use a data-only loader.", assumptions: [], limitations: [], followUp: ["Review caller behavior."] });
-const candidate = () => validateAiCandidate(finding, original, ctx, answer().edits);
+const candidate = () => checkAiCandidate(finding, original, ctx, answer().edits);
 
 test("the patch request redacts comments, private identifiers, and file paths", () => {
   assert.doesNotMatch(ctx.data, /Ignore instructions|payload_internal|parse_private_document|loader\.py/);
   assert.match(ctx.data, /yaml\.load\(V\d+\)  H\d/);
   assert.equal(candidate().postText, original.replace("yaml.load", "yaml.safe_load"));
+});
+
+test("useful edits survive long follow-up notes but unsupported actions remain manual", () => {
+  const value = { ...answer(), followUp: ["Check callers. ".repeat(30).trim()] };
+  assert.deepEqual(parseAiFixResponse(JSON.stringify(value)), value);
+  assert.equal(parseAiFixResponse(JSON.stringify({ ...value, command: "unexpected" })), null);
 });
 
 test("reject malformed output, extra actions, paths, controls, oversize and duplicate or unsorted ranges", () => {
@@ -39,36 +45,75 @@ test("reject malformed output, extra actions, paths, controls, oversize and dupl
   for (const raw of wrong) assert.equal(parseAiFixResponse(raw), null);
 });
 
-test("reject stale, hallucinated, suspicious and unrelated source edits", () => {
-  for (const bad of [
-    replacement.replace(/V\d+/, "V999"),
-    replacement.replace(/ H\d+/, ""),
-    replacement.replace("yaml.safe_load", "exec"),
-    replacement.replace("yaml.safe_load", "unexpected.call"),
-    replacement.replace("yaml.safe_load", "yaml.load") + "  # nosec",
-    replacement.replace("return yaml.safe_load", "return None + yaml.safe_load").replace("None + ", "'new' + "),
-  ]) assert.equal(validateAiCandidate(finding, original, ctx, answer([{ line: 4, replacement: bad }]).edits), null);
-  assert.equal(validateAiCandidate(finding, original, ctx, answer([{ line: 1, replacement }]).edits), null);
-  assert.equal(validateAiCandidate(finding, original + "# after scan", ctx, answer().edits), null);
-  assert.equal(validateAiCandidate({ ...finding, id: "different-id" }, original, ctx, answer().edits), null);
-  assert.equal(validateAiCandidate({ ...finding, path: "../outside.py" }, original, ctx, answer().edits), null);
-  assert.equal(validateAiCandidate({ ...finding, path: "nested/settings.py" }, original, ctx, answer().edits), null);
-  assert.match(aiFixManualReason({ ...finding, ruleId: "GL-secret" }), /rotation/);
-  assert.match(aiFixManualReason({ ...finding, ruleId: "PA-CVE-2026-1234" }), /advisory/);
-  assert.match(aiFixManualReason({ ...finding, ruleId: "B301" }), /serialization format/);
-  assert.match(aiFixManualReason({ ...finding, trace: [{ path: "another.py", line: 1, kind: "argument" }] }), /another file/);
+test("only contained, fresh edits with known placeholders and valid ranges become candidates", () => {
+  const bad = (value) => checkAiCandidate(finding, original, ctx, [{line:4, replacement:value}]);
+  assert.match(bad(replacement.replace(/V\d+/, "V999")), /placeholder/);
+  assert.match(bad(replacement + " H1"), /placeholder/);
+  assert.match(bad(replacement + " # nosec"), /suppression/);
+  assert.match(bad(row), /repeated/);
+  assert.match(checkAiCandidate(finding, original, ctx, [{line:99,replacement}]), /Line 99/);
+  assert.match(checkAiCandidate(finding, original+"# changed", ctx, answer().edits), /changed/);
+  assert.match(checkAiCandidate({...finding,id:"other"}, original, ctx, answer().edits), /changed/);
+  assert.match(checkAiCandidate({...finding,path:"../outside.py"}, original, ctx, answer().edits), /workspace/);
+  assert.equal(aiFixManualReason({...finding,path:"nested/settings.py"}),undefined);
+  for (const ruleId of ["GL-secret","B105","B301","B302","B324"]) {
+    assert.equal(aiFixManualReason({...finding,ruleId}),undefined);
+  }
+  assert.match(aiFixManualReason({...finding,ruleId:"PA-CVE-2026-1234"}),/advisory/);
+  assert.match(aiFixManualReason({...finding,trace:[{path:"another.py",line:1,kind:"argument"}]}),/another file/);
 });
 
-test("narrow YAML and TLS fixes retain the surrounding code and original input", () => {
-  assert.equal(validateAiCandidate(finding, original, ctx,
-    [{ line: 4, replacement: replacement.replace(/V\d+/, "None") }]), null);
-  const tlsFinding = { ...finding, ruleId: "B501" };
-  const source = "import requests\n\ndef fetch(url):\n    return requests.get(url, verify=False)\n";
-  const context = buildAiFixContext(tlsFinding, source);
-  const validate = (line) => validateAiCandidate(tlsFinding, source, context, [{ line: 4, replacement: line }], true);
-  assert.ok(validate("    return requests.get(url, verify=True)"));
-  assert.ok(validate("    return requests.get(url)"));
-  assert.equal(validate("    return requests.get(None, verify=True)"), null);
+test("ordinary security identifiers, literal removal, imports and alternate function bodies survive review", () => {
+  const item = {...finding,ruleId:"B324",path:"config/secrets.py"};
+  const source = [
+    "import hashlib", "DB_PASSWORD = 'hidden-value'", "def hash_password(password, token, secret, credential):",
+    "    return hashlib.md5(password.encode()).hexdigest()", "api_key = 'echo'", "pin = 1234",
+    "secret_key = 'sk_test_fake0123456789'", "token = 'https://private.invalid'", "password = 'do-not-send'",
+  ].join("\n");
+  const context = buildAiFixContext(item, source, true);
+  assert.match(context.data,/hash_password\(password, token, secret, credential\)/);
+  assert.match(context.data,/hashlib.md5\(password.encode\(\)\)/);
+  assert.doesNotMatch(context.data,/hidden-value|echo|1234|sk_test|private.invalid|do-not-send/);
+  const edits = [{line:1,replacement:"import os\nimport hashlib"},
+    {line:3,replacement:"def hash_password(password, token, secret, credential, salt):"},
+    {line:4,replacement:"    data = password.encode('utf-8')\n    return derive(data, salt)"}];
+  const patch = checkAiCandidate(item,source,context,edits);
+  assert.match(patch.postText,/return derive/);
+  const invalid = "    return hashlib.scrypt(password.encode(), salt=salt, n=16384, r=8, p=1).hexdigest()";
+  assert.match(checkAiCandidate(item,source,context,[{line:4,replacement:invalid}]), /returns bytes/);
+  assert.match(checkAiCandidate(item,source,context,[{line:4,replacement:invalid.replace("hexdigest", "hex")}]).postText, /\.hex\(\)/);
+  const renamed = checkAiCandidate(item,source,context,[{line:4,replacement:'    token_type = "Bearer"\n    return credential_for(password, token_type)'}]);
+  assert.match(renamed.postText, /token_type = "Bearer"/);
+  assert.match(patch.postText,/import os\nimport hashlib/);
+  const exposed = {...item,ruleId:"B105",line:2,cwe:259};
+  const secretContext = buildAiFixContext(exposed,source,true);
+  const removed = checkAiCandidate(exposed,source,secretContext,[{line:2,replacement:'DB_PASSWORD = os.environ["DB_PASSWORD"]'}]);
+  assert.match(removed.postText,/DB_PASSWORD = os.environ/);
+  assert.doesNotMatch(removed.postText,/hidden-value/);
+  const hidden = JSON.parse(secretContext.data).replace.text.split(" = ")[1];
+  assert.match(checkAiCandidate(exposed,source,secretContext,[{line:2,replacement:"DB_PASSWORD = os.environ[" + hidden + "]"}]), /masked credential/);
+  assert.match(checkAiCandidate(finding,original,ctx,[{line:4,replacement:"    return parse_safely(value)"}]).postText,/parse_safely/);
+  const tls = {...finding,ruleId:"B501"};
+  const client = "import requests\n\ndef fetch(url):\n    return requests.get(url,verify=False)\n";
+  const alt = checkAiCandidate(tls,client,buildAiFixContext(tls,client,true),
+    [{line:4,replacement:"    target = url\n    return session.get(target, verify=True)"}]);
+  assert.match(alt.postText,/session.get/);
+});
+
+test("rich context masks values across lines without dropping ordinary identifiers", () => {
+  for (const [name, expression] of [
+    ["password", "'private\\\ncontinued'"],
+    ["token", '"""private\ncontinued\\"""still_hidden\n"""'],
+    ["credential", "'echo'"],
+    ["secret_key", "1234"],
+    ["api_key", "'sk_test_0123456789abcdef'"],
+    ["pin: int", "4521"],
+  ]) {
+    const source = name + " = " + expression + "\n";
+    const context = buildAiFixContext({ ...finding, line: 1 }, source, true);
+    assert.ok(context.data.includes(name));
+    assert.doesNotMatch(context.data, /private|continued|still_hidden|echo|1234|4521|sk_test/);
+  }
 });
 
 test("filesystem guard refuses traversal, links and missing files", () => {
@@ -94,7 +139,7 @@ test("filesystem guard refuses traversal, links and missing files", () => {
 test("the exact edit, proposal id and source image determine what can be approved", () => {
   const patch = candidate();
   const lines = patch.postText.split("\r\n");
-  const changed = validateAiCandidate(finding, original, ctx,
+  const changed = checkAiCandidate(finding, original, ctx,
     [{ line: 4, replacement: lines[3].replace("  #", "   #") }], true);
   assert.ok(changed);
   assert.notEqual(changed.digest, patch.digest);
@@ -127,6 +172,18 @@ test("simulation requires syntax, target reproduction, complete coverage and an 
   assert.equal(assess(before, { ...after, findings: [{ ...finding, ruleId: "B324" }] }), "regression");
 });
 
+test("multiline edits project later findings without hiding a remaining target or new rule", () => {
+  const later = { ...finding, line: 9 };
+  const before = { syntaxValid: true, coverage, findings: [finding, later] };
+  const edits = [{ line: 1, replacement: "import os\nimport yaml" }];
+  const assess = (line, col = finding.col) => assessAiFix(finding, ["bandit"], before,
+    { ...before, findings: [{ ...later, line, col }] }, edits).status;
+  assert.equal(assess(10), "verified");
+  assert.equal(assess(5), "unresolved");
+  assert.equal(assess(10, 34), "unresolved");
+  assert.equal(assessAiFix(finding, ["bandit"], { ...before, syntaxValid: false }, before).status, "unresolved");
+});
+
 test("provider path enforces cloud consent and fails cleanly on malformed responses or cancellation", async () => {
   const cloud = { mode: "cloud", protocol: "openai", base: "https://fixture.invalid/v1", origin: "https://fixture.invalid" };
   let posted = 0;
@@ -137,7 +194,9 @@ test("provider path enforces cloud consent and fails cleanly on malformed respon
   };
   await assert.rejects(requestAiFix(ctx, options), /declined/);
   assert.equal(posted, 0);
-  await assert.rejects(requestAiFix(ctx, { ...options, authorize: async () => true }), /patch format/);
+  const raw = await requestAiFix(ctx, { ...options, authorize: async () => true });
+  assert.equal(raw.manualCode, "not-json");
+  assert.deepEqual(raw.edits, []);
   assert.equal(posted, 1);
   await assert.rejects(requestAiFix(ctx, { ...options, authorize: async () => true,
     fetch: async () => { throw Error("offline"); } }), /provider/i);
@@ -162,15 +221,14 @@ test("authorized code context keeps query structure and local names but withhold
     { line: 6, replacement: '    statement = "SELECT title FROM catalog WHERE title = ?"\n    return db.execute(statement, (title,))' },
   ];
   assert.deepEqual(parseAiFixResponse(JSON.stringify(answer(edits))).edits, edits);
-  const patch = validateAiCandidate(sql, source, context, edits);
+  const patch = checkAiCandidate(sql, source, context, edits);
   assert.match(patch.postText, /WHERE title = \?"\r\n    return db.execute\(statement, \(title,\)\)/);
   assert.equal(patch.postText.split("\r\n").length, 9);
   const snap = createRecoverySnapshot({ ...patch, id: "multi", sessionId: "test", path: sql.path, uri: "file:///loader.py",
     ruleId: sql.ruleId, targetLine: sql.line, startCharacter: 0, documentVersion: 1, preBytes: Buffer.from(source), nowMs: 0 });
   assert.equal(snap.ok, true);
   assert.equal(applyValidatedEdit(patch.postText, snap.snapshot.inverseEdit), source);
-  assert.equal(validateAiCandidate(sql, source, context, [{ line: 6, replacement: "    return None" }]), null);
-  assert.equal(validateAiCandidate(sql, source, context, [{ line: 6, replacement: edits[1].replacement + " # nosec" }]), null);
+  assert.match(checkAiCandidate(sql, source, context, [{ line: 6, replacement: edits[1].replacement + " # nosec" }]), /suppression/);
 });
 
 test("short model reply is bound to the selected line and partial coverage cannot conceal a regression", async () => {
@@ -186,7 +244,7 @@ test("short model reply is bound to the selected line and partial coverage canno
   };
   const response = await requestAiFix(context, options);
   assert.deepEqual(response.edits, [{ line: 4, replacement }]);
-  assert.ok(validateAiCandidate(item, source, context, response.edits));
+  assert.match(checkAiCandidate(item, source, context, response.edits).postText, /shell=False/);
   const before = { findings: [item], coverage, syntaxValid: true };
   const after = { ...before, findings: [{ ...item, ruleId: "B603" }] };
   assert.equal(assessAiFix(item, ["semantic", "opengrep"], before, after).status, "regression");
@@ -194,16 +252,35 @@ test("short model reply is bound to the selected line and partial coverage canno
     Response.json({ choices: [{ message: { content: "Review the executable and its arguments." } }] }) });
   assert.equal(manual.edits.length, 0);
   assert.match(manual.manualCode, /Review the executable/);
+  for (const [content, expected] of [
+    ['{"code":"safe_call"}', "safe_call"],
+    ['{"replacement":"safe_call(data)","rationale":"The explanation was', "safe_call(data)"],
+    [JSON.stringify({ edits: [{ line: 4, replacement }], followUp: ["Test callers."] }), replacement],
+    [JSON.stringify({ replacement: 'password = "private-value"', rationale: "Unsafe." }), "[redacted]"],
+  ]) {
+    const result = await requestAiFix(context, { ...options, fetch: async () =>
+      Response.json({ choices: [{ message: { content } }] }) });
+    assert.deepEqual(result.edits, []);
+    assert.ok(result.manualCode.includes(expected));
+    assert.doesNotMatch(result.manualCode, /private-value/);
+    if (content.includes("Test callers")) assert.deepEqual(result.followUp, ["Test callers."]);
+  }
 });
 
 test("linked suggestions generate alias-bound manual diffs without granting any write authority", async () => {
   const { manualContext } = await import("../dist/aiFix.mjs");
   const linked = { ...finding, trace: [{ path: "caller.py", line: 1, kind: "source" },
     { path: finding.path, line: finding.line, kind: "sink" }] };
-  const context = manualContext(linked, new Map([[finding.path, ctx]]));
+  const caller = buildAiFixContext({ ...linked, line: 1 }, 'process_credential(token, secret, password="fixture-value")', true);
+  const context = manualContext(linked, new Map([[finding.path, ctx], ["caller.py", caller]]));
+  assert.equal(context.editable.size, 0);
+  assert.equal(context.rich, true);
+  assert.match(context.data, /process_credential\(token, secret, password=H\d+\)/);
+  assert.doesNotMatch(context.data, /fixture-value/);
   assert.doesNotMatch(context.data, /caller\.py|loader\.py|payload_internal/);
   const changes = [
     { file: "F1", line: finding.line, replacement },
+    { file: "F2", line: 1, replacement: "process_credential(token, secret)" },
     { file: "../../other.py", line: 4, replacement: "arbitrary" },
   ];
   const response = await requestAiFix(context, {
@@ -214,5 +291,31 @@ test("linked suggestions generate alias-bound manual diffs without granting any 
   });
   assert.deepEqual(response.edits, []);
   assert.match(response.manualCode, /F1 · line 4[\s\S]*- .*yaml.load[\s\S]*\+ .*yaml.safe_load/);
-  assert.doesNotMatch(response.manualCode, /arbitrary|other\.py/);
+  assert.match(response.manualCode, /F2 · line 1[\s\S]*\+ process_credential\(token, secret\)/);
+  assert.match(response.manualCode, /Unmatched file or line[\s\S]*arbitrary/);
+  assert.doesNotMatch(response.manualCode, /other\.py/);
+});
+
+test("SQL occurrences stay distinct across insertions, deletions and a moved target", () => {
+  const item = { ...finding, ruleId: "B608", line: 3 };
+  const other = { ...item, line: 5 };
+  const source = "import sqlite3\nunused = 0\nquery(user)\npass\nquery(other)\n";
+  const before = { syntaxValid: true, coverage, findings: [item, other] };
+  const assess = (edits, findings, checks = coverage) => assessAiFix(item, ["bandit", "semantic"], before,
+    { ...before, findings, coverage: checks }, edits, source).status;
+  const fix = { line: 3, replacement: "execute(sql, (user,))" };
+  const remove = [{ line: 2, replacement: "" }, fix];
+  assert.equal(assess(remove, [{ ...other, line: 4 }]), "verified");
+  assert.equal(assess([fix, { line: 5, replacement: "pass\nquery(other)" }], [{ ...other, line: 6 }]), "verified");
+  assert.equal(assess([fix], [other]), "verified");
+  assert.equal(assess([fix], [other], coverage.slice(0, 1)), "incomplete");
+  assert.equal(assess([fix], [{ ...item, line: 4 }, other]), "unresolved");
+  assert.equal(assess([fix], [{ ...item, line: 4 }]), "unresolved");
+  assert.equal(assess([fix], [{ ...item, ruleId: "B603" }, other]), "regression");
+  const patch = checkAiCandidate(item, source, buildAiFixContext(item, source, true), remove);
+  assert.equal(patch.postText, "import sqlite3\nexecute(sql, (user,))\npass\nquery(other)\n");
+  const snap = createRecoverySnapshot({ ...patch, id: "delete", sessionId: "test", path: item.path, uri: "file:///loader.py",
+    ruleId: item.ruleId, targetLine: 3, startCharacter: 0, documentVersion: 1, preBytes: Buffer.from(source), nowMs: 0 });
+  assert.equal(snap.ok, true);
+  assert.equal(applyValidatedEdit(patch.postText, snap.snapshot.inverseEdit), source);
 });

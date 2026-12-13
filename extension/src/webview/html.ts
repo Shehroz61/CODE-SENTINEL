@@ -246,7 +246,7 @@ export function renderWorkspaceHtml(
         <pre id="assistant-shape"></pre>
       </details>
       <div class="scan-actions" id="assistant-review-controls" hidden>
-        <button type="button" class="button button-secondary" id="assistant-review" aria-describedby="assistant-review-scope">Request second opinion</button>
+        <button type="button" class="button button-secondary" id="assistant-review" aria-describedby="assistant-review-scope">Review selected code</button>
         <p class="status-detail" id="assistant-review-scope">Uses the redacted selection and a current scanner observation if exactly one matches the selected lines.</p>
       </div>
       <p class="status-detail">Changing context starts a new conversation. Replies stay in this window session.</p>

@@ -54,14 +54,32 @@ async function scanCandidate(worker: EngineClient, validateSyntax: boolean) {
 
 /** Require the original observation and comparable syntax/scanner evidence on both images. */
 export function assessAiFix(finding: FindingView, required: readonly string[],
-    before: FixScanEvidence, after: FixScanEvidence): { status: "verified" | "incomplete" | "unresolved" | "regression"; message: string; scanners: string[] } {
+    before: FixScanEvidence, after: FixScanEvidence,
+    edits: readonly { line: number; replacement: string }[] = [], originalText?: string): { status: "verified" | "incomplete" | "unresolved" | "regression"; message: string; scanners: string[] } {
   const checked: string[] = [];
   const result = (status: "verified" | "incomplete" | "unresolved" | "regression", message: string) =>
     ({ status, message, scanners: checked });
-  if (before.syntaxValid !== true || after.syntaxValid !== true) {
+  if (after.syntaxValid !== true) {
     return result("incomplete", "Python syntax validation failed or the installed engine does not support it.");
   }
-  let incomplete = "";
+  let incomplete = before.syntaxValid === true ? "" : "The original Python syntax could not be validated.";
+  // Project only unchanged lines. A replaced line can survive inside a multiline
+  // replacement, but two identical copies cannot be matched unambiguously.
+  const lines = originalText?.split(/\r?\n/);
+  const projected = (line: number) => {
+    let offset = 0;
+    for (const edit of edits) {
+      if (edit.line > line) break;
+      const parts = edit.replacement === "" ? [] : edit.replacement.split("\n");
+      if (edit.line < line) offset += parts.length - 1;
+      else if (lines) {
+        const index = parts.indexOf(lines[line - 1]);
+        if (index < 0 || parts.lastIndexOf(lines[line - 1]) !== index) return null;
+        offset += index;
+      }
+    }
+    return line + offset;
+  };
   for (const scanner of scanners) {
     const first = before.coverage.filter(({ name }) => name === scanner);
     const second = after.coverage.filter(({ name }) => name === scanner);
@@ -70,7 +88,7 @@ export function assessAiFix(finding: FindingView, required: readonly string[],
     if (!needed) continue;
     if (first.length !== 1 || second.length !== 1 || first[0].status !== "complete" ||
         second[0].status !== "complete" || !first[0].version || first[0].version !== second[0].version) {
-      incomplete ||= "Comparable " + scanner + " coverage is required.";
+      incomplete ||= "Scanner comparison unavailable. " + scanner + " needs complete results from the same version before and after the change.";
       continue;
     }
     checked.push(scanner);
@@ -79,33 +97,44 @@ export function assessAiFix(finding: FindingView, required: readonly string[],
     incomplete ||= "The target scanner cannot be verified in a single-file simulation.";
   }
   const observations = [finding, ...(finding.related ?? [])];
+  const targets = new Set<Finding>();
   for (const target of observations) {
     const matches = ({ ruleId, line, col }: Finding) => ruleId === target.ruleId && line === target.line && col === target.col;
     const original = before.findings.filter(({ ruleId }) => ruleId === target.ruleId);
     const remaining = after.findings.filter(({ ruleId }) => ruleId === target.ruleId);
-    if (original.filter(matches).length !== 1) {
+    const matched = original.filter(matches);
+    for (const entry of matched) targets.add(entry);
+    if (matched.length !== 1) {
       incomplete ||= "The original " + target.ruleId + " finding could not be reproduced unambiguously.";
       if (!remaining.length) continue;
     }
-    if (remaining.length >= original.length || remaining.some(({ line }) => line === target.line)) {
+    if (remaining.length >= original.length) {
       return result("unresolved", "The target " + target.ruleId + " finding remains or may have moved.");
     }
   }
+  // Multiline edits move later observations. Match only their exact projected locations.
   const observed = new Map<string, number>();
   const key = (entry: Finding) => JSON.stringify([entry.ruleId, entry.line, entry.col, entry.cwe, entry.message]);
   for (const entry of before.findings) {
-    const id = key(entry);
+    const line = projected(entry.line);
+    if (line === null || targets.has(entry)) continue;
+    const id = key({ ...entry, line });
     observed.set(id, (observed.get(id) ?? 0) + 1);
   }
   for (const entry of after.findings) {
     const id = key(entry);
     const count = observed.get(id) ?? 0;
-    if (count < 1) return result("regression", "The candidate introduces " + entry.ruleId + " at line " + entry.line +
-      (entry.ruleId === "B603" ? ". Review executable selection and arguments using the manual guidance." : "."));
+    if (count < 1) {
+      if (observations.some((target) => entry.ruleId === target.ruleId))
+        return result("unresolved", "The " + entry.ruleId + " warning at line " + entry.line + " may be the original finding at a new location. Review the change.");
+      return result("regression", "Review " + entry.ruleId + " at line " + entry.line +
+        (entry.ruleId === "B603" ? ". Even without a shell, an unexpected executable or unsafe option can change what runs. Check the executable path and allowed arguments." :
+          ". This warning could not be matched to an existing finding. Edit the fix and simulate again."));
+    }
     observed.set(id, count - 1);
   }
   if (incomplete) return result("incomplete", incomplete);
-  return result("verified", "The target is absent and the comparable scanners found no new observations. Runtime behavior still needs review.");
+  return result("verified", "Security checks passed. The finding cleared and no new warnings appeared.");
 }
 
 interface IsolatedFixOptions {

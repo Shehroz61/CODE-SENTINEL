@@ -227,13 +227,18 @@ function checks(baseline) {
       expect(window.sent.at(-1).type === "generateAiFix" && byId("manual-fix-guidance").textContent.includes("rotate"),
         "Credential findings must retain both AI and built-in rotation guidance");
       const token = "a".repeat(64);
+      send({ ...state, aiFix: { id: "one", phase: "manual", message: "Manual review", manualCode: "safe_call(data)" } });
+      const manualCode = document.querySelector("textarea.manual-code");
+      expect(manualCode && !manualCode.readOnly && manualCode.value === "safe_call(data)", "Missing editable manual suggestion");
+      manualCode.value = "safe_call(other)";
+      expect(!byId("applyAiFix"), "A manual suggestion must not have an apply button");
       const aiFix = { id: "one", phase: "candidate", token, message: "AI candidate", rationale: "Safer loader" };
       send({ ...state, aiFix });
       expect(byId("applyAiFix").disabled, "A candidate could apply before simulation or diff review");
       click("copyAiFix");
       expect(window.sent.at(-1).type === "copyAiFix" && window.sent.at(-1).token === token, "Copy targets the current proposal");
       send({ ...state, aiFix: { ...aiFix, unverified: true, reviewed: true } });
-      expect(!byId("applyAiFix").disabled && byId("applyAiFix").textContent.includes("unverified"), "Missing explicit unverified path");
+      expect(!byId("applyAiFix").disabled && byId("applyAiFix").textContent === "Apply changes" && byId("finding-detail").textContent.includes("No completed comparison"), "Missing explicit unverified path");
       send({ ...state, aiFix: { ...aiFix, reviewed: true, verified: false, unverified: false } });
       expect(byId("applyAiFix").disabled, "A simulation regression could be applied");
       click("openAiFix");
@@ -276,7 +281,7 @@ function checks(baseline) {
         checks: [{ name: "semantic", before: "partial", after: "partial", comparable: false, beforeFindings: 1, afterFindings: 1 }],
         added: { groups: 0, locations: [] }, removed: { groups: 1, locations: [{ ruleId: "B506", line: 5, count: 1 }] },
       } } });
-      expect(byId("finding-detail").textContent.includes("No longer reported in the candidate"), "Candidate result was missing");
+      expect(byId("finding-detail").textContent.includes("No longer reported after the change"), "Candidate result was missing");
       expect(document.activeElement.id === "simulate-fix", "Simulation completion did not restore focus");
       expect(byId("finding-detail").textContent.includes("Project-wide analysis") &&
         byId("finding-detail").textContent.includes("excluded from delta"), "Simulation scope or partial coverage was missing");
@@ -305,6 +310,14 @@ function checks(baseline) {
     }
     const answer = { task: "explain", subject: "one", message: "Answer belongs to one", source: "deterministic",
       model: null, proposal: false, sections: [], evidence: [] };
+    if (!baseline) {
+      const example = "def safe():\n    return '<img src=x onerror=alert(1)>'";
+      send({ ...state, ai: { ...ai, result: { ...answer, task: "conversation", message: "", source: "local", model: "test",
+        sections: [{kind: "answer", text: "```python\n" + example + "\n```", references: []}] } } });
+      const code = document.querySelector(".answer-code");
+      expect(code?.textContent === example && !code.querySelector("img"), "Code example was changed or interpreted as markup");
+      expect(!byId("finding-detail").querySelector(".reference-list"), "Empty evidence list");
+    }
     send({ ...state, ai: { ...ai, result: answer } });
     rows().find(({ dataset }) => dataset.id === "two").click();
     const misplacedAnswer = !byId("ai-project-result").hidden;
