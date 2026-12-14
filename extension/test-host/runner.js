@@ -326,16 +326,24 @@ async function run() {
     return finish(1, "activation failed; later checks cannot run");
   }
 
+  const hasNativeSqlScan = !!process.env.SENTINEL_OPENGREP;
+  const t01Count = hasNativeSqlScan ? 4 : 2;
+  function assertT01(diagnostics) {
+    assert.equal(diagnostics.length, t01Count, JSON.stringify(diagnostics.map(describe)));
+    const linesFor = (code) => diagnostics.filter((d) => d.code === code)
+      .map((d) => d.range.start.line + 1).sort((a, b) => a - b);
+    assert.deepEqual(linesFor("B608"), [17, 23]);
+    if (hasNativeSqlScan) {
+      assert.deepEqual(linesFor("OG-python_sql_rule-hardcoded-sql-expression"), [18, 24]);
+    }
+  }
   let t01Uri;
   await testCase("T01 scan feeds the Problems panel two B608 diagnostics", async () => {
     t01Uri = await openAndScan(T01);
-    const diagnostics = sentinelDiagnostics(t01Uri);
-    const rendered = diagnostics.map(describe);
-    assert.equal(
-      diagnostics.length,
-      2,
-      "expected 2 diagnostics, got " + diagnostics.length + ": " + JSON.stringify(rendered)
-    );
+    const all = sentinelDiagnostics(t01Uri);
+    assertT01(all);
+    const diagnostics = all.filter((item) => item.code === "B608");
+    const rendered = all.map(describe);
     const lines = diagnostics.map((diagnostic) => diagnostic.range.start.line + 1).sort((a, b) => a - b);
     assert.deepEqual(lines, [17, 23], "unexpected finding lines: " + JSON.stringify(rendered));
     for (const diagnostic of diagnostics) {
@@ -408,13 +416,8 @@ async function run() {
   await testCase("a repeated scan replaces diagnostics instead of duplicating them", async () => {
     await vscode.commands.executeCommand(SCAN_COMMAND);
     const diagnostics = sentinelDiagnostics(t01Uri);
-    assert.equal(
-      diagnostics.length,
-      2,
-      "a second scan produced " + diagnostics.length + " diagnostics: " +
-        JSON.stringify(diagnostics.map(describe))
-    );
-    return "still 2 diagnostics after a second scan";
+    assertT01(diagnostics);
+    return diagnostics.length + " diagnostics in the same locations after a second scan";
   });
 
   await testCase("scanning another file clears its own stale entry and leaves T01 intact", async () => {
@@ -426,13 +429,8 @@ async function run() {
       "the clean fixture should have no findings: " + JSON.stringify(clean.map(describe))
     );
     const still = sentinelDiagnostics(t01Uri);
-    assert.equal(
-      still.length,
-      2,
-      "T01 diagnostics changed while scanning another file: " +
-        JSON.stringify(still.map(describe))
-    );
-    return "T03 has 0 diagnostics, T01 keeps 2";
+    assertT01(still);
+    return "T03 has 0 diagnostics while T01 keeps " + still.length;
   });
 
   await testCase("a concurrent scan is rejected without spawning a second engine", async () => {
@@ -463,14 +461,9 @@ async function run() {
         JSON.stringify(after)
     );
     const diagnostics = sentinelDiagnostics(uriFor(T01));
-    assert.equal(
-      diagnostics.length,
-      2,
-      "the accepted scan should still have produced its two diagnostics: " +
-        JSON.stringify(diagnostics.map(describe))
-    );
+    assertT01(diagnostics);
     return "rejection message observed; engine processes before " + before.length +
-      ", after " + after.length + "; diagnostics still 2";
+      ", after " + after.length + "; diagnostics still " + diagnostics.length;
   });
 
   await testCase(
@@ -539,15 +532,10 @@ async function run() {
   await testCase("a scan after cancellation starts a fresh engine", async () => {
     const uri = await openAndScan(T01);
     const diagnostics = sentinelDiagnostics(uri);
-    assert.equal(
-      diagnostics.length,
-      2,
-      "the engine was not usable again after cancellation: " +
-        JSON.stringify(diagnostics.map(describe))
-    );
+    assertT01(diagnostics);
     const lines = await ourEngineProcesses();
     assert.ok(lines.length >= 1, "no engine process is running for the new client");
-    return "2 diagnostics from the fresh engine; processes: " + lines.join(" ; ");
+    return diagnostics.length + " diagnostics from the fresh engine; processes: " + lines.join(" ; ");
   });
 
   await testCase("an invalid interpreter fails as a startup error and recovers", async () => {
@@ -597,11 +585,7 @@ async function run() {
     // Recovery: the failed client must not poison the next scan.
     const uri = await openAndScan(T01);
     const diagnostics = sentinelDiagnostics(uri);
-    assert.equal(
-      diagnostics.length,
-      2,
-      "the scan after a startup failure did not work: " + JSON.stringify(diagnostics.map(describe))
-    );
+    assertT01(diagnostics);
     return interception.available
       ? "error notification: " + JSON.stringify(added[0]) + "; next scan recovered"
       : "next scan recovered after the startup failure (notification text not observable)";
@@ -692,12 +676,7 @@ async function run() {
     await vscode.commands.executeCommand("codeSentinel.scanProject");
 
     const t01 = sentinelDiagnostics(uriFor(T01));
-    assert.equal(
-      t01.length,
-      2,
-      "project scan should include T01's two findings: " +
-        JSON.stringify(t01.map(describe))
-    );
+    assertT01(t01);
     const clean = sentinelDiagnostics(uriFor(T03));
     assert.equal(
       clean.length,
@@ -705,7 +684,7 @@ async function run() {
       "the clean fixture should stay clean after a project scan: " +
         JSON.stringify(clean.map(describe))
     );
-    return "T01 has 2 diagnostics, T03 has 0 after a project scan";
+    return "T01 has " + t01.length + " diagnostics and T03 has 0 after a project scan";
   });
 
   await testCase("project report exports measured coverage and does not overwrite an existing file", async () => {
@@ -737,8 +716,9 @@ async function run() {
       }
       assert.ok(report.coverage.scanned >= 3);
       const findings = report.findings.filter((finding) => finding.path === T01);
-      assert.equal(findings.length, 2);
-      assert.ok(findings.every((finding) => finding.ruleId === "B608" && !("message" in finding)));
+      assert.equal(findings.length, t01Count);
+      assert.deepEqual(findings.filter((finding) => finding.ruleId === "B608").map(({ line }) => line), [17, 23]);
+      assert.ok(findings.every((finding) => !("message" in finding)));
       assert.ok(findings.every((finding) => /^[a-f0-9]{64}$/.test(finding.fingerprint)));
       const crossPath = "benchmark/receiver-provenance/storage.py";
       const flow = report.findings.find((item) => item.path === crossPath && item.ruleId === "CS-SQL-TAINT");
@@ -791,7 +771,7 @@ async function run() {
     const document = await vscode.workspace.openTextDocument(uri);
     const editor = await vscode.window.showTextDocument(document);
     const before = sentinelDiagnostics(uri);
-    assert.equal(before.length, 2);
+    assertT01(before);
     editor.selection = new vscode.Selection(before[0].range.start, before[0].range.start);
     const originalInput = vscode.window.showInputBox;
     const originalPick = vscode.window.showQuickPick;
@@ -802,16 +782,16 @@ async function run() {
         return undefined;
       };
       await vscode.commands.executeCommand("codeSentinel.toggleActiveSuppression");
-      assert.equal(sentinelDiagnostics(uri).length, 2);
+      assertT01(sentinelDiagnostics(uri));
       vscode.window.showInputBox = async () => reason;
       await vscode.commands.executeCommand("codeSentinel.toggleActiveSuppression");
-      assert.equal(sentinelDiagnostics(uri).length, 1);
+      assert.equal(sentinelDiagnostics(uri).length, t01Count - 1);
 
       const location = path.dirname(RESULTS_FILE);
       reportDestination = vscode.Uri.file(path.join(location, "suppressed-report.json"));
       await vscode.commands.executeCommand("codeSentinel.exportProjectReport");
       const json = JSON.parse(fs.readFileSync(reportDestination.fsPath, "utf8"));
-      assert.equal(json.findings.filter((finding) => finding.path === T01).length, 2);
+      assert.equal(json.findings.filter((finding) => finding.path === T01).length, t01Count);
       const finding = json.findings.find((entry) => entry.path === T01 && entry.suppression);
       assert.equal(finding.suppression.reason, reason);
       assert.equal(finding.suppression.fingerprint, finding.fingerprint);
@@ -830,7 +810,7 @@ async function run() {
         return items[0];
       };
       await vscode.commands.executeCommand("codeSentinel.manageSuppressions");
-      assert.equal(sentinelDiagnostics(uri).length, 2);
+      assertT01(sentinelDiagnostics(uri));
       return "reason required; SQLite record restored from the manager; active scan, history, and SARIF maintained";
     } finally {
       vscode.window.showInputBox = originalInput;
@@ -1152,13 +1132,8 @@ async function run() {
   await testCase("M7 scanning recovers after a cancelled project scan", async () => {
     const uri = await openAndScan(T01);
     const diagnostics = sentinelDiagnostics(uri);
-    assert.equal(
-      diagnostics.length,
-      2,
-      "the engine was not usable again after a cancelled project scan: " +
-        JSON.stringify(diagnostics.map(describe))
-    );
-    return "2 diagnostics from a fresh engine after project cancellation";
+    assertT01(diagnostics);
+    return diagnostics.length + " diagnostics from a fresh engine after project cancellation";
   });
 
   await testCase("M8 remediation commands are registered in the host", async () => {

@@ -254,6 +254,12 @@ test("project discovery rejects generated and environment directories explicitly
   assert.equal(isExcludedProjectPath("dist/x.py"), true);
   assert.equal(isExcludedProjectPath("pkg/__pycache__/x.py"), true);
   assert.equal(isExcludedProjectPath("BUILD/x.py"), true, "segment matching is case-insensitive");
+  assert.equal(isExcludedProjectPath(".git/config"), false);
+  assert.equal(isExcludedProjectPath(".git/objects/ab/cd"), true);
+  assert.equal(isExcludedProjectPath("nested/.git/config"), true);
+  assert.deepEqual(selectProjectFiles([".git-credentials", ".env.prod", "id_rsa", "payload.bin",
+    ".git/config", ".git/objects/12/345", "models/model.json"]).files,
+    [".env.prod", ".git-credentials", ".git/config", "id_rsa"]);
 
   const selection = selectProjectFiles(
     [

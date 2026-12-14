@@ -2,3 +2,15 @@ title = "Code Sentinel working-tree secret detection"
 
 [extend]
 useDefault = true
+
+[[rules]]
+id = "sentinel-literal-password"
+description = "Literal application password or signing secret"
+regex = '''(?im)^\s*(?:[A-Z0-9]+_)*(?:PASSWORD|SECRET|SECRET_KEY|API_KEY|AUTH_TOKEN|ACCESS_TOKEN)\s*[:=]\s*["']([^"'\s]{6,128})["']'''
+secretGroup = 1
+
+[[rules]]
+id = "sentinel-url-password"
+description = "Password embedded in connection URL"
+regex = '''(?i)\b(?:https?|postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqps?)://[^\s:/@'"]+:([^\s/@'"]{4,128})@'''
+secretGroup = 1

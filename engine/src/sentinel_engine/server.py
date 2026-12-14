@@ -64,12 +64,14 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
+from pathlib import Path
 import warnings
 from typing import Any, Callable, Optional
 
 from . import protocol
 from .adapters.bandit import BanditAdapter, ScannerUnavailable
 from .adapters.suite import ScannerSuite, is_supported
+from .native_tools import SetupError, safe_file
 from .findings import sort_findings
 from .history import access_history
 from . import __version__
@@ -475,7 +477,8 @@ class EngineServer:
             candidate = raw_path
             if not os.path.isabs(candidate):
                 candidate = os.path.join(self._workspace, candidate)
-            candidate = os.path.realpath(os.path.normpath(candidate))
+            lexical_path = os.path.normpath(candidate)
+            candidate = os.path.realpath(lexical_path)
             inside = self._within_workspace(candidate)
         except (OSError, ValueError):
             # V3 fails closed: without a resolved, contained path there is no
@@ -507,7 +510,11 @@ class EngineServer:
                 "file type is outside the scanner scope" if all_scanners else "only .py files are scanned",
             )
         try:
-            size = os.path.getsize(candidate)
+            size = safe_file(Path(lexical_path)).st_size if all_scanners else os.path.getsize(candidate)
+        except SetupError:
+            return None, protocol.error_response(
+                request_id, protocol.SCAN_NOT_PYTHON, "linked paths are outside the scanner scope"
+            )
         except OSError:
             return None, protocol.error_response(
                 request_id,
@@ -522,6 +529,14 @@ class EngineServer:
             )
 
         relative = os.path.relpath(candidate, self._workspace).replace("\\", "/")
+        if all_scanners and not candidate.lower().endswith(".py"):
+            try:
+                with open(candidate, "rb") as source:
+                    binary = b"\x00" in source.read(MAX_SCAN_BYTES + 1)
+            except OSError:
+                return None, protocol.error_response(request_id, protocol.SCAN_NOT_A_FILE, "path could not be read")
+            if binary:
+                return None, protocol.error_response(request_id, protocol.SCAN_NOT_PYTHON, "binary file is outside the scanner scope")
         return _Target(candidate, relative, all_scanners, audit_enabled), None
 
     def _within_workspace(self, candidate: str) -> bool:

@@ -3,6 +3,9 @@ rules:
     languages: [python]
     severity: WARNING
     message: Use a safe YAML loader for untrusted data.
+    metadata:
+      cwe: CWE-502
+      shortDescription: Unsafe YAML loader
     pattern-either:
       - pattern: yaml.load($DATA)
       - pattern: yaml.unsafe_load(...)
@@ -10,6 +13,83 @@ rules:
     languages: [python]
     severity: WARNING
     message: Keep TLS certificate verification enabled.
+    metadata:
+      cwe: CWE-295
+      shortDescription: Certificate verification disabled
     pattern-either:
       - pattern: requests.get(..., verify=False, ...)
       - pattern: requests.post(..., verify=False, ...)
+      - pattern: requests.request(..., verify=False, ...)
+      - pattern: httpx.get(..., verify=False, ...)
+      - pattern: httpx.Client(..., verify=False, ...)
+      - pattern: httpx.AsyncClient(..., verify=False, ...)
+  - id: python-jwt-verification-disabled
+    languages: [python]
+    severity: ERROR
+    message: Verify JWT signatures using an allowlist of expected algorithms.
+    metadata:
+      cwe: CWE-347
+      shortDescription: JWT signature verification disabled
+    pattern-either:
+      - pattern: 'jwt.decode(..., options={"verify_signature": False, ...}, ...)'
+      - pattern: jwt.decode(..., verify=False, ...)
+  - id: python-tls-context-disables-checks
+    languages: [python]
+    severity: ERROR
+    message: Keep server certificate and hostname checks enabled in TLS client contexts.
+    metadata:
+      cwe: CWE-295
+      shortDescription: TLS client context disables verification
+    patterns:
+      - pattern-inside: |
+          $CTX = ssl.create_default_context(...)
+          ...
+      - pattern-either:
+          - pattern: $CTX.verify_mode = ssl.CERT_NONE
+          - pattern: $CTX.check_hostname = False
+  - id: python-open-concatenated-path
+    languages: [python]
+    severity: WARNING
+    message: Resolve user-selected paths against the intended directory and validate that they stay inside it.
+    metadata:
+      cwe: CWE-22
+      shortDescription: Concatenated path passed to open
+    patterns:
+      - pattern-inside: |
+          $PATH = $BASE + $PART
+          ...
+      - pattern: open($PATH, ...)
+      - metavariable-regex:
+          metavariable: $BASE
+          regex: ^['"].*/['"]$
+      - metavariable-regex:
+          metavariable: $PART
+          regex: ^[a-zA-Z_][\w]*$
+  - id: python-explicit-insecure-cookie
+    languages: [python]
+    severity: WARNING
+    message: Enable the Secure and HttpOnly flags for sensitive cookies.
+    metadata:
+      cwe: CWE-614
+      shortDescription: Cookie explicitly disables Secure
+    pattern-either:
+      - pattern: $APP.config["SESSION_COOKIE_SECURE"] = False
+      - pattern: SESSION_COOKIE_SECURE = False
+      - pattern: CSRF_COOKIE_SECURE = False
+  - id: python-flask-template-from-input
+    languages: [python]
+    severity: ERROR
+    message: Render a fixed template and pass user input as template data.
+    metadata:
+      cwe: CWE-1336
+      shortDescription: Request input used as template source
+    mode: taint
+    pattern-sources:
+      - pattern-either:
+          - pattern: flask.request.args.get(...)
+          - pattern: flask.request.form.get(...)
+          - pattern: flask.request.values.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: flask.render_template_string($TEMPLATE, ...)
+          - focus-metavariable: $TEMPLATE

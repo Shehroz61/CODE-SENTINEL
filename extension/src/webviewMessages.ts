@@ -11,6 +11,7 @@
 import { AI_FINDING_TASKS, AI_MODES, MAX_QUESTION_LENGTH, OLLAMA_ACTIONS, SETUP_COMPONENTS, type AiFindingTask, type OllamaAction, type AiMode, type SetupComponentName, type WebviewMessage } from "./types";
 import { validModel } from "./aiProvider";
 import { IMPACT_CALLER_LIMIT, IMPACT_EDGE_LIMIT } from "./impactModel";
+import { SCAN_MODES, SCAN_SCOPES, type ScanMode, type ScanScope } from "./types";
 
 const MAX_ID_LENGTH = 4096;
 
@@ -36,6 +37,10 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | null {
   }
 
   switch (type) {
+    case "runSecurityScan":
+      return Object.keys(value).length === 3 && SCAN_MODES.includes(value.mode as ScanMode) &&
+        SCAN_SCOPES.includes(value.scope as ScanScope)
+        ? { type, mode: value.mode as ScanMode, scope: value.scope as ScanScope } : null;
     case "ready":
     case "scanProject":
     case "cancelScan":

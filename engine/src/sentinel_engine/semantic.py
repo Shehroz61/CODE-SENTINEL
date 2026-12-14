@@ -11,7 +11,7 @@ from typing import Callable
 
 from .findings import Finding
 
-VERSION = "6"
+VERSION = "7"
 MAX_MODULES = 16
 MAX_BYTES = 128 * 1024
 MAX_NODES = 6000
@@ -24,6 +24,21 @@ EXCLUDED = {".git", ".sentinel", ".venv", "venv", ".verify", ".codex", ".freebuf
 COMMAND_CALLS = {"subprocess.run", "subprocess.call", "subprocess.Popen", "subprocess.check_call", "subprocess.check_output"}
 FLASK_INPUT = {"flask.request.args", "flask.request.form", "flask.request.values", "flask.request.json"}
 FLASK_GETTERS = {name + ".get" for name in FLASK_INPUT}
+DJANGO_INPUT = {"GET", "POST", "COOKIES", "headers"}
+FLOW_RULES = {
+    22: ("PATH", "Untrusted input reaches a file path", "medium"),
+    78: ("COMMAND", "Potential command injection", "high"),
+    79: ("HTML", "Untrusted input marked safe for HTML", "medium"),
+    89: ("SQL", "Potential SQL injection", "high"),
+    94: ("CODE", "Untrusted input reaches Python evaluation", "high"),
+    502: ("DESERIALIZATION", "Untrusted data reaches executable deserialization", "high"),
+    601: ("REDIRECT", "Untrusted input controls a redirect", "medium"),
+    918: ("HTTP", "Untrusted input controls a request URL", "medium"),
+}
+PATH_CALLS = {"open", "io.open", "os.open", "flask.send_file"}
+DESERIALIZERS = {"pickle.load", "pickle.loads", "dill.load", "dill.loads", "marshal.load", "marshal.loads", "yaml.unsafe_load"}
+HTTP_CALLS = {f"{module}.{method}" for module in ("requests", "httpx")
+              for method in ("get", "post", "put", "patch", "delete", "head", "options")} | {"urllib.request.urlopen"}
 TEXT_METHODS = {"strip", "lstrip", "rstrip", "lower", "upper"}
 SQLITE_SINKS = {"execute", "executemany", "executescript"}
 OPAQUE_BLOCKS = (ast.With, ast.For, ast.While, ast.Try, ast.TryStar)
@@ -240,6 +255,9 @@ class Analyzer:
             name, level = self.reference(subject, module, env)
             if level == 0 and (name == "sys.argv" or name in FLASK_INPUT):
                 return Value((Step(module.relative, node.lineno, "source"),))
+            if (isinstance(subject, ast.Attribute) and subject.attr in DJANGO_INPUT
+                    and isinstance(subject.value, ast.Name) and env.get(subject.value.id, EMPTY).kind == "django-request"):
+                return Value((Step(module.relative, node.lineno, "source"),), "django-input")
             if isinstance(node, ast.Subscript):
                 base = self.expression(node.value, module, env)
                 index = self.expression(node.slice, module, env)
@@ -269,12 +287,9 @@ class Analyzer:
             return
         if len(self.flows) >= MAX_FINDINGS:
             raise BudgetReached
-        if cwe == 89:
-            rule, title = "CS-SQL-TAINT", "Potential SQL injection"
-        else:
-            rule, title = "CS-COMMAND-TAINT", "Potential command injection"
-        finding = Finding(path=module.relative, ruleId=rule, ruleName=title,
-                          severity="high", confidence=confidence, cwe=cwe,
+        family, title, severity = FLOW_RULES[cwe]
+        finding = Finding(path=module.relative, ruleId=f"CS-{family}-TAINT", ruleName=title,
+                          severity=severity, confidence=confidence, cwe=cwe,
                           message="The supported syntax model inferred a flow from external input to this operation.",
                           line=node.lineno, col=node.col_offset)
         self.flows[key] = (finding, advance(trace, Step(module.relative, node.lineno, "sink")))
@@ -289,6 +304,19 @@ class Analyzer:
             return Value((Step(module.relative, node.lineno, "source"),), "text")
         if level == 0 and name in {"os.system", "os.popen"}:
             self.report(node, module, 78, first.trace)
+            return EMPTY
+        if level == 0 and (name in PATH_CALLS or name in DESERIALIZERS or name in {"eval", "exec"}):
+            if name not in module.functions:
+                weakness = 22 if name in PATH_CALLS else 502 if name in DESERIALIZERS else 94
+                self.report(node, module, weakness, (first if values else keywords.get("file", EMPTY)).trace)
+                return EMPTY
+        if level == 0 and name in HTTP_CALLS | {"requests.request", "httpx.request"}:
+            position = int(name in {"requests.request", "httpx.request"})
+            positional = values[position] if len(values) > position else EMPTY
+            self.report(node, module, 918, keywords.get("url", positional).trace)
+            return EMPTY
+        if level == 0 and name in {"flask.redirect", "django.shortcuts.redirect", "markupsafe.Markup", "django.utils.safestring.mark_safe"}:
+            self.report(node, module, 601 if name.endswith(".redirect") else 79, first.trace)
             return EMPTY
         if level == 0 and name in COMMAND_CALLS:
             args = first if values else keywords.get("args", EMPTY)
@@ -332,6 +360,8 @@ class Analyzer:
                 return EMPTY
             if receiver.kind == "text" and attr in TEXT_METHODS:
                 return Value(receiver.trace or trace, "text")
+            if receiver.kind == "django-input" and attr in {"get", "getlist"}:
+                return Value(receiver.trace, "text")
             trace = trace or receiver.trace
 
         if sqlite_callable == "sqlite-cursor-factory":
@@ -428,10 +458,9 @@ class Analyzer:
                 # same connection. Other context managers stay opaque.
                 if isinstance(node, ast.With) and len(node.items) == 1 and branch_depth < MAX_BRANCH_DEPTH:
                     item = node.items[0]
-                    if isinstance(item.optional_vars, ast.Name):
-                        receiver = self.expression(item.context_expr, module, env)
-                        if receiver.kind == "sqlite-connection":
-                            self.block(node.body, module, {**env, item.optional_vars.id: receiver}, branch_depth + 1)
+                    receiver = self.expression(item.context_expr, module, env)
+                    if isinstance(item.optional_vars, ast.Name) and receiver.kind == "sqlite-connection":
+                        self.block(node.body, module, {**env, item.optional_vars.id: receiver}, branch_depth + 1)
                 if not self.skip_opaque_block(node, env):
                     return EMPTY
             elif isinstance(node, ast.If):
@@ -520,7 +549,9 @@ class Analyzer:
                     argument.arg: Value(kind="sqlite-annotated")
                     if argument.annotation and self.reference(argument.annotation, module, {}) in {
                         ("sqlite3.Cursor", 0), ("sqlite3.Connection", 0)
-                    } else EMPTY
+                    } else Value(kind="django-request")
+                    if argument.annotation and self.reference(argument.annotation, module, {}) == ("django.http.HttpRequest", 0)
+                    else EMPTY
                     for argument in params
                 }
                 key = (module.path, function.name)

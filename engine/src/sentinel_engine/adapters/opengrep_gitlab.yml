@@ -1,0 +1,491 @@
+# MIT (c) GitLab Inc. See opengrep_gitlab_LICENSE.txt.
+# Curated from qodana/opengrep-sast-rules at ef50bd41b9200455901676fa816c9597e5b3b3a0.
+# Messages and metadata shortened for Code Sentinel. Rule IDs and patterns retained.
+rules:
+- id: python_crypto_rule-hash-md5
+  languages:
+  - python
+  message: MD5 is unsuitable for security decisions. Use a salted password KDF for
+    passwords.
+  metadata:
+    cwe: CWE-327
+    shortDescription: Use of a broken or risky cryptographic algorithm
+    security-severity: Medium
+    upstream: crypto/rule-hash-md5.yml
+  pattern: hashlib.md5(...)
+  severity: WARNING
+- id: python_crypto_rule-hash-sha1
+  languages:
+  - python
+  message: SHA-1 is unsuitable for security decisions. Use a salted password KDF for
+    passwords.
+  metadata:
+    cwe: CWE-327
+    shortDescription: Use of a broken or risky cryptographic algorithm
+    security-severity: Medium
+    upstream: crypto/rule-hash-sha1.yml
+  pattern: hashlib.sha1(...)
+  severity: WARNING
+- id: python_crypto_rule-hashlib-new-insecure-functions
+  languages:
+  - python
+  message: Choose a modern hash algorithm, or a password KDF for password storage.
+  metadata:
+    cwe: CWE-327
+    shortDescription: Use of a broken or risky cryptographic algorithm
+    security-severity: Medium
+    upstream: crypto/rule-hashlib-new-insecure-functions.yml
+  patterns:
+  - pattern-either:
+    - pattern: hashlib.new("=~/[M|m][D|d][4|5]/", ...)
+    - pattern: hashlib.new(..., name="=~/[M|m][D|d][4|5]/", ...)
+    - pattern: hashlib.new('sha1')
+    - pattern: hashlib.new(..., name='SHA1')
+    - pattern: hashlib.new('sha', string='test')
+    - pattern: hashlib.new(name='SHA', string='test')
+  severity: WARNING
+- id: python_crypto_rule-cipher-modes
+  languages:
+  - python
+  message: Use authenticated encryption and review how keys and nonces are managed.
+  metadata:
+    cwe: CWE-327
+    shortDescription: Use of a broken or risky cryptographic algorithm
+    security-severity: Medium
+    upstream: crypto/rule-cipher-modes.yml
+  pattern: cryptography.hazmat.primitives.ciphers.modes.ECB(...)
+  severity: WARNING
+- id: python_crypto_rule-crypto-cipher-des
+  languages:
+  - python
+  message: Use a modern authenticated cipher rather than DES.
+  metadata:
+    cwe: CWE-327
+    shortDescription: Use of a broken or risky cryptographic algorithm
+    security-severity: Medium
+    upstream: crypto/rule-crypto-cipher-des.yml
+  patterns:
+  - pattern-either:
+    - pattern: Cryptodome.Cipher.DES.new(...)
+    - pattern: Crypto.Cipher.DES.new(...)
+  severity: WARNING
+- id: python_deserialization_rule-pickle
+  languages:
+  - python
+  message: Use a non-executable format for untrusted serialized data.
+  metadata:
+    cwe: CWE-502
+    shortDescription: Deserialization of untrusted data
+    security-severity: High
+    upstream: deserialization/rule-pickle.yml
+  patterns:
+  - pattern-either:
+    - patterns:
+      - pattern: pickle.$METHOD(...)
+      - pattern-not: pickle.$METHOD("...")
+    - patterns:
+      - pattern: _pickle.$METHOD(...)
+      - pattern-not: _pickle.$METHOD("...")
+  - metavariable-regex:
+      metavariable: $METHOD
+      regex: (load|loads|Unpickler)
+  severity: WARNING
+- id: python_deserialization_rule-dill
+  languages:
+  - python
+  message: Never deserialize untrusted data with dill. Use a data-only format.
+  metadata:
+    cwe: CWE-502
+    shortDescription: Deserialization of untrusted data
+    security-severity: High
+    upstream: deserialization/rule-dill.yml
+  patterns:
+  - pattern: dill.$FUNC(...)
+  - pattern-not: dill.$FUNC("...")
+  severity: WARNING
+- id: python_deserialization_rule-marshal
+  languages:
+  - python
+  message: Do not load untrusted marshal data. Use a data-only format.
+  metadata:
+    cwe: CWE-502
+    shortDescription: Deserialization of untrusted data
+    security-severity: High
+    upstream: deserialization/rule-marshal.yml
+  pattern-either:
+  - pattern: marshal.dump(...)
+  - pattern: marshal.dumps(...)
+  - pattern: marshal.load(...)
+  - pattern: marshal.loads(...)
+  severity: WARNING
+- id: python_django_rule-django-extra-used
+  languages:
+  - python
+  message: Review raw Django SQL and bind all dynamic values as parameters.
+  patterns:
+  - pattern: $X.objects. ... .extra(..., $K = $V, ...)
+  - pattern-not-inside: '$V = [''...'']
+
+      ...
+
+      '
+  - metavariable-pattern:
+      metavariable: $V
+      patterns:
+      - pattern: $V
+      - pattern-not: '[..., ''...'', ...]'
+      - pattern-not: '{..., ''...'': ''...'', ...}'
+      - pattern-not: '"..."'
+      - pattern-not: '[..., "..." % "...", ...]'
+      - pattern-not: '{..., $L: "..." % "...", ...}'
+      - pattern-not: '{..., $L: "...".format("..."), ...}'
+      - pattern-not: '[..., "...".format("..."), ...]'
+  metadata:
+    cwe: CWE-89
+    shortDescription: Improper neutralization of special elements used in an SQL Command
+      ('SQL Injection')
+    security-severity: High
+    upstream: django/rule-django-extra-used.yml
+  severity: WARNING
+- id: python_escaping_rule-jinja2-autoescape-false
+  languages:
+  - python
+  message: Enable context-appropriate escaping for untrusted data in rendered HTML.
+  metadata:
+    cwe: CWE-116
+    shortDescription: Improper encoding or escaping of output
+    security-severity: Medium
+    upstream: escaping/rule-jinja2-autoescape-false.yml
+  patterns:
+  - pattern-inside: 'import jinja2
+
+      ...
+
+      '
+  - pattern-not: jinja2.Environment(..., autoescape=True, ...)
+  - pattern-not: jinja2.Environment(..., autoescape=jinja2.select_autoescape(...),...)
+  - pattern-not: jinja2.Environment(..., autoescape=select_autoescape(...), ...)
+  - pattern: jinja2.Environment(...)
+  severity: WARNING
+- id: python_eval_rule-eval
+  languages:
+  - python
+  message: Use a parser or a fixed set of operations for user-supplied input.
+  patterns:
+  - pattern: eval($X,...)
+  - pattern-not: 'eval("...")
+
+      '
+  - pattern-not: 'eval("..." % <... "..." ...>)
+
+      '
+  - pattern-not: 'eval(<... "...".format( "..." ) ...>)
+
+      '
+  - pattern-not-inside: "def eval(...):\n  ...\n...\n"
+  metadata:
+    cwe: CWE-95
+    shortDescription: Improper neutralization of directives in dynamically evaluated
+      code ('Eval Injection')
+    security-severity: High
+    upstream: eval/rule-eval.yml
+  severity: WARNING
+- id: python_exec_rule-exec-used
+  languages:
+  - python
+  message: Avoid executing untrusted Python source. Parse permitted data instead.
+  metadata:
+    cwe: CWE-78
+    shortDescription: Improper neutralization of special elements used in an OS command
+      ('OS Command Injection')
+    security-severity: High
+    upstream: exec/rule-exec-used.yml
+  patterns:
+  - pattern: exec(...)
+  - pattern-not: exec("...")
+  severity: WARNING
+- id: python_exec_rule-subprocess-popen-shell-true
+  languages:
+  - python
+  patterns:
+  - patterns:
+    - pattern-not-inside: '...
+
+        $ARG = ''...''.format(''...'')
+
+        ...
+
+        '
+    - pattern: subprocess.$FUNC($ARG, ...)
+    - pattern-not: subprocess.$FUNC('...', ...)
+    - pattern-not: subprocess.$FUNC('...' % '...', ...)
+    - pattern-not: subprocess.$FUNC('...'.format('...'), ...)
+  - pattern-either:
+    - pattern: subprocess.$FUNC(..., shell=True, ...)
+    - pattern: subprocess.$FUNC(..., shell=[$V, ...], ...)
+    - pattern: 'subprocess.$FUNC(..., shell={$K: $V, ...}, ...)'
+    - patterns:
+      - pattern: subprocess.$FUNC(..., shell=$INTVAL, ...)
+      - pattern-not: subprocess.$FUNC(..., shell=0, ...)
+      - metavariable-regex:
+          metavariable: $INTVAL
+          regex: ^[0-9]+$
+    - patterns:
+      - pattern: subprocess.$FUNC(..., shell='$STRVAL', ...)
+      - pattern-not: subprocess.$FUNC(..., shell='', ...)
+  message: Avoid shell interpretation and use validated arguments with a fixed executable.
+  metadata:
+    cwe: CWE-78
+    shortDescription: Improper neutralization of special elements used in an OS Command
+      ('OS Command Injection')
+    security-severity: High
+    upstream: exec/rule-subprocess-popen-shell-true.yml
+  severity: ERROR
+- id: python_exec_rule-subprocess-shell-TRUE
+  languages:
+  - python
+  message: Avoid shell interpretation and use validated arguments with a fixed executable.
+  patterns:
+  - pattern-not: subprocess.$FUNC(..., shell=True, ...)
+  - pattern: $FOO(..., shell=True, ...)
+  metadata:
+    cwe: CWE-78
+    shortDescription: Improper neutralization of special elements used in an OS Command
+      ('OS Command Injection')
+    security-severity: High
+    upstream: exec/rule-subprocess-shell-TRUE.yml
+  severity: WARNING
+- id: python_files_rule-tarfile-unsafe-members
+  languages:
+  - python
+  message: Use the data extraction filter and validate the intended destination.
+  metadata:
+    cwe: CWE-22
+    shortDescription: Improper limitation of a pathname to a restricted directory
+      ('Path Traversal')
+    security-severity: Medium
+    upstream: files/rule-tarfile-unsafe-members.yml
+  patterns:
+  - pattern-inside: 'import tarfile
+
+      ...
+
+      '
+  - pattern-either:
+    - patterns:
+      - pattern-inside: '$TAR = tarfile.open(...)
+
+          ...
+
+          '
+      - pattern-either:
+        - pattern: $TAR.extractall(...)
+        - pattern: tarfile.extractall(..., members=$TAR)
+        - pattern: $TAR.extractall(..., members=[])
+    - patterns:
+      - pattern: tarfile.extractall(...)
+      - pattern: tarfile.extractall(..., members=[])
+  severity: WARNING
+- id: python_file-permissions_rule-general-bad-permission
+  languages:
+  - python
+  message: Set the minimum file permissions required by the application.
+  metadata:
+    shortDescription: Incorrect permission assignment for critical resource
+    cwe: CWE-732
+    security-severity: Medium
+    upstream: file_permissions/rule-general-bad-permission.yml
+  patterns:
+  - pattern: os.chmod(...,$MASK)
+  - metavariable-regex:
+      metavariable: $MASK
+      regex: (0x..f|0o..[2,3,7]|stat.S_IXGRP|stat.S_IWOTH)
+  severity: WARNING
+- id: python_flask_rule-app-debug
+  languages:
+  - python
+  message: Disable debug mode in production deployments.
+  metadata:
+    cwe: CWE-489
+    shortDescription: Active debug code
+    security-severity: Medium
+    upstream: flask/rule-app-debug.yml
+  patterns:
+  - pattern-inside: 'import flask
+
+      ...
+
+      '
+  - pattern: $APP.run(..., debug=True, ...)
+  severity: WARNING
+- id: python_requests_rule-request-without-timeout
+  languages:
+  - python
+  message: Set an appropriate connection and read timeout.
+  patterns:
+  - pattern-either:
+    - patterns:
+      - pattern: requests.$METHOD(..., timeout=$VAL, ...)
+      - metavariable-comparison:
+          comparison: $VAL <= 0
+          metavariable: $VAL
+    - patterns:
+      - pattern: requests.$METHOD(..., timeout=$VAL, ...)
+      - metavariable-regex:
+          metavariable: $VAL
+          regex: (^None)
+    - patterns:
+      - pattern-not: requests.$METHOD(..., timeout=$VAL, ...)
+      - pattern-either:
+        - pattern: requests.$METHOD(..., ...)
+        - pattern: requests.$METHOD(...)
+  - metavariable-regex:
+      metavariable: $METHOD
+      regex: (get|put|delete|post|options|head|patch)
+  metadata:
+    cwe: CWE-770
+    shortDescription: Allocation of resources without limits or throttling
+    security-severity: Medium
+    upstream: requests/rule-request-without-timeout.yml
+  severity: WARNING
+- id: python_sql_rule-hardcoded-sql-expression
+  languages:
+  - python
+  message: Keep SQL text static and pass untrusted values as bound parameters.
+  metadata:
+    cwe: CWE-89
+    shortDescription: Improper neutralization of special elements used in an SQL Command
+      ('SQL Injection')
+    security-severity: High
+    upstream: sql/rule-hardcoded-sql-expression.yml
+  mode: taint
+  pattern-sources:
+  - patterns:
+    - pattern-either:
+      - pattern: '"$QUERY" % ...
+
+          '
+      - pattern: '"$QUERY".format(...)
+
+          '
+      - pattern: 'f"$QUERY{...}..."
+
+          '
+      - pattern: '"$QUERY" + ...
+
+          '
+      - pattern: '$TMP = "$QUERY"
+
+          ...
+
+          $SQL = $TMP + "..." % ...
+
+          '
+      - pattern: "$SQL = \"$QUERY\"\n...\n$SQL += ...              \n"
+    - metavariable-regex:
+        metavariable: $QUERY
+        regex: (?i)^(SELECT|INSERT|UPDATE|DELETE)\s
+  pattern-sinks:
+  - patterns:
+    - pattern: $DB.execute(...)
+    - pattern-not:
+        pattern-either:
+        - pattern: $DB.execute("...")
+        - pattern: $DB.execute("$QUERY" % "...")
+        - pattern: $DB.execute("$QUERY" + "...")
+  severity: WARNING
+- id: python_ssl_rule-ssl-with-bad-version
+  languages:
+  - python
+  message: Use supported TLS versions and preserve certificate verification.
+  metadata:
+    cwe: CWE-326
+    shortDescription: Inadequate Encryption Strength
+    security-severity: Medium
+    upstream: ssl/rule-ssl-with-bad-version.yml
+  patterns:
+  - pattern-either:
+    - pattern: ssl.PROTOCOL_SSLv2
+    - pattern: ssl.PROTOCOL_SSLv3
+    - pattern: ssl.PROTOCOL_TLSv1
+    - pattern: ssl.PROTOCOL_TLSv1_1
+    - pattern: pyOpenSSL.SSL.SSLv2_METHOD
+    - pattern: pyOpenSSL.SSL.SSLv23_METHOD
+    - pattern: pyOpenSSL.SSL.SSLv3_METHOD
+    - pattern: pyOpenSSL.SSL.TLSv1_METHOD
+    - pattern: pyOpenSSL.SSL.TLSv1_1_METHOD
+  severity: ERROR
+- id: python_ssl_rule-unverified-context
+  languages:
+  - python
+  message: Use the default verifying TLS client context.
+  metadata:
+    cwe: CWE-295
+    shortDescription: Improper certificate validation
+    security-severity: Medium
+    upstream: ssl/rule-unverified-context.yml
+  pattern: ssl._create_unverified_context(...)
+  severity: ERROR
+- id: python_tmpdir_rule-mktemp-q
+  languages:
+  - python
+  message: Use securely created temporary files or directories.
+  metadata:
+    cwe: CWE-377
+    shortDescription: Insecure temporary file
+    security-severity: Medium
+    upstream: tmpdir/rule-mktemp-q.yml
+  pattern: tempfile.mktemp(...)
+  severity: ERROR
+- id: python_xml_rule-etree
+  languages:
+  - python
+  message: Use a parser configuration suitable for untrusted XML and bound document
+    size.
+  metadata:
+    cwe: CWE-611
+    shortDescription: Improper restriction of XML external entity reference
+    security-severity: Medium
+    upstream: xml/rule-etree.yml
+  pattern-either:
+  - pattern: lxml.etree.parse(...)
+  - patterns:
+    - pattern: lxml.etree.fromstring(...)
+    - pattern-not: lxml.etree.fromstring("...")
+  - pattern: lxml.etree.RestrictedElement(...)
+  - pattern: lxml.etree.GlobalParserTLS(...)
+  - pattern: lxml.etree.getDefaultParser(...)
+  - pattern: lxml.etree.check_docinfo(...)
+  severity: WARNING
+- id: python_xml_rule-minidom
+  languages:
+  - python
+  message: Use a parser configuration suitable for untrusted XML and bound document
+    size.
+  metadata:
+    cwe: CWE-611
+    shortDescription: Improper restriction of XML external entity reference
+    security-severity: Medium
+    upstream: xml/rule-minidom.yml
+  pattern-either:
+  - patterns:
+    - pattern: xml.dom.minidom.parseString(...)
+    - pattern-not: xml.dom.minidom.parseString("...")
+  - pattern: xml.dom.minidom.parse(...)
+  severity: WARNING
+- id: python_xml_rule-pulldom
+  languages:
+  - python
+  message: Use a parser configuration suitable for untrusted XML and bound document
+    size.
+  metadata:
+    cwe: CWE-611
+    shortDescription: Improper restriction of XML external entity reference
+    security-severity: Medium
+    upstream: xml/rule-pulldom.yml
+  pattern-either:
+  - patterns:
+    - pattern: xml.dom.pulldom.parseString(...)
+    - pattern-not: xml.dom.pulldom.parseString("...")
+  - pattern: xml.dom.pulldom.parse(...)
+  severity: WARNING

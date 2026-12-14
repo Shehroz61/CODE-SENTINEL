@@ -63,6 +63,7 @@ for (const [entry, outfile] of [
   ["src/aiProvider.ts", "dist/aiProvider.mjs"],
   ["src/ollamaLifecycle.ts", "dist/ollamaLifecycle.mjs"],
   ["src/aiFix.ts", "dist/aiFix.mjs"],
+  ["src/aiScan.ts", "dist/aiScan.mjs"],
   ["src/aiEvidence.ts", "dist/aiEvidence.mjs"],
   ["src/report.ts", "dist/report.mjs"],
   ["src/receipt.ts", "dist/receipt.mjs"],

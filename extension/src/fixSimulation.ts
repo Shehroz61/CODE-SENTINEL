@@ -96,7 +96,7 @@ export function assessAiFix(finding: FindingView, required: readonly string[],
   if (required.some((name) => !checked.includes(name))) {
     incomplete ||= "The target scanner cannot be verified in a single-file simulation.";
   }
-  const observations = [finding, ...(finding.related ?? [])];
+  const observations = [finding, ...(finding.related ?? []).filter(({ ruleId }) => !ruleId.startsWith("AI-"))];
   const targets = new Set<Finding>();
   for (const target of observations) {
     const matches = ({ ruleId, line, col }: Finding) => ruleId === target.ruleId && line === target.line && col === target.col;

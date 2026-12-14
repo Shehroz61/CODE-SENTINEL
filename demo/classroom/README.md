@@ -14,11 +14,11 @@ code.cmd --new-window $demo
 
 In the source checkout the script is under `demo\`. Each run opens a fresh
 temporary copy when you run both commands. Keep any earlier copy with edits.
-Choose a trusted copy and check **Overview → Tools and AI status**.
+Choose a trusted copy and check **Overview → Tools and AI status**. For the academic submission use the [0.8.2 installation instructions](https://github.com/Shehroz61/CODE-SENTINEL/blob/v0.8.2/INSTALL.md).
 
 ## Show the class
 
-1. Leave AI and advisory lookup off. Choose **Scan project**. Inspect scanner
+1. Leave AI and advisory lookup off. Select **Standard Scan**, then choose **Scan project**. Inspect scanner
    coverage. The declared `requests==2.19.1` pin can appear in the inventory
    even though no advisory was checked. Partial coverage is expected.
 2. Sort **Findings** by priority. Open `catalog.py` and follow the inferred
@@ -39,7 +39,7 @@ Choose a trusted copy and check **Overview → Tools and AI status**.
 5. In `labels.py`, discuss why avoiding a shell matters. Returning a string
    can clear a warning while changing the output and return type. A B603
    warning requires checking the executable and allowed arguments. Keep
-   this example in preview. If the model times out, use built-in guidance.
+   this example in preview. For a scan-mode comparison, select **AI Security Scan** or **Deep Hybrid Scan** on the same small file selection. Hybrid displays conventional results before inference finishes. Inspect the source of each result and return to Standard Scan for unfamiliar projects.
    For a reproducible apply and undo demonstration use the built-in TLS or
    YAML fix from step 3.
 6. Open the Gitleaks finding in `demo.env`. Explain revocation, rotation and
@@ -53,4 +53,4 @@ Choose a trusted copy and check **Overview → Tools and AI status**.
 
 ## Reference run
 
-The final classroom run recorded nine findings across eight static inputs with partial coverage. Tool availability can change the results. The two built-in edits cleared their targets and were undone. The AI suggestions on SQL and command handling were simulated only. All nine files, including this guide, were restored in the test copy. See the [classroom evidence](https://github.com/Shehroz61/CODE-SENTINEL/blob/v0.8.1-classroom/docs/evidence/classroom-final.md).
+The 0.8.1 classroom run recorded nine findings across eight static inputs with partial coverage. The 0.8.2 installed walkthrough recorded eight displayed rows and separately checked the TLS and YAML apply and undo paths. The unseen-code evaluation measured the scan modes on another corpus. Tool availability can change the results. The two built-in edits cleared their targets and were undone. The AI suggestions on SQL and command handling were simulated only. All nine files, including this guide, were restored in the test copy. See the [0.8.2 classroom evidence](https://github.com/Shehroz61/CODE-SENTINEL/blob/v0.8.2/docs/evidence/capability-0.8.2.md) and [unseen-code evaluation](https://github.com/Shehroz61/CODE-SENTINEL/blob/v0.8.2/docs/evidence/unseen-code-0.8.2.md).

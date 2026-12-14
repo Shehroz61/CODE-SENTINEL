@@ -273,7 +273,7 @@ export function aiFixManualReason(finding: FindingView): string | undefined {
 }
 
 export function advisoryEvidence(finding: Finding): string | undefined {
-  const match = /^([a-z0-9][a-z0-9._-]{0,127}) ([0-9][a-z0-9.!+_-]{0,95}) matches advisory ([A-Za-z0-9-]{1,64})\.$/i.exec(finding.message);
+  const match = /^([a-z0-9][a-z0-9._-]{0,127}) ([0-9][a-z0-9.!+_-]{0,95}) matches advisory ([A-Za-z0-9-]{1,64})\.(?: Advisory lists fixed versions: [0-9][a-z0-9.!+_, -]{0,1030}\.)?$/i.exec(finding.message);
   if (match && finding.ruleId === "PA-" + match[3]) return match[0];
 }
 
@@ -300,5 +300,21 @@ export function guidanceFor(finding: Finding): RemediationGuidance {
   if (finding.ruleId === "B303") return BY_RULE.B324;
   if (finding.ruleId === "CS-SQL-TAINT") return BY_RULE.B608;
   if (finding.ruleId === "CS-COMMAND-TAINT") return BY_RULE.B602;
+  if (/^(?:OG|CS|AI)-/.test(finding.ruleId)) {
+    const weakness = finding.cwe ?? 0;
+    const shared = ({ 89: "B608", 78: "B602", 94: "B307", 95: "B307", 295: "B501", 327: "B324",
+      338: "B311", 489: "B201", 502: "B301" } as Record<number, string>)[weakness];
+    if (shared && BY_RULE[shared]) return BY_RULE[shared];
+    const action = ({
+      22: "Resolve the path under an approved base directory and check containment and symbolic links before access.",
+      79: "Keep automatic escaping enabled and escape dynamic content for the output context.",
+      347: "Verify the signature with trusted keys and an allowlist of expected algorithms.",
+      601: "Use a fixed destination mapping or validate relative redirects.",
+      614: "Set Secure and HttpOnly where appropriate and choose a SameSite policy.",
+      918: "Allowlist destinations. Validate redirects and resolved addresses before connecting.",
+    } as Record<number, string>)[weakness];
+    return { general: true, title: "Review " + finding.ruleName.toLowerCase(), summary: finding.message,
+      steps: [action ?? "Review the flagged API and confirm the application's trust boundary.", "Preview and re-scan the reviewed change."] };
+  }
   return BY_RULE[finding.ruleId] ?? GENERIC;
 }

@@ -47,23 +47,29 @@ export const EXCLUDED_PROJECT_SEGMENTS: readonly string[] = [
   ".freebuff",
   ".codex",
   ".agents",
-  ".aws",
   ".pytest_cache",
+  "site-packages",
+  "vendor",
+  "model-store",
+  "models",
+  ".ollama",
+  ".cache",
 ];
 
-export const SCANNABLE_EXTENSIONS = ["py", "txt", "json", "yaml", "yml", "toml", "ini", "cfg", "env", "pem", "key", "sh", "ps1"];
+const TEXT_EXTENSIONS = ["py", "txt", "json", "yaml", "yml", "toml", "ini", "cfg", "conf", "properties", "env",
+  "pem", "key", "sh", "bash", "zsh", "fish", "ps1", "cmd", "bat", "lock", "tf", "tfvars", "xml", "md",
+  "js", "ts", "html", "sql", "csv", "service"];
 
 export function isScannablePath(path: string): boolean {
   const name = path.split("/").at(-1)?.toLowerCase() ?? "";
-  return name === ".env" || name.startsWith(".env.") ||
-    SCANNABLE_EXTENSIONS.some((extension) => name.endsWith("." + extension));
+  return !!name && (!name.slice(1).includes(".") || name.startsWith(".env.") || name.endsWith(".env.local") ||
+    TEXT_EXTENSIONS.some((extension) => name.endsWith("." + extension)));
 }
 
 export function isExcludedProjectPath(relative: string): boolean {
-  const segments = relative.split("/");
-  return segments.some((segment) =>
-    EXCLUDED_PROJECT_SEGMENTS.includes(segment.toLowerCase())
-  );
+  const name = relative.toLowerCase();
+  if (name === ".git/config") return false;
+  return name.split("/").some((segment) => EXCLUDED_PROJECT_SEGMENTS.includes(segment));
 }
 
 export interface ProjectFileSelection {
@@ -179,7 +185,7 @@ export function classifyScanError(error: unknown): ClassifiedScanError {
         code,
       };
     case -32012:
-      return { action: "skip", reason: "Not a Python file.", code };
+      return { action: "skip", reason: "File is outside supported text scope, binary, or linked.", code };
     case -32010:
       return {
         action: "abort",

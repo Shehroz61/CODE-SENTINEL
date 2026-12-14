@@ -57,7 +57,7 @@ export interface InitializeResult {
   scanners?: Array<{ name?: unknown; version?: unknown }>;
 }
 
-export const ENGINE_RELEASE = "0.8.1";
+export const ENGINE_RELEASE = "0.8.2";
 const STARTUP_TIMEOUT_MS = 8_000;
 /** 0.2.0 predates the package version field and advertised semantic scanner 3. */
 export function compatibleEngineVersion(result: InitializeResult): string | null {
@@ -94,7 +94,7 @@ export function engineCapabilityStatus(info: InitializeResult) {
   return { version, upgrade, message: "Code Sentinel engine " + label + " verified." +
     (missing.length ? " Unavailable: " + missing.join(", ") +
       "." : "") + (upgrade ? " Select Update Engine to use the bundled " + ENGINE_RELEASE + " companion." :
-      version === "0.8.0" ? " Compatible with 0.8.1. Use Repair engine to install the matching version." : "") };
+      (version === "0.8.0" || version === "0.8.1") ? " Compatible with 0.8.2. Use Repair engine to install the matching version." : "") };
 }
 
 export class EngineError extends Error {
@@ -226,7 +226,7 @@ export class EngineClient {
     return session.then((info) => {
       if (method === "initialize") return info as T;
       if (method === "scan.file" && params.validateSyntax === true && !supportsAiRemediation(info)) {
-        throw new EngineStartupError("Update to the bundled 0.8.1 companion for AI patch syntax validation.");
+        throw new EngineStartupError("Update to the bundled 0.8.2 companion for AI patch syntax validation.");
       }
       return this.send<T>(method, params);
     });

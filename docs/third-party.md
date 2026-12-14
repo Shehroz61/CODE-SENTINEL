@@ -2,7 +2,7 @@
 
 The project uses private release metadata with no public project license grant. See the [extension notice](../extension/NOTICE.md).
 
-The classroom VSIX and the earlier 0.8.1 VSIX each carry the first-party engine wheel and installer. Runtime
+The 0.8.2 VSIX and the 0.8.1 packages carry the first-party engine wheel and installer. Runtime
 dependencies are obtained during approved setup. The [wheel notice inventory](evidence/runtime-wheel-notices.json)
 describes the historical offline build. Preserve upstream license and copyright notices
 on any separately distributed components.
@@ -23,8 +23,7 @@ The npm lockfile records development tools, including the MIT-licensed declarati
 
 The VSIX and project wheel contain first-party modules and assets.
 The scanner binaries, Python packages, npm tools and model weights are
-installed separately. The bundled Opengrep rules are the project's own
-focused rules. Third-party Semgrep rule packs are outside the release.
+installed separately. The 0.8.2 wheel bundles seven project-authored Opengrep rules and 25 MIT-licensed GitLab Python rules from the pinned Qodana collection. The wheel carries the full upstream license. [Rule inventory and attribution](opengrep-0.8.2.md) · [Packaged notice](../extension/NOTICE.md)
 
 Keep original license and copyright notices when redistributing
 third-party copies, and include applicable NOTICE files. Before bundling

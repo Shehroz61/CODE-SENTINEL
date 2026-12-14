@@ -166,6 +166,7 @@ export interface CorrelatedObservation {
   path: string;
   line: number;
   col: number | null;
+  severity?: Severity;
   confidence?: Severity;
 }
 
@@ -305,6 +306,11 @@ export interface ScanFailure {
   reason: string;
 }
 
+export const SCAN_MODES = ["standard", "ai", "hybrid"] as const;
+export type ScanMode = typeof SCAN_MODES[number];
+export const SCAN_SCOPES = ["project", "active", "selected"] as const;
+export type ScanScope = typeof SCAN_SCOPES[number];
+
 export interface ProjectScanState {
   phase: ScanPhase;
   /** Workspace folder the results belong to, by display name. */
@@ -328,6 +334,9 @@ export interface ProjectScanState {
   fileLimitReached: boolean;
   history?: ScanHistory;
   findingsRefreshed?: boolean;
+  mode?: ScanMode;
+  aiScan?: { phase: "running" | "completed" | "partial" | "unavailable" | "cancelled";
+    total: number; processed: number; complete: number; findings: number; detail: string };
 }
 
 export interface WorkspaceFolderInfo {
@@ -448,6 +457,7 @@ export type WorkspaceSnapshot = Omit<WorkspaceState, "scan"> & {
 export type WebviewMessage =
   | { type: "ready" }
   | { type: "scanProject" }
+  | { type: "runSecurityScan"; mode: ScanMode; scope: ScanScope }
   | { type: "scanActiveFile" }
   | { type: "exportReport" }
   | { type: "exportSbom" }

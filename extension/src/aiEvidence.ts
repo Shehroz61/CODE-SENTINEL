@@ -31,6 +31,10 @@ const SAFE_TOKENS = new Set([
   "hashlib", "md5", "sha1", "scrypt", "encode", "hexdigest", "random", "randint", "secrets", "randbelow",
   "eval", "ast", "literal_eval", "pickle", "loads", "json", "ssl", "create_default_context", "_create_unverified_context",
   "requests", "verify", "getoutput", "check_output", "Popen", "shell", "os", "system", "popen", "argv", "request", "args", "get",
+  "exec", "open", "flask", "redirect", "render_template", "render_template_string", "markupsafe", "Markup", "urlopen", "httpx",
+  "jwt", "decode", "options", "CERT_NONE", "CERT_REQUIRED", "check_hostname", "verify_mode", "django", "settings", "debug",
+  "route", "Flask", "Path", "resolve", "safe_load", "ast", "json", "load", "dill", "marshal", "mktemp", "chmod",
+  "send_file", "full_load", "unsafe_load", "mark_safe", "DEBUG",
 ]);
 
 /** Send only allowlisted syntax and generic placeholders, never raw source lines. */
@@ -52,7 +56,22 @@ export function sourceSelectionShape(
     .filter(Boolean).join("\n").slice(0, 720) || null;
 }
 
-function shapeLine(source: string, mask: readonly boolean[]): string {
+export function scanSourceLines(lines: readonly string[]): string[] {
+  const masks = codeMasksForLines(lines);
+  const names = new Map<string, string>();
+  return lines.map((line, index) => {
+    const trimmed = line.trimStart();
+    if (trimmed.startsWith("#")) return "";
+    const indent = Math.min(32, line.length - trimmed.length);
+    return " ".repeat(indent) + shapeLine(line, masks[index], (token) => {
+      if (!/^[a-zA-Z_]\w*$/.test(token)) return "<value>";
+      if (!names.has(token)) names.set(token, "name" + (names.size + 1));
+      return names.get(token)!;
+    });
+  });
+}
+
+function shapeLine(source: string, mask: readonly boolean[], unknown = (_token: string) => "<value>"): string {
   const tokens: string[] = [];
   for (const match of source.matchAll(/[A-Za-z_][A-Za-z_0-9]*|[0-9]+|\S/g)) {
     const token = match[0];
@@ -62,7 +81,7 @@ function shapeLine(source: string, mask: readonly boolean[]): string {
     } else if (SAFE_TOKENS.has(token) || /^[.,()\[\]{}:+%=*/<>-]$/.test(token)) {
       tokens.push(token);
     } else {
-      tokens.push("<value>");
+      tokens.push(unknown(token));
     }
     if (tokens.length >= 45) break;
   }
@@ -74,7 +93,7 @@ export function secretFinding(ruleId: string): boolean {
 }
 
 function safeRule(rule: string): string {
-  return secretFinding(rule) ? "secret-exposure" : /^(?:B\d{3}|CS-(?:SQL|COMMAND)-TAINT|OG-python-[a-z-]{1,50}|PA-(?:CVE|GHSA|PYSEC|OSV)-[a-zA-Z0-9-]{1,45})$/.test(rule)
+  return secretFinding(rule) ? "secret-exposure" : /^(?:B\d{3}|CS-[A-Z]+-TAINT|AI-[a-z-]{1,32}|OG-python[-_][\w-]{1,80}|PA-(?:CVE|GHSA|PYSEC|OSV)-[a-zA-Z0-9-]{1,45})$/.test(rule)
     ? rule : "unclassified-rule";
 }
 

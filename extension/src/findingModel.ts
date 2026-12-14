@@ -85,6 +85,7 @@ export type SortDirection = "asc" | "desc";
 export type FindingGroupKey = "file" | "rule" | "severity" | "none";
 
 export interface FindingFilters {
+  source?: string;
   /** Case-insensitive text over the title, rule, message, rule name and path. */
   search: string;
   /** Selected severities.  An empty list matches nothing. */
@@ -132,6 +133,7 @@ export function toFindingView(
 }
 
 export function findingScanner(ruleId: string): string {
+  if (ruleId.startsWith("AI-")) return "ai";
   if (ruleId.startsWith("CS-")) return "semantic";
   if (ruleId.startsWith("OG-")) return "opengrep";
   if (ruleId.startsWith("GL-")) return "gitleaks";
@@ -146,7 +148,8 @@ export function priorityScore(finding: FindingView): number {
 }
 
 const TRACE_KINDS = new Set(["source", "assignment", "argument", "return", "call result", "sink"]);
-const CORRELATABLE = new Map([["B608", 89], ["B602", 78], ["B604", 78], ["B605", 78]]);
+const CORRELATABLE = new Map([["B608", 89], ["B602", 78], ["B604", 78], ["B605", 78],
+  ["B501", 295], ["B506", 502], ["B301", 502], ["B307", 94], ["B324", 327], ["B311", 338]]);
 
 function anchor(finding: Pick<Finding, "path" | "line" | "col" | "ruleId">): string {
   return JSON.stringify([finding.path, finding.line, finding.col, finding.ruleId]);
@@ -193,16 +196,42 @@ export function correlateFindings(findings: readonly Finding[], evidence: readon
     sameLine.push(view);
     bySink.set(key, sameLine);
   }
-  return views.filter((view) => {
-    if (CORRELATABLE.get(view.ruleId) !== view.cwe || !isWorkspaceRelativePath(view.path)) return true;
+  const withTraces = views.filter((view) => {
+    if ((CORRELATABLE.get(view.ruleId) !== view.cwe && !view.ruleId.startsWith("OG-")) ||
+        !isWorkspaceRelativePath(view.path)) return true;
     const matches = bySink.get(JSON.stringify([view.path, view.line, view.cwe]));
     if (matches?.length !== 1) return true;
     (matches[0].related ??= []).push({
       scanner: findingScanner(view.ruleId), ruleId: view.ruleId, path: view.path, line: view.line, col: view.col,
-      confidence: view.confidence,
+      severity: view.severity, confidence: view.confidence,
     });
     return false;
   });
+  const observations = new Map<string, FindingView[]>();
+  for (const view of withTraces) {
+    const scanner = findingScanner(view.ruleId);
+    if (scanner === "ai") continue;
+    const key = JSON.stringify([view.path, view.line, view.cwe]);
+    const matches = observations.get(key) ?? [];
+    matches.push(view);
+    observations.set(key, matches);
+  }
+  // Weakness and line may identify one observation. Keep ambiguous cases
+  // visible independently, including separate operations on the same line.
+  const duplicates = new Set<string>();
+  for (const view of withTraces) {
+    const scanner = findingScanner(view.ruleId);
+    if ((scanner !== "ai" && scanner !== "opengrep") || view.cwe === null) continue;
+    const candidates = observations.get(JSON.stringify([view.path, view.line, view.cwe])) ?? [];
+    const matches = candidates.filter((other) => scanner === "ai" ? !duplicates.has(other.id) :
+      findingScanner(other.ruleId) === "bandit" && (other.col === null || other.col === view.col));
+    if (matches.length !== 1 || (scanner === "opengrep" && candidates.filter((other) =>
+      findingScanner(other.ruleId) === "opengrep").length !== 1)) continue;
+    (matches[0].related ??= []).push({ scanner, ruleId: view.ruleId, path: view.path,
+      line: view.line, col: view.col, severity: view.severity, confidence: view.confidence });
+    duplicates.add(view.id);
+  }
+  return withTraces.filter((view) => !duplicates.has(view.id));
 }
 
 /** Ascending canonical presentation order; `null` column sorts last. */
@@ -276,6 +305,8 @@ function confidenceMeetsFloor(confidence: Severity, floor: Severity | "any"): bo
 }
 
 export function matchesFilters(finding: FindingView, filters: FindingFilters): boolean {
+  if (filters.source && findingScanner(finding.ruleId) !== filters.source &&
+      !finding.related?.some(({ scanner }) => scanner === filters.source)) return false;
   if (!filters.severities.includes(finding.severity)) {
     return false;
   }
@@ -292,6 +323,7 @@ export function matchesFilters(finding: FindingView, filters: FindingFilters): b
     finding.ruleName,
     finding.message,
     finding.path,
+    finding.cwe === null ? "" : "CWE-" + finding.cwe,
   ]
     .join("\n")
     .toLowerCase();

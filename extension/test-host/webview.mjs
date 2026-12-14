@@ -125,7 +125,7 @@ function checks(baseline) {
       expect(window.sent.at(-1).type === "repairComponent" && window.sent.at(-1).name === "engine",
         "0.8.0 migration should use targeted engine setup");
       send({ ...state, engineSetup: { ...state.engineSetup, canInstall: true, components: [
-        { name: "engine", state: "ready", version: "0.8.1" },
+        { name: "engine", state: "ready", version: "0.8.2" },
         { name: "bandit", state: "ready", version: "1.9.4" },
         { name: "pip-audit", state: "ready", version: "2.10.1", detail: "Advisory lookups are off." },
         { name: "opengrep", state: "missing", version: null, detail: "Archive unavailable." },

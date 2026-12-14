@@ -32,7 +32,10 @@ export function buildProjectReport(
     scan.invalidFindings > 0 || scan.counts.scanned !== scan.counts.discovered;
   return {
     schemaVersion: 1, workspace: scan.rootName,
-    analysis: "Python, dependency manifests, and supported text files, scanned individually",
+    mode: scan.mode ?? "standard",
+    analysis: scan.mode === "ai" ? "AI review of masked Python" :
+      "Static scanners for Python, dependency manifests and supported text" + (scan.mode === "hybrid" ? " with AI review of masked Python" : ""),
+    ...(scan.aiScan ? { ai: scan.aiScan } : {}),
     scanner: scan.scanner, scanners: scan.scanners, phase: scan.phase,
     startedAt: scan.startedAt, finishedAt: scan.finishedAt, durationMs: scan.durationMs,
     coverage: {

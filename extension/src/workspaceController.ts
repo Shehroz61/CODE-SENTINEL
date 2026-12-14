@@ -25,6 +25,7 @@ import { randomUUID } from "crypto";
 import * as path from "path";
 import * as vscode from "vscode";
 import { AiController } from "./aiController";
+import { AI_SCAN_MAX_FILES } from "./aiScan";
 import { guidanceFor } from "./remediation";
 import { buildProjectReport, buildSarif, remediationEvidence, renderProjectMarkdown, type RemediationEvidence } from "./report";
 import { inspectReceipt, MAX_RECEIPT_BYTES, MAX_RECEIPT_SOURCE_BYTES, readBoundedReceiptFile, receiptChecksum, receiptDiskMatch } from "./receipt";
@@ -60,7 +61,6 @@ import {
   isExcludedProjectPath,
   isScannablePath,
   runProjectScan,
-  SCANNABLE_EXTENSIONS,
   selectProjectFiles,
   type ProjectScanBatch,
   type ProjectScanOutcome,
@@ -111,6 +111,8 @@ import type {
   SetupComponent,
   SetupComponentName,
   ScannerOutcome,
+  ScanMode,
+  ScanScope,
   WorkspaceFolderInfo,
   WorkspaceState,
 } from "./types";
@@ -834,7 +836,7 @@ export class WorkspaceController {
     }
   }
 
-  async scanProject(): Promise<void> {
+  async scanProject(mode: ScanMode = "standard", scope: ScanScope = "project"): Promise<void> {
     if (this.scanRunning) {
       void vscode.window.showInformationMessage(
         "CODE SENTINEL: a scan is already running."
@@ -862,10 +864,19 @@ export class WorkspaceController {
       return;
     }
 
+    if (!vscode.workspace.isTrusted) return;
+    const active = vscode.window.activeTextEditor?.document.uri;
+    const activePath = active && this.relativePathIn(folder, active);
+    if (scope === "active" && (!activePath || isExcludedProjectPath(activePath) || !isScannablePath(activePath) ||
+        (mode === "ai" && !activePath.toLowerCase().endsWith(".py")))) {
+      void vscode.window.showInformationMessage("Open an eligible file in this workspace before starting the scan.");
+      return;
+    }
     const inputs = () => vscode.workspace.textDocuments.filter((doc) => {
       if (doc.uri.scheme !== "file") return false;
       const relative = this.relativePathIn(folder, doc.uri);
-      return relative && isScannablePath(relative) && !isExcludedProjectPath(relative);
+      return relative && isScannablePath(relative) && !isExcludedProjectPath(relative) &&
+        (scope !== "active" || relative === activePath);
     });
     if (!await this.saveBeforeScan(inputs())) return;
     if (this.scanRunning || this.fixBusy || this.suppressionBusy || this.disposed) return;
@@ -902,6 +913,7 @@ export class WorkspaceController {
       phase: "running",
       rootName: folder.name,
       startedAt: startedAt.toISOString(),
+      mode,
     };
     // A rescan must not leave diagnostics, hovers or a selected highlight from
     // the previous result set behind.
@@ -912,7 +924,15 @@ export class WorkspaceController {
     this.notify(true);
 
     try {
-      const discovered = await this.discoverScanFiles(folder, source.token);
+      const discovered = scope === "active" ? { files: [activePath!], truncated: false }
+        : await this.discoverScanFiles(folder, source.token);
+      if (scope === "selected" && !source.token.isCancellationRequested) {
+        const choice = await vscode.window.showQuickPick(discovered.files
+          .filter((file) => mode !== "ai" || file.toLowerCase().endsWith(".py")),
+          { canPickMany: true, placeHolder: "Select workspace files to scan" }, source.token);
+        if (!choice?.length) source.cancel();
+        else discovered.files = choice;
+      }
 
       if (source.token.isCancellationRequested) {
         await this.finishProjectScan(folder, startedAt, startedMs, {
@@ -927,7 +947,7 @@ export class WorkspaceController {
           durationMs: Math.max(0, Date.now() - startedMs),
           message: "Cancelled before any file was scanned.",
           invalidFindings: 0,
-        }, discovered.files, discovered.truncated);
+        }, discovered.files, discovered.truncated, mode);
         return;
       }
 
@@ -936,7 +956,7 @@ export class WorkspaceController {
       this.notify(true);
 
       let lastNotify = 0;
-      const outcome = await vscode.window.withProgress(
+      const outcome = mode === "ai" ? undefined : await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
           title: "CODE SENTINEL: scanning " + folder.name,
@@ -980,14 +1000,10 @@ export class WorkspaceController {
         }
       );
 
-      await this.finishProjectScan(
-        folder,
-        startedAt,
-        startedMs,
-        outcome,
-        discovered.files,
-        discovered.truncated
-      );
+      if (outcome) await this.finishProjectScan(folder, startedAt, startedMs, outcome, discovered.files, discovered.truncated, mode);
+      if (mode !== "standard" && !source.token.isCancellationRequested) {
+        await this.runAiSecurityScan(folder, startedAt, startedMs, discovered, source.token, mode, outcome);
+      }
     } catch (error) {
       const message = firstLine(error);
       this.scan = {
@@ -1006,6 +1022,85 @@ export class WorkspaceController {
       this.scanRunning = false;
       this.scanToken = undefined;
       source.dispose();
+    }
+  }
+
+  private async runAiSecurityScan(folder: vscode.WorkspaceFolder, startedAt: Date, startedMs: number,
+    discovered: { files: string[]; truncated: boolean }, token: vscode.CancellationToken, mode: ScanMode,
+    conventional?: ProjectScanOutcome): Promise<void> {
+    const eligible = discovered.files.filter((name) => name.toLowerCase().endsWith(".py"));
+    const ai = { phase: "running" as NonNullable<ProjectScanState["aiScan"]>["phase"],
+      total: eligible.length, processed: 0, complete: 0, findings: 0, detail: "" };
+    const controller = new AbortController();
+    const cancellation = token.onCancellationRequested(() => controller.abort());
+    if (token.isCancellationRequested) controller.abort();
+    const findings: Finding[] = [];
+    const skipped: ProjectScanOutcome["skipped"] = [];
+    this.scan.aiScan = { ...ai };
+    this.notify(true);
+    try {
+      if (eligible.length) {
+        await this.ai.scanSource(controller.signal, async (analyze, signal) => {
+          for (const relative of eligible.slice(0, AI_SCAN_MAX_FILES)) {
+            if (signal.aborted) break;
+            ai.processed++;
+            const file = aiFixFile(folder.uri.fsPath, path.join(folder.uri.fsPath, relative));
+            const data = file && await readBoundedReceiptFile(file, 96 * 1024);
+            const text = data && decodeSource(data);
+            if (!file || !data || !text || this.stalePaths.has(relative)) {
+              skipped.push({ path: relative, reason: "AI needs current, contained UTF-8 Python up to 96 KiB." });
+              continue;
+            }
+            const result = await analyze(relative, text.text);
+            const current = !this.stalePaths.has(relative) && file === aiFixFile(folder.uri.fsPath, file)
+              ? await readBoundedReceiptFile(file, 96 * 1024) : undefined;
+            if (current && sha256Hex(current) === sha256Hex(data)) {
+              findings.push(...result.findings);
+              ai.findings = findings.length;
+              if (result.limited) skipped.push({ path: relative, reason: "AI analysis was incomplete or the provider response could not be validated." });
+              else ai.complete++;
+            } else {
+              skipped.push({ path: relative, reason: "Source changed during AI analysis. Scan the saved file again." });
+            }
+            this.scan.aiScan = { ...ai };
+            this.notify(true);
+          }
+          if (signal.aborted && !controller.signal.aborted) ai.detail = "AI time budget expired or the provider request was cancelled.";
+        });
+      }
+      ai.phase = token.isCancellationRequested ? "cancelled" :
+        ai.complete === eligible.length && !discovered.truncated ? "completed" : "partial";
+    } catch (error) {
+      ai.phase = token.isCancellationRequested ? "cancelled" : ai.processed ? "partial" : "unavailable";
+      ai.detail = error instanceof AiError ? error.message : "The AI provider or source could not be accessed.";
+    } finally {
+      cancellation.dispose();
+    }
+    if (!ai.detail && ai.complete < ai.total) ai.detail =
+      "Coverage was incomplete. AI checks up to " + AI_SCAN_MAX_FILES + " Python files with bounded source and requests.";
+    if (!eligible.length) ai.detail = "AI analyzes Python source. No eligible files were selected.";
+    const coverage: ProjectScanOutcome["scanners"][number] = { name: "ai", version: null, available: ai.phase !== "unavailable",
+      counts: { complete: ai.complete, partial: ai.processed - ai.complete, unavailable: ai.total - ai.processed },
+      details: ai.detail ? [ai.detail] : [], locations: { partial: skipped.slice(0, 5).map(({ path }) => path) } };
+    if (conventional) {
+      const state = this.scan;
+      const views = correlateFindings([...conventional.findings, ...findings], conventional.evidence);
+      state.findings = await this.applyProjectDiagnostics(folder, views);
+      state.aiScan = ai;
+      state.scanners = [...state.scanners, coverage];
+      if (ai.phase !== "completed" && state.phase === "completed") state.phase = ai.phase === "cancelled" ? "cancelled" : "partial";
+      state.durationMs = Date.now() - startedMs;
+      state.finishedAt = new Date().toISOString();
+      this.notify(true);
+    } else {
+      const phase = ai.phase === "unavailable" ? "failed" : ai.phase;
+      await this.finishProjectScan(folder, startedAt, startedMs, {
+        phase, findings, evidence: [], counts: { scanned: ai.complete, skipped: ai.total - ai.complete, failed: 0 },
+        skipped, failures: [], scanner: null, scanners: [coverage], durationMs: Date.now() - startedMs,
+        message: ai.detail || null, invalidFindings: 0,
+      }, eligible, discovered.truncated, mode);
+      this.scan.aiScan = ai;
+      this.notify(true);
     }
   }
 
@@ -1943,7 +2038,7 @@ export class WorkspaceController {
         signal.throwIfAborted();
         if (!this.currentAiProposal(proposal)) throw new AiError("The source or evidence changed during simulation.");
         const required = [...new Set(["bandit", "semantic", findingScanner(proposal.finding.ruleId),
-          ...(proposal.finding.related ?? []).map(({ ruleId }) => findingScanner(ruleId)),
+          ...(proposal.finding.related ?? []).filter(({ ruleId }) => !ruleId.startsWith("AI-")).map(({ ruleId }) => findingScanner(ruleId)),
           ...this.scan.scanners.filter(({ name, counts }) => name !== "pip-audit" && counts.complete).map(({ name }) => name)])];
         const outcome = assessAiFix(proposal.finding, required, comparison.before, comparison.after, proposal.candidate.edits, proposal.original);
         const verified = outcome.status === "verified";
@@ -1976,7 +2071,7 @@ export class WorkspaceController {
     if (choice !== approve) return;
     const engine = await this.ensureClient(folder.uri.fsPath);
     if (!supportsAiRemediation(await engine.request<InitializeResult>("initialize", {}))) {
-      throw new AiError("Update to the bundled 0.8.1 companion before applying an AI patch.");
+      throw new AiError("Update to the bundled 0.8.2 companion before applying an AI patch.");
     }
     if (!scanned) {
       const originalBytes = this.currentAiProposal(proposal);
@@ -2760,22 +2855,40 @@ export class WorkspaceController {
     folder: vscode.WorkspaceFolder,
     token: vscode.CancellationToken
   ): Promise<{ files: string[]; truncated: boolean }> {
-    const pattern = new vscode.RelativePattern(folder, "**/{*." + SCANNABLE_EXTENSIONS.join(",*.") + ",.env,.env.*}");
-    const excluded = new vscode.RelativePattern(folder, "**/{" + EXCLUDED_PROJECT_SEGMENTS.join(",") + "}/**");
-    const uris = await vscode.workspace.findFiles(
-      pattern,
-      excluded,
-      DISCOVERY_LIMIT,
-      token
-    );
-    if (token.isCancellationRequested) {
-      return { files: [], truncated: false };
+    const relative: string[] = [];
+    const directories = [""];
+    let visited = 0;
+    let limited = false;
+    // Enumerate the working tree independently of editor and Git ignore patterns.
+    // Inspect only the config of a real root .git directory, never a worktree pointer.
+    while (directories.length && !token.isCancellationRequested && visited < DISCOVERY_LIMIT) {
+      const directory = directories.shift()!;
+      try {
+        const absolute = path.join(folder.uri.fsPath, directory);
+        if (directory) {
+          const real = await fs.promises.realpath(absolute);
+          if (path.relative(absolute, real) || (await fs.promises.lstat(absolute)).isSymbolicLink()) continue;
+        }
+        const handle = await fs.promises.opendir(absolute);
+        for await (const entry of handle) {
+          if (token.isCancellationRequested || visited >= DISCOVERY_LIMIT) break;
+          visited++;
+          const candidate = directory ? directory + "/" + entry.name : entry.name;
+          if (entry.isDirectory() && candidate.toLowerCase() === ".git") {
+            const config = await fs.promises.lstat(path.join(folder.uri.fsPath, candidate, "config")).catch(() => null);
+            if (config?.isFile() && config.nlink === 1) relative.push(candidate + "/config");
+          } else if (!isExcludedProjectPath(candidate)) {
+            if (entry.isDirectory()) directories.push(candidate);
+            else if (entry.isFile() && isScannablePath(candidate)) relative.push(candidate);
+          }
+        }
+      } catch (error) {
+        if (!directory) throw error;
+        limited = true;
+      }
     }
-    const relative = uris.map((uri) =>
-      path.relative(folder.uri.fsPath, uri.fsPath).split(path.sep).join("/")
-    );
     const selection = selectProjectFiles(relative, MAX_PROJECT_FILES);
-    const truncated = selection.truncated || uris.length >= DISCOVERY_LIMIT;
+    const truncated = selection.truncated || visited >= DISCOVERY_LIMIT || limited;
     this.channel.appendLine(
       "[project] discovered " +
         String(selection.files.length) +
@@ -2818,7 +2931,8 @@ export class WorkspaceController {
     startedMs: number,
     outcome: ProjectScanOutcome,
     files: readonly string[],
-    truncated: boolean
+    truncated: boolean,
+    mode: ScanMode = "standard"
   ): Promise<void> {
     const plain = correlateFindings(outcome.findings, outcome.evidence);
     // Diagnostics and fix availability are computed from the same document read.
@@ -2827,6 +2941,7 @@ export class WorkspaceController {
       phase: this.scanCancelled ? "cancelled" :
         truncated && outcome.phase === "completed" ? "partial" : outcome.phase,
       rootName: folder.name,
+      mode,
       counts: {
         discovered: files.length,
         processed: outcome.counts.scanned + outcome.counts.skipped + outcome.counts.failed,
@@ -2853,7 +2968,7 @@ export class WorkspaceController {
         data: collectDependencies(manifests, files.filter(isDependencyManifest).length,
           truncated || outcome.dependencyInventoryTruncated === true || this.scan.phase === "cancelled") };
     }
-    await this.recordHistory(this.scan, truncated ? {} : outcome.fileCoverage ?? {}, manifests);
+    if (mode !== "ai") await this.recordHistory(this.scan, truncated ? {} : outcome.fileCoverage ?? {}, manifests);
 
     this.notify(true);
     this.channel.appendLine(

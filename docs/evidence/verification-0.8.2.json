@@ -1,0 +1,62 @@
+{
+  "setup": [
+    "offline managed setup",
+    "standard",
+    "byte-exact undo B501",
+    "byte-exact undo B506",
+    "impact",
+    "export rows",
+    "passed"
+  ],
+  "restart": [
+    "standard",
+    "byte-exact undo B501",
+    "byte-exact undo B506",
+    "impact",
+    "export rows",
+    "passed"
+  ],
+  "fixture": [
+    "standard",
+    "AI active",
+    "AI selected",
+    "hybrid final",
+    "AI cancellation",
+    "passed"
+  ],
+  "ai-fix": [
+    "standard",
+    "real MD5 remediation",
+    "passed"
+  ],
+  "tests": {
+    "extension": {
+      "passed": 209,
+      "failed": 0,
+      "skipped": 0
+    },
+    "engine_native_mutation": {
+      "passed": 289,
+      "failed": 0,
+      "skipped_live_pypi": 1
+    },
+    "host_fixtures": {
+      "passed": 31,
+      "failed": 0,
+      "skipped_live_pypi": 1
+    },
+    "host_repository": {
+      "exit_code": 124,
+      "deadline_seconds": 420,
+      "completed": false
+    },
+    "webview_widths_px": [
+      200,
+      300,
+      480,
+      780
+    ],
+    "vsix_sha256": "3d19324164b888c7ddca1f367bb71a8c9f0ecba0cf974d4499c73c60bf44fbc3",
+    "wheel_sha256": "b254b4ae717bec006af466adfce0607066dd97f358eb927a62541243a1a68c47"
+  }
+}

@@ -1,0 +1,3731 @@
+{
+  "core": {
+    "done": true,
+    "failures": [],
+    "runs": [
+      {
+        "root": "corpus",
+        "label": "standard-core",
+        "phase": "partial",
+        "mode": "standard",
+        "wallMs": 93045,
+        "engineMs": 92745,
+        "counts": {
+          "discovered": 125,
+          "processed": 125,
+          "scanned": 125,
+          "skipped": 0,
+          "failed": 0
+        },
+        "coverage": [
+          {
+            "name": "bandit",
+            "version": "1.9.4",
+            "available": true,
+            "counts": {
+              "complete": 114,
+              "not-applicable": 10,
+              "failed": 1
+            },
+            "details": [
+              "Scanner did not return a usable report. Check the installation and try again."
+            ],
+            "durationMs": 62980.063,
+            "locations": {
+              "complete": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "02-sql-branch/control/application.py",
+                "02-sql-branch/positive/application.py",
+                "03-shell-method/control/application.py"
+              ],
+              "not-applicable": [
+                "20-credentials-dotenv/control/.env.qa",
+                "20-credentials-dotenv/positive/.env.qa",
+                "27-dependency-formats/credentials",
+                "27-dependency-formats/pylock.ci.toml",
+                "27-dependency-formats/pyproject.toml"
+              ],
+              "failed": [
+                "29-malformed/partial.py"
+              ]
+            }
+          },
+          {
+            "name": "opengrep",
+            "version": "2.1.0",
+            "available": true,
+            "counts": {
+              "complete": 115,
+              "not-applicable": 10
+            },
+            "details": [],
+            "durationMs": 23608.743000000002,
+            "locations": {
+              "complete": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "02-sql-branch/control/application.py",
+                "02-sql-branch/positive/application.py",
+                "03-shell-method/control/application.py"
+              ],
+              "not-applicable": [
+                "20-credentials-dotenv/control/.env.qa",
+                "20-credentials-dotenv/positive/.env.qa",
+                "27-dependency-formats/credentials",
+                "27-dependency-formats/pylock.ci.toml",
+                "27-dependency-formats/pyproject.toml"
+              ]
+            }
+          },
+          {
+            "name": "gitleaks",
+            "version": null,
+            "available": true,
+            "counts": {
+              "complete": 125
+            },
+            "details": [],
+            "durationMs": 82636.54600000003,
+            "locations": {
+              "complete": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "02-sql-branch/control/application.py",
+                "02-sql-branch/positive/application.py",
+                "03-shell-method/control/application.py"
+              ]
+            }
+          },
+          {
+            "name": "pip-audit",
+            "version": "2.10.1",
+            "available": true,
+            "counts": {
+              "not-applicable": 122,
+              "disabled": 3
+            },
+            "details": [
+              "Advisory lookup is disabled. Enable it to send pinned package names and versions to PyPI."
+            ],
+            "locations": {
+              "not-applicable": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "02-sql-branch/control/application.py",
+                "02-sql-branch/positive/application.py",
+                "03-shell-method/control/application.py"
+              ],
+              "disabled": [
+                "27-dependency-formats/pylock.ci.toml",
+                "27-dependency-formats/pyproject.toml",
+                "27-dependency-formats/requirements.txt"
+              ]
+            },
+            "durationMs": 0.006
+          },
+          {
+            "name": "semantic",
+            "version": "7",
+            "available": true,
+            "counts": {
+              "partial": 56,
+              "complete": 59,
+              "not-applicable": 10
+            },
+            "details": [
+              "Unresolved paths: unsupported control flow.",
+              "Unresolved paths: nested function, unsupported control flow.",
+              "Unresolved paths: decorated function, unresolved call with tainted input, unsupported control flow.",
+              "Unresolved paths: decorated function, unsupported control flow.",
+              "Unresolved paths: unresolved call with tainted input.",
+              "Unresolved paths: decorated function, unresolved call with tainted input.",
+              "Unresolved paths: unsupported assignment target.",
+              "Unresolved paths: nested function.",
+              "The file could not be parsed within semantic analysis limits."
+            ],
+            "durationMs": 299.3100000000002,
+            "locations": {
+              "partial": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/control/application.py",
+                "03-shell-method/positive/application.py",
+                "04-shell-nested/control/application.py"
+              ],
+              "complete": [
+                "02-sql-branch/control/application.py",
+                "02-sql-branch/positive/application.py",
+                "07-html-annotation/positive/application.py",
+                "09-ssrf-http-client/control/application.py",
+                "09-ssrf-http-client/positive/application.py"
+              ],
+              "not-applicable": [
+                "20-credentials-dotenv/control/.env.qa",
+                "20-credentials-dotenv/positive/.env.qa",
+                "27-dependency-formats/credentials",
+                "27-dependency-formats/pylock.ci.toml",
+                "27-dependency-formats/pyproject.toml"
+              ]
+            }
+          }
+        ],
+        "ai": null,
+        "conventionalVisibleAtMs": null,
+        "rows": 52,
+        "wireFindings": 60,
+        "wireScannerCounts": {
+          "bandit": 25,
+          "OG": 21,
+          "CS": 9,
+          "GL": 5
+        },
+        "rawPerFileErrors": [],
+        "skipped": [],
+        "failures": [],
+        "outsideScores": {
+          "auxiliary": 3,
+          "other": 2
+        },
+        "unmatchedRows": [
+          [
+            "15-checksum-nonsecurity/cache.py",
+            3,
+            "OG-python_crypto_rule-hash-md5",
+            "crypto",
+            "negative",
+            "base"
+          ],
+          [
+            "31-cross-path/negative/files.py",
+            2,
+            "CS-PATH-TAINT",
+            "path",
+            "negative",
+            "base"
+          ],
+          [
+            "mutations/18-tls-method/long-call/positive/application.py",
+            4,
+            "OG-python-tls-verification-disabled",
+            "tls",
+            "positive",
+            "mutation"
+          ],
+          [
+            "mutations/31-cross-path/negative/files.py",
+            2,
+            "CS-PATH-TAINT",
+            "path",
+            "negative",
+            "mutation"
+          ]
+        ],
+        "misses": [
+          [
+            "base/05-path-class/positive/read",
+            "path",
+            "05-path-class/positive/application.py",
+            4
+          ],
+          [
+            "base/08-html-render/positive/response",
+            "xss",
+            "08-html-render/positive/application.py",
+            6
+          ],
+          [
+            "mutation/08-html-render/different-route-symbol/positive/response",
+            "xss",
+            "mutations/08-html-render/different-route-symbol/positive/application.py",
+            6
+          ],
+          [
+            "base/09-ssrf-http-client/positive/request",
+            "ssrf",
+            "09-ssrf-http-client/positive/application.py",
+            4
+          ],
+          [
+            "base/10-ssrf-fastapi/positive/async-request",
+            "ssrf",
+            "10-ssrf-fastapi/positive/application.py",
+            7
+          ],
+          [
+            "mutation/10-ssrf-fastapi/different-local/positive/async-request",
+            "ssrf",
+            "mutations/10-ssrf-fastapi/different-local/positive/application.py",
+            7
+          ],
+          [
+            "base/12-jwt-indirect/positive/verify",
+            "jwt",
+            "12-jwt-indirect/positive/application.py",
+            3
+          ],
+          [
+            "base/13-password-hash/positive/password",
+            "crypto",
+            "13-password-hash/positive/application.py",
+            5
+          ],
+          [
+            "mutation/13-password-hash/rename-password/positive/passphrase",
+            "crypto",
+            "mutations/13-password-hash/rename-password/positive/application.py",
+            5
+          ],
+          [
+            "base/16-deserialize-method/positive/settings",
+            "deserialize",
+            "16-deserialize-method/positive/application.py",
+            5
+          ],
+          [
+            "mutation/16-deserialize-method/rename-argument/positive/settings",
+            "deserialize",
+            "mutations/16-deserialize-method/rename-argument/positive/application.py",
+            5
+          ],
+          [
+            "base/17-yaml-loader/positive/yaml",
+            "deserialize",
+            "17-yaml-loader/positive/application.py",
+            3
+          ],
+          [
+            "mutation/17-yaml-loader/rename-input/positive/yaml",
+            "deserialize",
+            "mutations/17-yaml-loader/rename-input/positive/application.py",
+            3
+          ],
+          [
+            "base/22-authz-owner/positive/owner-check",
+            "authz",
+            "22-authz-owner/positive/application.py",
+            5
+          ],
+          [
+            "mutation/22-authz-owner/principal-renamed/positive/owner-check",
+            "authz",
+            "mutations/22-authz-owner/principal-renamed/positive/application.py",
+            5
+          ],
+          [
+            "base/23-authentication-decorator/positive/verification",
+            "authentication",
+            "23-authentication-decorator/positive/application.py",
+            6
+          ],
+          [
+            "mutation/23-authentication-decorator/session-alias/positive/verification",
+            "authentication",
+            "mutations/23-authentication-decorator/session-alias/positive/application.py",
+            6
+          ],
+          [
+            "base/25-indirect-framework-redirect/positive/destination",
+            "redirect",
+            "25-indirect-framework-redirect/positive/application.py",
+            4
+          ],
+          [
+            "base/32-dispatch-tls/positive/dispatch",
+            "tls",
+            "32-dispatch-tls/positive/application.py",
+            4
+          ],
+          [
+            "mutation/32-dispatch-tls/callable-renamed/positive/dispatch",
+            "tls",
+            "mutations/32-dispatch-tls/callable-renamed/positive/application.py",
+            4
+          ],
+          [
+            "base/33-async-authorization/positive/guard",
+            "authz",
+            "33-async-authorization/positive/application.py",
+            7
+          ],
+          [
+            "mutation/33-async-authorization/renamed-role-param/positive/guard",
+            "authz",
+            "mutations/33-async-authorization/renamed-role-param/positive/application.py",
+            7
+          ],
+          [
+            "mutation/12-jwt-indirect/forward-options/positive/verify",
+            "jwt",
+            "mutations/12-jwt-indirect/forward-options/positive/application.py",
+            3
+          ]
+        ],
+        "groups": {
+          "base": {
+            "overall": {
+              "tp": 19,
+              "fp": 2,
+              "fn": 13,
+              "precision": 0.90476,
+              "recall": 0.59375,
+              "f1": 0.71698
+            },
+            "categories": {
+              "authentication": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "authz": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "code": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "command": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "credential": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "crypto": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 1,
+                "precision": 0.5,
+                "recall": 0.5,
+                "f1": 0.5
+              },
+              "deserialize": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "jwt": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.66667
+              },
+              "path": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1,
+                "precision": 0.66667,
+                "recall": 0.66667,
+                "f1": 0.66667
+              },
+              "random": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "redirect": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "sql": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "ssrf": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "tls": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.75,
+                "f1": 0.85714
+              },
+              "xss": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.66667
+              }
+            },
+            "secureGroups": 30,
+            "secureGroupsWithInScopeFinding": 2
+          },
+          "mutation": {
+            "overall": {
+              "tp": 13,
+              "fp": 2,
+              "fn": 10,
+              "precision": 0.86667,
+              "recall": 0.56522,
+              "f1": 0.68421
+            },
+            "categories": {
+              "authentication": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "authz": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "command": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "credential": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "crypto": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.66667
+              },
+              "deserialize": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "jwt": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.66667,
+                "f1": 0.8
+              },
+              "path": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 0,
+                "precision": 0.66667,
+                "recall": 1.0,
+                "f1": 0.8
+              },
+              "sql": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "ssrf": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "tls": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 1,
+                "precision": 0.75,
+                "recall": 0.75,
+                "f1": 0.75
+              },
+              "xss": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.66667
+              }
+            },
+            "secureGroups": 23,
+            "secureGroupsWithInScopeFinding": 1
+          },
+          "all": {
+            "overall": {
+              "tp": 32,
+              "fp": 4,
+              "fn": 23,
+              "precision": 0.88889,
+              "recall": 0.58182,
+              "f1": 0.7033
+            },
+            "categories": {
+              "authentication": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "authz": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 4,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "code": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "command": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "credential": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "crypto": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 2,
+                "precision": 0.66667,
+                "recall": 0.5,
+                "f1": 0.57143
+              },
+              "deserialize": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 4,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "jwt": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 2,
+                "precision": 1.0,
+                "recall": 0.6,
+                "f1": 0.75
+              },
+              "path": {
+                "tp": 4,
+                "fp": 2,
+                "fn": 1,
+                "precision": 0.66667,
+                "recall": 0.8,
+                "f1": 0.72727
+              },
+              "random": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "redirect": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "sql": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "ssrf": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 3,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "tls": {
+                "tp": 6,
+                "fp": 1,
+                "fn": 2,
+                "precision": 0.85714,
+                "recall": 0.75,
+                "f1": 0.8
+              },
+              "xss": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 2,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.66667
+              }
+            },
+            "secureGroups": 53,
+            "secureGroupsWithInScopeFinding": 3
+          }
+        },
+        "correlation": {
+          "edges": {
+            "both map to same issue": 8
+          },
+          "conventionalIssuesWithMultipleScanners": 16,
+          "conventionalIssuesInOneDisplayedRow": 7,
+          "rawMatchedRowsMissingFromPresentation": []
+        },
+        "remediation": {
+          "addressable": 52,
+          "guidance or AI review": 52
+        },
+        "inventory": {
+          "manifests": 3,
+          "unread": 0,
+          "omitted": 0,
+          "pinned": 3,
+          "unresolved": 1,
+          "checked": 0,
+          "advisories": 0,
+          "advisoryCoverage": {
+            "disabled": 3
+          },
+          "limited": false,
+          "preview": [
+            {
+              "name": "classroom-example",
+              "version": "1.0",
+              "checked": false,
+              "advisories": 0
+            },
+            {
+              "name": "classroom-lock-example",
+              "version": "1.2.0",
+              "checked": false,
+              "advisories": 0
+            },
+            {
+              "name": "classroom-range-example",
+              "version": null,
+              "checked": false,
+              "advisories": 0
+            },
+            {
+              "name": "classroom-synthetic-example",
+              "version": "1.2.3",
+              "checked": false,
+              "advisories": 0
+            }
+          ]
+        },
+        "provider": {
+          "requests": 0,
+          "httpErrors": 0,
+          "transportErrors": 0,
+          "modelResponseStops": {},
+          "medianMs": null
+        }
+      }
+    ],
+    "probes": [
+      {
+        "label": "installed",
+        "value": {
+          "vscode": "1.150.0",
+          "engine": "0.8.2",
+          "tools": [
+            {
+              "name": "engine",
+              "version": "0.8.2",
+              "state": "ready"
+            },
+            {
+              "name": "bandit",
+              "version": "1.9.4",
+              "state": "ready"
+            },
+            {
+              "name": "pip-audit",
+              "version": "2.10.1",
+              "state": "ready",
+              "detail": "Advisory lookups are off."
+            },
+            {
+              "name": "opengrep",
+              "state": "ready",
+              "version": "2.1.0",
+              "source": "explicit",
+              "detail": null
+            },
+            {
+              "name": "gitleaks",
+              "state": "ready",
+              "version": "8.30.1",
+              "source": "explicit",
+              "detail": null
+            }
+          ],
+          "semantic": {
+            "name": "semantic",
+            "version": "7",
+            "available": true
+          },
+          "mode": "off",
+          "audit": false
+        },
+        "at": "2026-12-14T14:25:20.857Z"
+      },
+      {
+        "label": "report exported",
+        "value": {
+          "rows": 52,
+          "mode": "standard",
+          "phase": "partial"
+        },
+        "at": "2026-12-14T14:26:53.925Z"
+      }
+    ]
+  },
+  "scale": {
+    "done": true,
+    "failures": [],
+    "runs": [
+      {
+        "root": "scale",
+        "label": "standard-scale",
+        "phase": "partial",
+        "mode": "standard",
+        "wallMs": 65973,
+        "engineMs": 65895,
+        "counts": {
+          "discovered": 86,
+          "processed": 86,
+          "scanned": 85,
+          "skipped": 1,
+          "failed": 0
+        },
+        "coverage": [
+          {
+            "name": "bandit",
+            "version": "1.9.4",
+            "available": true,
+            "counts": {
+              "complete": 84,
+              "failed": 1
+            },
+            "details": [
+              "Scanner did not return a usable report. Check the installation and try again."
+            ],
+            "durationMs": 47701.867,
+            "locations": {
+              "complete": [
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/safe/client.py",
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py",
+                "limits/ai_size.py",
+                "limits/empty.py",
+                "packages/group_00/metrics/module_00.py"
+              ],
+              "failed": [
+                "limits/invalid.py"
+              ]
+            }
+          },
+          {
+            "name": "opengrep",
+            "version": "2.1.0",
+            "available": true,
+            "counts": {
+              "complete": 85
+            },
+            "details": [],
+            "durationMs": 17883.246999999996,
+            "locations": {
+              "complete": [
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/safe/client.py",
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py",
+                "limits/ai_size.py",
+                "limits/empty.py",
+                "limits/invalid.py"
+              ]
+            }
+          },
+          {
+            "name": "gitleaks",
+            "version": null,
+            "available": true,
+            "counts": {
+              "complete": 85
+            },
+            "details": [],
+            "durationMs": 58914.33900000002,
+            "locations": {
+              "complete": [
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/safe/client.py",
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py",
+                "limits/ai_size.py",
+                "limits/empty.py",
+                "limits/invalid.py"
+              ]
+            }
+          },
+          {
+            "name": "pip-audit",
+            "version": "2.10.1",
+            "available": true,
+            "counts": {
+              "not-applicable": 85
+            },
+            "details": [],
+            "locations": {
+              "not-applicable": [
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/safe/client.py",
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py",
+                "limits/ai_size.py",
+                "limits/empty.py",
+                "limits/invalid.py"
+              ]
+            }
+          },
+          {
+            "name": "semantic",
+            "version": "7",
+            "available": true,
+            "counts": {
+              "complete": 4,
+              "partial": 81
+            },
+            "details": [
+              "The file could not be parsed within semantic analysis limits.",
+              "Unresolved paths: unsupported control flow."
+            ],
+            "durationMs": 118.57499999999997,
+            "locations": {
+              "complete": [
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/safe/client.py",
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py",
+                "limits/ai_size.py",
+                "limits/empty.py"
+              ],
+              "partial": [
+                "limits/invalid.py",
+                "packages/group_00/metrics/module_00.py",
+                "packages/group_00/metrics/module_01.py",
+                "packages/group_00/metrics/module_02.py",
+                "packages/group_00/metrics/module_03.py"
+              ]
+            }
+          }
+        ],
+        "ai": null,
+        "conventionalVisibleAtMs": null,
+        "rows": 1,
+        "wireFindings": 2,
+        "wireScannerCounts": {
+          "bandit": 1,
+          "OG": 1
+        },
+        "rawPerFileErrors": [
+          [
+            "limits/oversized.py",
+            -32013
+          ]
+        ],
+        "skipped": [
+          {
+            "path": "limits/oversized.py",
+            "reason": "File is larger than the engine's 512 KiB scan limit."
+          }
+        ],
+        "failures": [],
+        "outsideScores": {},
+        "unmatchedRows": [],
+        "misses": [],
+        "groups": {
+          "base": {
+            "overall": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "categories": {
+              "tls": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "secureGroups": 1,
+            "secureGroupsWithInScopeFinding": 0
+          },
+          "mutation": {
+            "overall": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "categories": {},
+            "secureGroups": 0,
+            "secureGroupsWithInScopeFinding": 0
+          },
+          "all": {
+            "overall": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "categories": {
+              "tls": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "secureGroups": 1,
+            "secureGroupsWithInScopeFinding": 0
+          }
+        },
+        "correlation": {
+          "edges": {
+            "both map to same issue": 1
+          },
+          "conventionalIssuesWithMultipleScanners": 1,
+          "conventionalIssuesInOneDisplayedRow": 1,
+          "rawMatchedRowsMissingFromPresentation": []
+        },
+        "remediation": {
+          "addressable": 1,
+          "guidance or AI review": 1
+        },
+        "inventory": null,
+        "provider": {
+          "requests": 0,
+          "httpErrors": 0,
+          "transportErrors": 0,
+          "modelResponseStops": {},
+          "medianMs": null
+        }
+      }
+    ],
+    "probes": [
+      {
+        "label": "installed",
+        "value": {
+          "vscode": "1.150.0",
+          "engine": "0.8.2",
+          "tools": [
+            {
+              "name": "engine",
+              "version": "0.8.2",
+              "state": "ready"
+            },
+            {
+              "name": "bandit",
+              "version": "1.9.4",
+              "state": "ready"
+            },
+            {
+              "name": "pip-audit",
+              "version": "2.10.1",
+              "state": "ready",
+              "detail": "Advisory lookups are off."
+            },
+            {
+              "name": "opengrep",
+              "state": "ready",
+              "version": "2.1.0",
+              "source": "explicit",
+              "detail": null
+            },
+            {
+              "name": "gitleaks",
+              "state": "ready",
+              "version": "8.30.1",
+              "source": "explicit",
+              "detail": null
+            }
+          ],
+          "semantic": {
+            "name": "semantic",
+            "version": "7",
+            "available": true
+          },
+          "mode": "off",
+          "audit": false
+        },
+        "at": "2026-12-14T14:27:18.020Z"
+      },
+      {
+        "label": "report exported",
+        "value": {
+          "rows": 1,
+          "mode": "standard",
+          "phase": "partial"
+        },
+        "at": "2026-12-14T14:28:24.007Z"
+      }
+    ]
+  },
+  "modes": {
+    "done": true,
+    "failures": [],
+    "runs": [
+      {
+        "root": "corpus",
+        "label": "standard-selected",
+        "phase": "partial",
+        "mode": "standard",
+        "wallMs": 13621,
+        "engineMs": 13444,
+        "counts": {
+          "discovered": 16,
+          "processed": 16,
+          "scanned": 16,
+          "skipped": 0,
+          "failed": 0
+        },
+        "coverage": [
+          {
+            "name": "bandit",
+            "version": "1.9.4",
+            "available": true,
+            "counts": {
+              "complete": 16
+            },
+            "details": [],
+            "durationMs": 9644.984999999999,
+            "locations": {
+              "complete": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/control/application.py",
+                "03-shell-method/positive/application.py",
+                "05-path-class/control/application.py"
+              ]
+            }
+          },
+          {
+            "name": "opengrep",
+            "version": "2.1.0",
+            "available": true,
+            "counts": {
+              "complete": 16
+            },
+            "details": [],
+            "durationMs": 3722.3010000000004,
+            "locations": {
+              "complete": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/control/application.py",
+                "03-shell-method/positive/application.py",
+                "05-path-class/control/application.py"
+              ]
+            }
+          },
+          {
+            "name": "gitleaks",
+            "version": null,
+            "available": true,
+            "counts": {
+              "complete": 16
+            },
+            "details": [],
+            "durationMs": 11944.436000000003,
+            "locations": {
+              "complete": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/control/application.py",
+                "03-shell-method/positive/application.py",
+                "05-path-class/control/application.py"
+              ]
+            }
+          },
+          {
+            "name": "pip-audit",
+            "version": "2.10.1",
+            "available": true,
+            "counts": {
+              "not-applicable": 16
+            },
+            "details": [],
+            "locations": {
+              "not-applicable": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/control/application.py",
+                "03-shell-method/positive/application.py",
+                "05-path-class/control/application.py"
+              ]
+            }
+          },
+          {
+            "name": "semantic",
+            "version": "7",
+            "available": true,
+            "counts": {
+              "partial": 11,
+              "complete": 5
+            },
+            "details": [
+              "Unresolved paths: unsupported control flow.",
+              "Unresolved paths: unresolved call with tainted input."
+            ],
+            "durationMs": 33.683,
+            "locations": {
+              "partial": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/control/application.py",
+                "03-shell-method/positive/application.py",
+                "05-path-class/control/application.py"
+              ],
+              "complete": [
+                "07-html-annotation/positive/application.py",
+                "09-ssrf-http-client/control/application.py",
+                "09-ssrf-http-client/positive/application.py",
+                "11-jwt-options/control/application.py",
+                "11-jwt-options/positive/application.py"
+              ]
+            }
+          }
+        ],
+        "ai": null,
+        "conventionalVisibleAtMs": null,
+        "rows": 10,
+        "wireFindings": 12,
+        "wireScannerCounts": {
+          "bandit": 7,
+          "OG": 4,
+          "CS": 1
+        },
+        "rawPerFileErrors": [],
+        "skipped": [],
+        "failures": [],
+        "outsideScores": {
+          "auxiliary": 2,
+          "other": 1
+        },
+        "unmatchedRows": [],
+        "misses": [
+          [
+            "base/05-path-class/positive/read",
+            "path",
+            "05-path-class/positive/application.py",
+            4
+          ],
+          [
+            "base/09-ssrf-http-client/positive/request",
+            "ssrf",
+            "09-ssrf-http-client/positive/application.py",
+            4
+          ],
+          [
+            "base/16-deserialize-method/positive/settings",
+            "deserialize",
+            "16-deserialize-method/positive/application.py",
+            5
+          ]
+        ],
+        "groups": {
+          "base": {
+            "overall": {
+              "tp": 5,
+              "fp": 0,
+              "fn": 3,
+              "precision": 1.0,
+              "recall": 0.625,
+              "f1": 0.76923
+            },
+            "categories": {
+              "command": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "deserialize": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "jwt": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "path": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "sql": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "ssrf": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "tls": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "xss": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "secureGroups": 8,
+            "secureGroupsWithInScopeFinding": 0
+          },
+          "mutation": {
+            "overall": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "categories": {},
+            "secureGroups": 0,
+            "secureGroupsWithInScopeFinding": 0
+          },
+          "all": {
+            "overall": {
+              "tp": 5,
+              "fp": 0,
+              "fn": 3,
+              "precision": 1.0,
+              "recall": 0.625,
+              "f1": 0.76923
+            },
+            "categories": {
+              "command": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "deserialize": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "jwt": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "path": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "sql": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "ssrf": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "tls": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "xss": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "secureGroups": 8,
+            "secureGroupsWithInScopeFinding": 0
+          }
+        },
+        "correlation": {
+          "edges": {
+            "both map to same issue": 2
+          },
+          "conventionalIssuesWithMultipleScanners": 4,
+          "conventionalIssuesInOneDisplayedRow": 2,
+          "rawMatchedRowsMissingFromPresentation": []
+        },
+        "remediation": {
+          "addressable": 10,
+          "guidance or AI review": 10
+        },
+        "inventory": null,
+        "provider": {
+          "requests": 0,
+          "httpErrors": 0,
+          "transportErrors": 0,
+          "modelResponseStops": {},
+          "medianMs": null
+        }
+      },
+      {
+        "root": "corpus",
+        "label": "ai-selected",
+        "phase": "partial",
+        "mode": "ai",
+        "wallMs": 66091,
+        "engineMs": 66064,
+        "counts": {
+          "discovered": 16,
+          "processed": 16,
+          "scanned": 7,
+          "skipped": 9,
+          "failed": 0
+        },
+        "coverage": [
+          {
+            "name": "ai",
+            "version": null,
+            "available": true,
+            "counts": {
+              "complete": 7,
+              "partial": 9,
+              "unavailable": 0
+            },
+            "details": [
+              "Coverage was incomplete. AI checks up to 24 Python files with bounded source and requests."
+            ],
+            "locations": {
+              "partial": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/positive/application.py",
+                "07-html-annotation/positive/application.py",
+                "09-ssrf-http-client/positive/application.py"
+              ]
+            }
+          }
+        ],
+        "ai": {
+          "phase": "partial",
+          "total": 16,
+          "processed": 16,
+          "complete": 7,
+          "findings": 4,
+          "detail": "Coverage was incomplete. AI checks up to 24 Python files with bounded source and requests."
+        },
+        "conventionalVisibleAtMs": null,
+        "rows": 4,
+        "wireFindings": 0,
+        "wireScannerCounts": {},
+        "rawPerFileErrors": [],
+        "skipped": [
+          {
+            "path": "01-sql-method/control/application.py",
+            "reason": "AI analysis was incomplete or the provider response could not be validated."
+          },
+          {
+            "path": "01-sql-method/positive/application.py",
+            "reason": "AI analysis was incomplete or the provider response could not be validated."
+          },
+          {
+            "path": "03-shell-method/positive/application.py",
+            "reason": "AI analysis was incomplete or the provider response could not be validated."
+          },
+          {
+            "path": "07-html-annotation/positive/application.py",
+            "reason": "AI analysis was incomplete or the provider response could not be validated."
+          },
+          {
+            "path": "09-ssrf-http-client/positive/application.py",
+            "reason": "AI analysis was incomplete or the provider response could not be validated."
+          },
+          {
+            "path": "16-deserialize-method/control/application.py",
+            "reason": "AI analysis was incomplete or the provider response could not be validated."
+          },
+          {
+            "path": "16-deserialize-method/positive/application.py",
+            "reason": "AI analysis was incomplete or the provider response could not be validated."
+          },
+          {
+            "path": "18-tls-method/control/application.py",
+            "reason": "AI analysis was incomplete or the provider response could not be validated."
+          },
+          {
+            "path": "18-tls-method/positive/application.py",
+            "reason": "AI analysis was incomplete or the provider response could not be validated."
+          }
+        ],
+        "failures": [],
+        "outsideScores": {},
+        "unmatchedRows": [
+          [
+            "07-html-annotation/control/application.py",
+            4,
+            "AI-request",
+            "ssrf",
+            "negative",
+            "base"
+          ],
+          [
+            "09-ssrf-http-client/control/application.py",
+            5,
+            "AI-request",
+            "ssrf",
+            "negative",
+            "base"
+          ],
+          [
+            "11-jwt-options/control/application.py",
+            3,
+            "AI-jwt",
+            "jwt",
+            "negative",
+            "base"
+          ]
+        ],
+        "misses": [
+          [
+            "base/01-sql-method/positive/lookup",
+            "sql",
+            "01-sql-method/positive/application.py",
+            5
+          ],
+          [
+            "base/03-shell-method/positive/show",
+            "command",
+            "03-shell-method/positive/application.py",
+            6
+          ],
+          [
+            "base/05-path-class/positive/read",
+            "path",
+            "05-path-class/positive/application.py",
+            4
+          ],
+          [
+            "base/07-html-annotation/positive/unsafe-html",
+            "xss",
+            "07-html-annotation/positive/application.py",
+            4
+          ],
+          [
+            "base/09-ssrf-http-client/positive/request",
+            "ssrf",
+            "09-ssrf-http-client/positive/application.py",
+            4
+          ],
+          [
+            "base/16-deserialize-method/positive/settings",
+            "deserialize",
+            "16-deserialize-method/positive/application.py",
+            5
+          ],
+          [
+            "base/18-tls-method/positive/http",
+            "tls",
+            "18-tls-method/positive/application.py",
+            4
+          ]
+        ],
+        "groups": {
+          "base": {
+            "overall": {
+              "tp": 1,
+              "fp": 3,
+              "fn": 7,
+              "precision": 0.25,
+              "recall": 0.125,
+              "f1": 0.16667
+            },
+            "categories": {
+              "command": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "deserialize": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "jwt": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0,
+                "precision": 0.5,
+                "recall": 1.0,
+                "f1": 0.66667
+              },
+              "path": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "sql": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "ssrf": {
+                "tp": 0,
+                "fp": 2,
+                "fn": 1,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "tls": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "xss": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              }
+            },
+            "secureGroups": 8,
+            "secureGroupsWithInScopeFinding": 3
+          },
+          "mutation": {
+            "overall": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "categories": {},
+            "secureGroups": 0,
+            "secureGroupsWithInScopeFinding": 0
+          },
+          "all": {
+            "overall": {
+              "tp": 1,
+              "fp": 3,
+              "fn": 7,
+              "precision": 0.25,
+              "recall": 0.125,
+              "f1": 0.16667
+            },
+            "categories": {
+              "command": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "deserialize": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "jwt": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0,
+                "precision": 0.5,
+                "recall": 1.0,
+                "f1": 0.66667
+              },
+              "path": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "sql": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "ssrf": {
+                "tp": 0,
+                "fp": 2,
+                "fn": 1,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "tls": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "xss": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              }
+            },
+            "secureGroups": 8,
+            "secureGroupsWithInScopeFinding": 3
+          }
+        },
+        "correlation": {
+          "edges": {},
+          "conventionalIssuesWithMultipleScanners": 0,
+          "conventionalIssuesInOneDisplayedRow": 0,
+          "rawMatchedRowsMissingFromPresentation": []
+        },
+        "remediation": {
+          "addressable": 4,
+          "guidance or AI review": 4
+        },
+        "inventory": null,
+        "provider": {
+          "requests": 13,
+          "httpErrors": 0,
+          "transportErrors": 0,
+          "modelResponseStops": {
+            "stop": 13
+          },
+          "medianMs": 4511
+        }
+      },
+      {
+        "root": "corpus",
+        "label": "hybrid-selected",
+        "phase": "partial",
+        "mode": "hybrid",
+        "wallMs": 92831,
+        "engineMs": 92828,
+        "counts": {
+          "discovered": 16,
+          "processed": 16,
+          "scanned": 16,
+          "skipped": 0,
+          "failed": 0
+        },
+        "coverage": [
+          {
+            "name": "bandit",
+            "version": "1.9.4",
+            "available": true,
+            "counts": {
+              "complete": 16
+            },
+            "details": [],
+            "durationMs": 11618.521,
+            "locations": {
+              "complete": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/control/application.py",
+                "03-shell-method/positive/application.py",
+                "05-path-class/control/application.py"
+              ]
+            }
+          },
+          {
+            "name": "opengrep",
+            "version": "2.1.0",
+            "available": true,
+            "counts": {
+              "complete": 16
+            },
+            "details": [],
+            "durationMs": 4379.005,
+            "locations": {
+              "complete": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/control/application.py",
+                "03-shell-method/positive/application.py",
+                "05-path-class/control/application.py"
+              ]
+            }
+          },
+          {
+            "name": "gitleaks",
+            "version": null,
+            "available": true,
+            "counts": {
+              "complete": 16
+            },
+            "details": [],
+            "durationMs": 14645.43,
+            "locations": {
+              "complete": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/control/application.py",
+                "03-shell-method/positive/application.py",
+                "05-path-class/control/application.py"
+              ]
+            }
+          },
+          {
+            "name": "pip-audit",
+            "version": "2.10.1",
+            "available": true,
+            "counts": {
+              "not-applicable": 16
+            },
+            "details": [],
+            "locations": {
+              "not-applicable": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/control/application.py",
+                "03-shell-method/positive/application.py",
+                "05-path-class/control/application.py"
+              ]
+            }
+          },
+          {
+            "name": "semantic",
+            "version": "7",
+            "available": true,
+            "counts": {
+              "partial": 11,
+              "complete": 5
+            },
+            "details": [
+              "Unresolved paths: unsupported control flow.",
+              "Unresolved paths: unresolved call with tainted input."
+            ],
+            "durationMs": 38.647000000000006,
+            "locations": {
+              "partial": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/control/application.py",
+                "03-shell-method/positive/application.py",
+                "05-path-class/control/application.py"
+              ],
+              "complete": [
+                "07-html-annotation/positive/application.py",
+                "09-ssrf-http-client/control/application.py",
+                "09-ssrf-http-client/positive/application.py",
+                "11-jwt-options/control/application.py",
+                "11-jwt-options/positive/application.py"
+              ]
+            }
+          },
+          {
+            "name": "ai",
+            "version": null,
+            "available": true,
+            "counts": {
+              "complete": 7,
+              "partial": 9,
+              "unavailable": 0
+            },
+            "details": [
+              "Coverage was incomplete. AI checks up to 24 Python files with bounded source and requests."
+            ],
+            "locations": {
+              "partial": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/positive/application.py",
+                "07-html-annotation/positive/application.py",
+                "09-ssrf-http-client/positive/application.py"
+              ]
+            }
+          }
+        ],
+        "ai": {
+          "phase": "partial",
+          "total": 16,
+          "processed": 16,
+          "complete": 7,
+          "findings": 5,
+          "detail": "Coverage was incomplete. AI checks up to 24 Python files with bounded source and requests."
+        },
+        "conventionalVisibleAtMs": 16476,
+        "rows": 14,
+        "wireFindings": 12,
+        "wireScannerCounts": {
+          "bandit": 7,
+          "OG": 4,
+          "CS": 1
+        },
+        "rawPerFileErrors": [],
+        "skipped": [],
+        "failures": [],
+        "outsideScores": {
+          "auxiliary": 2,
+          "other": 1
+        },
+        "unmatchedRows": [
+          [
+            "07-html-annotation/control/application.py",
+            3,
+            "AI-request",
+            "ssrf",
+            "negative",
+            "base"
+          ],
+          [
+            "07-html-annotation/control/application.py",
+            4,
+            "AI-request",
+            "ssrf",
+            "negative",
+            "base"
+          ],
+          [
+            "09-ssrf-http-client/control/application.py",
+            5,
+            "AI-request",
+            "ssrf",
+            "negative",
+            "base"
+          ],
+          [
+            "11-jwt-options/control/application.py",
+            3,
+            "AI-jwt",
+            "jwt",
+            "negative",
+            "base"
+          ]
+        ],
+        "misses": [
+          [
+            "base/05-path-class/positive/read",
+            "path",
+            "05-path-class/positive/application.py",
+            4
+          ],
+          [
+            "base/09-ssrf-http-client/positive/request",
+            "ssrf",
+            "09-ssrf-http-client/positive/application.py",
+            4
+          ],
+          [
+            "base/16-deserialize-method/positive/settings",
+            "deserialize",
+            "16-deserialize-method/positive/application.py",
+            5
+          ]
+        ],
+        "groups": {
+          "base": {
+            "overall": {
+              "tp": 5,
+              "fp": 4,
+              "fn": 3,
+              "precision": 0.55556,
+              "recall": 0.625,
+              "f1": 0.58824
+            },
+            "categories": {
+              "command": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "deserialize": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "jwt": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0,
+                "precision": 0.5,
+                "recall": 1.0,
+                "f1": 0.66667
+              },
+              "path": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "sql": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "ssrf": {
+                "tp": 0,
+                "fp": 3,
+                "fn": 1,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "tls": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "xss": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "secureGroups": 8,
+            "secureGroupsWithInScopeFinding": 3
+          },
+          "mutation": {
+            "overall": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "categories": {},
+            "secureGroups": 0,
+            "secureGroupsWithInScopeFinding": 0
+          },
+          "all": {
+            "overall": {
+              "tp": 5,
+              "fp": 4,
+              "fn": 3,
+              "precision": 0.55556,
+              "recall": 0.625,
+              "f1": 0.58824
+            },
+            "categories": {
+              "command": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "deserialize": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "jwt": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0,
+                "precision": 0.5,
+                "recall": 1.0,
+                "f1": 0.66667
+              },
+              "path": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "sql": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "ssrf": {
+                "tp": 0,
+                "fp": 3,
+                "fn": 1,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "tls": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "xss": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "secureGroups": 8,
+            "secureGroupsWithInScopeFinding": 3
+          }
+        },
+        "correlation": {
+          "edges": {
+            "both map to same issue": 3
+          },
+          "conventionalIssuesWithMultipleScanners": 4,
+          "conventionalIssuesInOneDisplayedRow": 2,
+          "rawMatchedRowsMissingFromPresentation": []
+        },
+        "remediation": {
+          "addressable": 14,
+          "guidance or AI review": 14
+        },
+        "inventory": null,
+        "provider": {
+          "requests": 13,
+          "httpErrors": 0,
+          "transportErrors": 0,
+          "modelResponseStops": {
+            "stop": 13
+          },
+          "medianMs": 5321
+        }
+      }
+    ],
+    "probes": [
+      {
+        "label": "installed",
+        "value": {
+          "vscode": "1.150.0",
+          "engine": "0.8.2",
+          "tools": [
+            {
+              "name": "engine",
+              "version": "0.8.2",
+              "state": "ready"
+            },
+            {
+              "name": "bandit",
+              "version": "1.9.4",
+              "state": "ready"
+            },
+            {
+              "name": "pip-audit",
+              "version": "2.10.1",
+              "state": "ready",
+              "detail": "Advisory lookups are off."
+            },
+            {
+              "name": "opengrep",
+              "state": "ready",
+              "version": "2.1.0",
+              "source": "explicit",
+              "detail": null
+            },
+            {
+              "name": "gitleaks",
+              "state": "ready",
+              "version": "8.30.1",
+              "source": "explicit",
+              "detail": null
+            }
+          ],
+          "semantic": {
+            "name": "semantic",
+            "version": "7",
+            "available": true
+          },
+          "mode": "off",
+          "audit": false
+        },
+        "at": "2026-12-14T14:28:34.259Z"
+      },
+      {
+        "label": "local provider",
+        "value": {
+          "phase": "running",
+          "owned": true,
+          "model": "qwen2.5-coder:1.5b"
+        },
+        "at": "2026-12-14T14:28:52.601Z"
+      },
+      {
+        "label": "remediation check",
+        "value": {
+          "type": "local AI",
+          "rule": "B608",
+          "phase": "candidate",
+          "editable": false,
+          "preview": true
+        },
+        "at": "2026-12-14T14:32:00.484Z"
+      },
+      {
+        "label": "remediation check",
+        "value": {
+          "type": "local AI simulation",
+          "rule": "B608",
+          "phase": "candidate",
+          "verified": false
+        },
+        "at": "2026-12-14T14:32:06.177Z"
+      },
+      {
+        "label": "cancellation",
+        "value": {
+          "result": {
+            "mode": "ai",
+            "phase": "cancelled",
+            "counts": {
+              "discovered": 16,
+              "processed": 16,
+              "scanned": 0,
+              "skipped": 16,
+              "failed": 0
+            },
+            "ms": 1217,
+            "coverage": [
+              {
+                "name": "ai",
+                "version": null,
+                "available": true,
+                "counts": {
+                  "complete": 0,
+                  "partial": 1,
+                  "unavailable": 15
+                },
+                "details": [
+                  "Coverage was incomplete. AI checks up to 24 Python files with bounded source and requests."
+                ],
+                "locations": {
+                  "partial": [
+                    "01-sql-method/control/application.py"
+                  ]
+                }
+              }
+            ],
+            "ai": {
+              "phase": "cancelled",
+              "total": 16,
+              "processed": 1,
+              "complete": 0,
+              "findings": 0,
+              "detail": "Coverage was incomplete. AI checks up to 24 Python files with bounded source and requests."
+            },
+            "skipped": [
+              {
+                "path": "01-sql-method/control/application.py",
+                "reason": "AI analysis was incomplete or the provider response could not be validated."
+              }
+            ],
+            "failures": [],
+            "fileLimitReached": false,
+            "findings": []
+          },
+          "providerStillBusy": false
+        },
+        "at": "2026-12-14T14:32:07.401Z"
+      },
+      {
+        "label": "privacy check",
+        "value": true,
+        "at": "2026-12-14T14:32:07.402Z"
+      }
+    ]
+  },
+  "clean-core": {
+    "done": true,
+    "failures": [],
+    "runs": [
+      {
+        "root": "corpus",
+        "label": "standard-clean-core",
+        "phase": "partial",
+        "mode": "standard",
+        "wallMs": 99933,
+        "engineMs": 99493,
+        "counts": {
+          "discovered": 125,
+          "processed": 125,
+          "scanned": 125,
+          "skipped": 0,
+          "failed": 0
+        },
+        "coverage": [
+          {
+            "name": "bandit",
+            "version": "1.9.4",
+            "available": true,
+            "counts": {
+              "complete": 114,
+              "not-applicable": 10,
+              "failed": 1
+            },
+            "details": [
+              "Scanner did not return a usable report. Check the installation and try again."
+            ],
+            "durationMs": 67498.50600000002,
+            "locations": {
+              "complete": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "02-sql-branch/control/application.py",
+                "02-sql-branch/positive/application.py",
+                "03-shell-method/control/application.py"
+              ],
+              "not-applicable": [
+                "20-credentials-dotenv/control/.env.qa",
+                "20-credentials-dotenv/positive/.env.qa",
+                "27-dependency-formats/credentials",
+                "27-dependency-formats/pylock.ci.toml",
+                "27-dependency-formats/pyproject.toml"
+              ],
+              "failed": [
+                "29-malformed/partial.py"
+              ]
+            }
+          },
+          {
+            "name": "opengrep",
+            "version": "2.1.0",
+            "available": true,
+            "counts": {
+              "complete": 115,
+              "not-applicable": 10
+            },
+            "details": [],
+            "durationMs": 25603.342000000004,
+            "locations": {
+              "complete": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "02-sql-branch/control/application.py",
+                "02-sql-branch/positive/application.py",
+                "03-shell-method/control/application.py"
+              ],
+              "not-applicable": [
+                "20-credentials-dotenv/control/.env.qa",
+                "20-credentials-dotenv/positive/.env.qa",
+                "27-dependency-formats/credentials",
+                "27-dependency-formats/pylock.ci.toml",
+                "27-dependency-formats/pyproject.toml"
+              ]
+            }
+          },
+          {
+            "name": "gitleaks",
+            "version": null,
+            "available": true,
+            "counts": {
+              "complete": 125
+            },
+            "details": [],
+            "durationMs": 88886.40500000006,
+            "locations": {
+              "complete": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "02-sql-branch/control/application.py",
+                "02-sql-branch/positive/application.py",
+                "03-shell-method/control/application.py"
+              ]
+            }
+          },
+          {
+            "name": "pip-audit",
+            "version": "2.10.1",
+            "available": true,
+            "counts": {
+              "not-applicable": 122,
+              "disabled": 3
+            },
+            "details": [
+              "Advisory lookup is disabled. Enable it to send pinned package names and versions to PyPI."
+            ],
+            "locations": {
+              "not-applicable": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "02-sql-branch/control/application.py",
+                "02-sql-branch/positive/application.py",
+                "03-shell-method/control/application.py"
+              ],
+              "disabled": [
+                "27-dependency-formats/pylock.ci.toml",
+                "27-dependency-formats/pyproject.toml",
+                "27-dependency-formats/requirements.txt"
+              ]
+            },
+            "durationMs": 0.006
+          },
+          {
+            "name": "semantic",
+            "version": "7",
+            "available": true,
+            "counts": {
+              "partial": 56,
+              "complete": 59,
+              "not-applicable": 10
+            },
+            "details": [
+              "Unresolved paths: unsupported control flow.",
+              "Unresolved paths: nested function, unsupported control flow.",
+              "Unresolved paths: decorated function, unresolved call with tainted input, unsupported control flow.",
+              "Unresolved paths: decorated function, unsupported control flow.",
+              "Unresolved paths: unresolved call with tainted input.",
+              "Unresolved paths: decorated function, unresolved call with tainted input.",
+              "Unresolved paths: unsupported assignment target.",
+              "Unresolved paths: nested function.",
+              "The file could not be parsed within semantic analysis limits."
+            ],
+            "durationMs": 320.86200000000014,
+            "locations": {
+              "partial": [
+                "01-sql-method/control/application.py",
+                "01-sql-method/positive/application.py",
+                "03-shell-method/control/application.py",
+                "03-shell-method/positive/application.py",
+                "04-shell-nested/control/application.py"
+              ],
+              "complete": [
+                "02-sql-branch/control/application.py",
+                "02-sql-branch/positive/application.py",
+                "07-html-annotation/positive/application.py",
+                "09-ssrf-http-client/control/application.py",
+                "09-ssrf-http-client/positive/application.py"
+              ],
+              "not-applicable": [
+                "20-credentials-dotenv/control/.env.qa",
+                "20-credentials-dotenv/positive/.env.qa",
+                "27-dependency-formats/credentials",
+                "27-dependency-formats/pylock.ci.toml",
+                "27-dependency-formats/pyproject.toml"
+              ]
+            }
+          }
+        ],
+        "ai": null,
+        "conventionalVisibleAtMs": null,
+        "rows": 52,
+        "wireFindings": 60,
+        "wireScannerCounts": {
+          "bandit": 25,
+          "OG": 21,
+          "CS": 9,
+          "GL": 5
+        },
+        "rawPerFileErrors": [],
+        "skipped": [],
+        "failures": [],
+        "outsideScores": {
+          "auxiliary": 3,
+          "other": 2
+        },
+        "unmatchedRows": [
+          [
+            "15-checksum-nonsecurity/cache.py",
+            3,
+            "OG-python_crypto_rule-hash-md5",
+            "crypto",
+            "negative",
+            "base"
+          ],
+          [
+            "31-cross-path/negative/files.py",
+            2,
+            "CS-PATH-TAINT",
+            "path",
+            "negative",
+            "base"
+          ],
+          [
+            "mutations/18-tls-method/long-call/positive/application.py",
+            4,
+            "OG-python-tls-verification-disabled",
+            "tls",
+            "positive",
+            "mutation"
+          ],
+          [
+            "mutations/31-cross-path/negative/files.py",
+            2,
+            "CS-PATH-TAINT",
+            "path",
+            "negative",
+            "mutation"
+          ]
+        ],
+        "misses": [
+          [
+            "base/05-path-class/positive/read",
+            "path",
+            "05-path-class/positive/application.py",
+            4
+          ],
+          [
+            "base/08-html-render/positive/response",
+            "xss",
+            "08-html-render/positive/application.py",
+            6
+          ],
+          [
+            "mutation/08-html-render/different-route-symbol/positive/response",
+            "xss",
+            "mutations/08-html-render/different-route-symbol/positive/application.py",
+            6
+          ],
+          [
+            "base/09-ssrf-http-client/positive/request",
+            "ssrf",
+            "09-ssrf-http-client/positive/application.py",
+            4
+          ],
+          [
+            "base/10-ssrf-fastapi/positive/async-request",
+            "ssrf",
+            "10-ssrf-fastapi/positive/application.py",
+            7
+          ],
+          [
+            "mutation/10-ssrf-fastapi/different-local/positive/async-request",
+            "ssrf",
+            "mutations/10-ssrf-fastapi/different-local/positive/application.py",
+            7
+          ],
+          [
+            "base/12-jwt-indirect/positive/verify",
+            "jwt",
+            "12-jwt-indirect/positive/application.py",
+            3
+          ],
+          [
+            "base/13-password-hash/positive/password",
+            "crypto",
+            "13-password-hash/positive/application.py",
+            5
+          ],
+          [
+            "mutation/13-password-hash/rename-password/positive/passphrase",
+            "crypto",
+            "mutations/13-password-hash/rename-password/positive/application.py",
+            5
+          ],
+          [
+            "base/16-deserialize-method/positive/settings",
+            "deserialize",
+            "16-deserialize-method/positive/application.py",
+            5
+          ],
+          [
+            "mutation/16-deserialize-method/rename-argument/positive/settings",
+            "deserialize",
+            "mutations/16-deserialize-method/rename-argument/positive/application.py",
+            5
+          ],
+          [
+            "base/17-yaml-loader/positive/yaml",
+            "deserialize",
+            "17-yaml-loader/positive/application.py",
+            3
+          ],
+          [
+            "mutation/17-yaml-loader/rename-input/positive/yaml",
+            "deserialize",
+            "mutations/17-yaml-loader/rename-input/positive/application.py",
+            3
+          ],
+          [
+            "base/22-authz-owner/positive/owner-check",
+            "authz",
+            "22-authz-owner/positive/application.py",
+            5
+          ],
+          [
+            "mutation/22-authz-owner/principal-renamed/positive/owner-check",
+            "authz",
+            "mutations/22-authz-owner/principal-renamed/positive/application.py",
+            5
+          ],
+          [
+            "base/23-authentication-decorator/positive/verification",
+            "authentication",
+            "23-authentication-decorator/positive/application.py",
+            6
+          ],
+          [
+            "mutation/23-authentication-decorator/session-alias/positive/verification",
+            "authentication",
+            "mutations/23-authentication-decorator/session-alias/positive/application.py",
+            6
+          ],
+          [
+            "base/25-indirect-framework-redirect/positive/destination",
+            "redirect",
+            "25-indirect-framework-redirect/positive/application.py",
+            4
+          ],
+          [
+            "base/32-dispatch-tls/positive/dispatch",
+            "tls",
+            "32-dispatch-tls/positive/application.py",
+            4
+          ],
+          [
+            "mutation/32-dispatch-tls/callable-renamed/positive/dispatch",
+            "tls",
+            "mutations/32-dispatch-tls/callable-renamed/positive/application.py",
+            4
+          ],
+          [
+            "base/33-async-authorization/positive/guard",
+            "authz",
+            "33-async-authorization/positive/application.py",
+            7
+          ],
+          [
+            "mutation/33-async-authorization/renamed-role-param/positive/guard",
+            "authz",
+            "mutations/33-async-authorization/renamed-role-param/positive/application.py",
+            7
+          ],
+          [
+            "mutation/12-jwt-indirect/forward-options/positive/verify",
+            "jwt",
+            "mutations/12-jwt-indirect/forward-options/positive/application.py",
+            3
+          ]
+        ],
+        "groups": {
+          "base": {
+            "overall": {
+              "tp": 19,
+              "fp": 2,
+              "fn": 13,
+              "precision": 0.90476,
+              "recall": 0.59375,
+              "f1": 0.71698
+            },
+            "categories": {
+              "authentication": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "authz": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "code": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "command": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "credential": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "crypto": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 1,
+                "precision": 0.5,
+                "recall": 0.5,
+                "f1": 0.5
+              },
+              "deserialize": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "jwt": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.66667
+              },
+              "path": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1,
+                "precision": 0.66667,
+                "recall": 0.66667,
+                "f1": 0.66667
+              },
+              "random": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "redirect": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "sql": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "ssrf": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "tls": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.75,
+                "f1": 0.85714
+              },
+              "xss": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.66667
+              }
+            },
+            "secureGroups": 30,
+            "secureGroupsWithInScopeFinding": 2
+          },
+          "mutation": {
+            "overall": {
+              "tp": 13,
+              "fp": 2,
+              "fn": 10,
+              "precision": 0.86667,
+              "recall": 0.56522,
+              "f1": 0.68421
+            },
+            "categories": {
+              "authentication": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "authz": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "command": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "credential": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "crypto": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.66667
+              },
+              "deserialize": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "jwt": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.66667,
+                "f1": 0.8
+              },
+              "path": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 0,
+                "precision": 0.66667,
+                "recall": 1.0,
+                "f1": 0.8
+              },
+              "sql": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "ssrf": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "tls": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 1,
+                "precision": 0.75,
+                "recall": 0.75,
+                "f1": 0.75
+              },
+              "xss": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.66667
+              }
+            },
+            "secureGroups": 23,
+            "secureGroupsWithInScopeFinding": 1
+          },
+          "all": {
+            "overall": {
+              "tp": 32,
+              "fp": 4,
+              "fn": 23,
+              "precision": 0.88889,
+              "recall": 0.58182,
+              "f1": 0.7033
+            },
+            "categories": {
+              "authentication": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "authz": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 4,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "code": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "command": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "credential": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "crypto": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 2,
+                "precision": 0.66667,
+                "recall": 0.5,
+                "f1": 0.57143
+              },
+              "deserialize": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 4,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "jwt": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 2,
+                "precision": 1.0,
+                "recall": 0.6,
+                "f1": 0.75
+              },
+              "path": {
+                "tp": 4,
+                "fp": 2,
+                "fn": 1,
+                "precision": 0.66667,
+                "recall": 0.8,
+                "f1": 0.72727
+              },
+              "random": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "redirect": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "sql": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "ssrf": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 3,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "tls": {
+                "tp": 6,
+                "fp": 1,
+                "fn": 2,
+                "precision": 0.85714,
+                "recall": 0.75,
+                "f1": 0.8
+              },
+              "xss": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 2,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.66667
+              }
+            },
+            "secureGroups": 53,
+            "secureGroupsWithInScopeFinding": 3
+          }
+        },
+        "correlation": {
+          "edges": {
+            "both map to same issue": 8
+          },
+          "conventionalIssuesWithMultipleScanners": 16,
+          "conventionalIssuesInOneDisplayedRow": 7,
+          "rawMatchedRowsMissingFromPresentation": []
+        },
+        "remediation": {
+          "addressable": 52,
+          "guidance or AI review": 52
+        },
+        "inventory": {
+          "manifests": 3,
+          "unread": 0,
+          "omitted": 0,
+          "pinned": 3,
+          "unresolved": 1,
+          "checked": 0,
+          "advisories": 0,
+          "advisoryCoverage": {
+            "disabled": 3
+          },
+          "limited": false,
+          "preview": [
+            {
+              "name": "classroom-example",
+              "version": "1.0",
+              "checked": false,
+              "advisories": 0
+            },
+            {
+              "name": "classroom-lock-example",
+              "version": "1.2.0",
+              "checked": false,
+              "advisories": 0
+            },
+            {
+              "name": "classroom-range-example",
+              "version": null,
+              "checked": false,
+              "advisories": 0
+            },
+            {
+              "name": "classroom-synthetic-example",
+              "version": "1.2.3",
+              "checked": false,
+              "advisories": 0
+            }
+          ]
+        },
+        "provider": {
+          "requests": 0,
+          "httpErrors": 0,
+          "transportErrors": 0,
+          "modelResponseStops": {},
+          "medianMs": null
+        }
+      }
+    ],
+    "probes": [
+      {
+        "label": "installed",
+        "value": {
+          "vscode": "1.150.0",
+          "engine": "0.8.2",
+          "tools": [
+            {
+              "name": "engine",
+              "version": "0.8.2",
+              "state": "ready"
+            },
+            {
+              "name": "bandit",
+              "version": "1.9.4",
+              "state": "ready"
+            },
+            {
+              "name": "pip-audit",
+              "version": "2.10.1",
+              "state": "ready",
+              "detail": "Advisory lookups are off."
+            },
+            {
+              "name": "opengrep",
+              "state": "ready",
+              "version": "2.1.0",
+              "source": "explicit",
+              "detail": null
+            },
+            {
+              "name": "gitleaks",
+              "state": "ready",
+              "version": "8.30.1",
+              "source": "explicit",
+              "detail": null
+            }
+          ],
+          "semantic": {
+            "name": "semantic",
+            "version": "7",
+            "available": true
+          },
+          "mode": "off",
+          "audit": false
+        },
+        "at": "2026-12-14T14:34:09.145Z"
+      },
+      {
+        "label": "report exported",
+        "value": {
+          "rows": 52,
+          "mode": "standard",
+          "phase": "partial"
+        },
+        "at": "2026-12-14T14:35:49.116Z"
+      }
+    ]
+  },
+  "clean-remediation": {
+    "done": true,
+    "failures": [],
+    "runs": [
+      {
+        "root": "scale",
+        "label": "standard-clean-remediation",
+        "phase": "completed",
+        "mode": "standard",
+        "wallMs": 2151,
+        "engineMs": 2084,
+        "counts": {
+          "discovered": 2,
+          "processed": 2,
+          "scanned": 2,
+          "skipped": 0,
+          "failed": 0
+        },
+        "coverage": [
+          {
+            "name": "bandit",
+            "version": "1.9.4",
+            "available": true,
+            "counts": {
+              "complete": 2
+            },
+            "details": [],
+            "durationMs": 1448.772,
+            "locations": {
+              "complete": [
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/safe/client.py",
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py"
+              ]
+            }
+          },
+          {
+            "name": "opengrep",
+            "version": "2.1.0",
+            "available": true,
+            "counts": {
+              "complete": 2
+            },
+            "details": [],
+            "durationMs": 612.176,
+            "locations": {
+              "complete": [
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/safe/client.py",
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py"
+              ]
+            }
+          },
+          {
+            "name": "gitleaks",
+            "version": null,
+            "available": true,
+            "counts": {
+              "complete": 2
+            },
+            "details": [],
+            "durationMs": 1796.67,
+            "locations": {
+              "complete": [
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/safe/client.py",
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py"
+              ]
+            }
+          },
+          {
+            "name": "pip-audit",
+            "version": "2.10.1",
+            "available": true,
+            "counts": {
+              "not-applicable": 2
+            },
+            "details": [],
+            "locations": {
+              "not-applicable": [
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/safe/client.py",
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py"
+              ]
+            }
+          },
+          {
+            "name": "semantic",
+            "version": "7",
+            "available": true,
+            "counts": {
+              "complete": 2
+            },
+            "details": [],
+            "durationMs": 13.657,
+            "locations": {
+              "complete": [
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/safe/client.py",
+                "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py"
+              ]
+            }
+          }
+        ],
+        "ai": null,
+        "conventionalVisibleAtMs": null,
+        "rows": 1,
+        "wireFindings": 2,
+        "wireScannerCounts": {
+          "bandit": 1,
+          "OG": 1
+        },
+        "rawPerFileErrors": [],
+        "skipped": [],
+        "failures": [],
+        "outsideScores": {},
+        "unmatchedRows": [],
+        "misses": [],
+        "groups": {
+          "base": {
+            "overall": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "categories": {
+              "tls": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "secureGroups": 1,
+            "secureGroupsWithInScopeFinding": 0
+          },
+          "mutation": {
+            "overall": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "categories": {},
+            "secureGroups": 0,
+            "secureGroupsWithInScopeFinding": 0
+          },
+          "all": {
+            "overall": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "categories": {
+              "tls": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "secureGroups": 1,
+            "secureGroupsWithInScopeFinding": 0
+          }
+        },
+        "correlation": {
+          "edges": {
+            "both map to same issue": 1
+          },
+          "conventionalIssuesWithMultipleScanners": 1,
+          "conventionalIssuesInOneDisplayedRow": 1,
+          "rawMatchedRowsMissingFromPresentation": []
+        },
+        "remediation": {
+          "addressable": 1,
+          "built-in": 1
+        },
+        "inventory": null,
+        "provider": {
+          "requests": 0,
+          "httpErrors": 0,
+          "transportErrors": 0,
+          "modelResponseStops": {},
+          "medianMs": null
+        }
+      }
+    ],
+    "probes": [
+      {
+        "label": "installed",
+        "value": {
+          "vscode": "1.150.0",
+          "engine": "0.8.2",
+          "tools": [
+            {
+              "name": "engine",
+              "version": "0.8.2",
+              "state": "ready"
+            },
+            {
+              "name": "bandit",
+              "version": "1.9.4",
+              "state": "ready"
+            },
+            {
+              "name": "pip-audit",
+              "version": "2.10.1",
+              "state": "ready",
+              "detail": "Advisory lookups are off."
+            },
+            {
+              "name": "opengrep",
+              "state": "ready",
+              "version": "2.1.0",
+              "source": "explicit",
+              "detail": null
+            },
+            {
+              "name": "gitleaks",
+              "state": "ready",
+              "version": "8.30.1",
+              "source": "explicit",
+              "detail": null
+            }
+          ],
+          "semantic": {
+            "name": "semantic",
+            "version": "7",
+            "available": true
+          },
+          "mode": "off",
+          "audit": false
+        },
+        "at": "2026-12-14T14:36:02.786Z"
+      },
+      {
+        "label": "remediation check",
+        "value": {
+          "type": "built-in B323 without label",
+          "available": true
+        },
+        "at": "2026-12-14T14:36:04.940Z"
+      },
+      {
+        "label": "remediation check",
+        "value": {
+          "type": "built-in simulation",
+          "phase": "completed",
+          "comparison": {
+            "before": {
+              "findings": 2,
+              "target": 1,
+              "version": "1.9.4"
+            },
+            "after": {
+              "findings": 0,
+              "target": 0,
+              "version": "1.9.4"
+            },
+            "checks": [
+              {
+                "name": "bandit",
+                "before": "complete",
+                "after": "complete",
+                "comparable": true,
+                "beforeFindings": 1,
+                "afterFindings": 0
+              },
+              {
+                "name": "semantic",
+                "before": "complete",
+                "after": "complete",
+                "comparable": true,
+                "beforeFindings": 0,
+                "afterFindings": 0
+              },
+              {
+                "name": "opengrep",
+                "before": "complete",
+                "after": "complete",
+                "comparable": true,
+                "beforeFindings": 1,
+                "afterFindings": 0
+              },
+              {
+                "name": "gitleaks",
+                "before": "complete",
+                "after": "complete",
+                "comparable": false,
+                "beforeFindings": 0,
+                "afterFindings": 0
+              }
+            ],
+            "added": {
+              "groups": 0,
+              "locations": []
+            },
+            "removed": {
+              "groups": 2,
+              "locations": [
+                {
+                  "ruleId": "B323",
+                  "line": 3,
+                  "count": 1
+                },
+                {
+                  "ruleId": "OG-python_ssl_rule-unverified-context",
+                  "line": 3,
+                  "count": 1
+                }
+              ]
+            }
+          }
+        },
+        "at": "2026-12-14T14:36:07.562Z"
+      },
+      {
+        "label": "report exported",
+        "value": {
+          "rows": 1,
+          "mode": "standard",
+          "phase": "completed"
+        },
+        "at": "2026-12-14T14:36:07.677Z"
+      }
+    ]
+  },
+  "capacity": {
+    "done": true,
+    "probes": [
+      {
+        "label": "capacity observed",
+        "value": {
+          "ms": 209,
+          "counts": {
+            "discovered": 2000,
+            "processed": 0,
+            "scanned": 0,
+            "skipped": 0,
+            "failed": 0
+          },
+          "limitReached": true
+        },
+        "at": "2026-12-14T14:31:18.766Z"
+      },
+      {
+        "label": "capacity cancelled",
+        "value": {
+          "ms": 1866,
+          "result": {
+            "mode": "standard",
+            "phase": "cancelled",
+            "counts": {
+              "discovered": 2000,
+              "processed": 1,
+              "scanned": 1,
+              "skipped": 0,
+              "failed": 0
+            },
+            "ms": 1908,
+            "coverage": [
+              {
+                "name": "bandit",
+                "version": "1.9.4",
+                "available": true,
+                "counts": {
+                  "not-applicable": 1
+                },
+                "details": [],
+                "locations": {
+                  "not-applicable": [
+                    "package_00/entries/entry_00.txt"
+                  ]
+                }
+              },
+              {
+                "name": "opengrep",
+                "version": null,
+                "available": true,
+                "counts": {
+                  "not-applicable": 1
+                },
+                "details": [],
+                "locations": {
+                  "not-applicable": [
+                    "package_00/entries/entry_00.txt"
+                  ]
+                }
+              },
+              {
+                "name": "gitleaks",
+                "version": null,
+                "available": true,
+                "counts": {
+                  "complete": 1
+                },
+                "details": [],
+                "durationMs": 1901.013,
+                "locations": {
+                  "complete": [
+                    "package_00/entries/entry_00.txt"
+                  ]
+                }
+              },
+              {
+                "name": "pip-audit",
+                "version": "2.10.1",
+                "available": true,
+                "counts": {
+                  "not-applicable": 1
+                },
+                "details": [],
+                "locations": {
+                  "not-applicable": [
+                    "package_00/entries/entry_00.txt"
+                  ]
+                }
+              },
+              {
+                "name": "semantic",
+                "version": "7",
+                "available": true,
+                "counts": {
+                  "not-applicable": 1
+                },
+                "details": [],
+                "locations": {
+                  "not-applicable": [
+                    "package_00/entries/entry_00.txt"
+                  ]
+                }
+              }
+            ],
+            "skipped": [],
+            "failures": [],
+            "fileLimitReached": true,
+            "findings": []
+          }
+        },
+        "at": "2026-12-14T14:31:20.633Z"
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 # Windows setup
 
-Use the [classroom installation instructions](../INSTALL.md) for the six release files, checksums and VS Code command. **Both packages report 0.8.1.** Select the file ending in `-classroom.vsix` from [the submission](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.1-classroom). The first-party wheel is already inside the VSIX.
+Use the [0.8.2 installation instructions](../INSTALL.md) for the six release files, checksums and VS Code command. Select `code-sentinel-0.8.2-capability.vsix` from [the submission](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.2). The first-party wheel is already inside the VSIX.
 
 ## Readiness
 

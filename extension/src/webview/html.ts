@@ -96,10 +96,20 @@ export function renderWorkspaceHtml(
         <p class="status-line" id="status-line" role="status">Checking workspace…</p>
         <p class="status-detail" id="status-detail"></p>
         <div class="scan-actions">
+          <label class="field">
+            <span class="field-label">Scan mode</span>
+            <select id="scan-mode">
+              <option value="standard">Standard Scan</option>
+              <option value="ai">AI Security Scan</option>
+              <option value="hybrid">Deep Hybrid Scan</option>
+            </select>
+          </label>
           <button type="button" class="button button-primary" id="scan-button" disabled>Scan project</button>
           <button type="button" class="button button-secondary" id="scan-file" disabled>Scan active file</button>
+          <button type="button" class="button button-secondary" id="scan-selected" disabled>Scan selected files</button>
           <button type="button" class="button button-secondary" id="cancel-button" hidden>Cancel scan</button>
         </div>
+        <p class="status-detail" id="ai-scan-status" role="status"></p>
         <p class="status-detail" id="file-status" role="status"></p>
         <div class="progress-block" id="progress-block" hidden>
           <progress id="scan-progress" max="100" aria-label="Project scan progress"></progress>
@@ -170,6 +180,18 @@ export function renderWorkspaceHtml(
             <details class="findings-options">
               <summary>Sort, group and filter</summary>
               <div class="findings-options-fields">
+                <label class="field">
+                  <span class="field-label">Detection source</span>
+                  <select id="finding-source">
+                    <option value="">All sources</option>
+                    <option value="bandit">Bandit</option>
+                    <option value="opengrep">Opengrep</option>
+                    <option value="semantic">Semantic analysis</option>
+                    <option value="gitleaks">Gitleaks</option>
+                    <option value="pip-audit">pip-audit</option>
+                    <option value="ai">AI analysis</option>
+                  </select>
+                </label>
                 <label class="field">
                   <span class="field-label">Sort by</span>
                   <select id="sort">

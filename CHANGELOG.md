@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.2 · 14 December 2026
+
+- Add Standard, independent AI Security and Deep Hybrid scanning. Standard is the default.
+- Bundle 32 Python Opengrep rules and extend bounded working-tree secret discovery to eligible text, dotfiles, extensionless files and root Git configuration.
+- Expand semantic trace families and add inventory for supported Python lockfiles.
+- Label AI observations and correlate unique matches while retaining conventional findings when AI is incomplete.
+- Record the unseen-code results and timing separately. Hybrid added four false positives and found the same five labeled issues as Standard on the matched subset.
+- See [verified artifacts and limitations](docs/evidence/capability-0.8.2.md) and [independent evaluation](docs/evidence/unseen-code-0.8.2.md).
+
 ## 0.8.1 classroom submission · 14 December 2026
 
 [Classroom release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.1-classroom) · [Installed acceptance](docs/evidence/classroom-final.md) · [Academic summary](docs/classroom-changes.md)

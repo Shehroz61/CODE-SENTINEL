@@ -8,7 +8,7 @@ const outcomeNames = new Set(["complete", "partial", "failed", "unavailable", "d
 const COMPONENT_LIMIT = 2_000;
 
 export function isDependencyManifest(path: string): boolean {
-  return /^(?:pyproject\.toml|requirements(?:[._-][\w.-]+)?\.txt)$/i.test(path.split("/").at(-1) ?? "");
+  return /^(?:pyproject\.toml|pylock(?:\.[a-z0-9_-]+)?\.toml|requirements(?:[._-][\w.-]+)?\.txt)$/i.test(path.split("/").at(-1) ?? "");
 }
 
 function packageName(value: unknown): value is string { return typeof value === "string" && PACKAGE.test(value); }

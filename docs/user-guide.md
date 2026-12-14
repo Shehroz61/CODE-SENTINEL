@@ -2,7 +2,7 @@
 
 ## Install on Windows
 
-1. Install [the verified classroom VSIX](../INSTALL.md#verify-the-release) (`code-sentinel-0.8.1-classroom.vsix`) with **Extensions → Install from VSIX** in VS Code 1.146 or later.
+1. Install [the verified 0.8.2 VSIX](../INSTALL.md#verify-the-release) (`code-sentinel-0.8.2-capability.vsix`) with **Extensions → Install from VSIX** in VS Code 1.146 or later.
 2. Open a trusted local folder and the CODE SENTINEL shield. In **Overview → Readiness**, select **Install missing tools** if setup is needed.
 3. When verification finishes, select **Scan project**. The extension uses the managed engine automatically.
 
@@ -10,7 +10,7 @@ Managed setup runs in a local Windows x64 extension host with 64-bit CPython 3.1
 
 Setup installs the bundled engine with Bandit and pip-audit 2.10.1 in a new per-user environment. It downloads pinned Opengrep and Gitleaks archives from their official GitHub releases unless an approved offline wheelhouse is configured. **Tools and AI status** lists readiness for each check. **Recheck tools** refreshes those states. Set up or repair individual missing or failed components from their rows. Repairing the engine, Bandit, or pip-audit verifies a replacement Python runtime before activating it. A failed scanner install leaves successful components usable. Managed tools are discovered in other workspaces and after restart.
 
-**Migrating from 0.7.1 or 0.8.0** — Check the engine version in **Tools and AI status**. A compatible 0.7.1 engine can run core scans. Choose **Update tools** for AI patch validation. A compatible 0.8.0 engine can remain in use. Choose **Update engine to 0.8.1** on the engine row for the matching companion. A valid explicit interpreter outside the open projects retains priority. If an old interpreter is missing or inside a workspace, select **Use automatic discovery** once. This remembers the choice and preserves the configured value. Recheck tools after changing paths.
+**Migrating from an earlier build** — Check the engine version in **Tools and AI status**. A compatible 0.7.1 engine can run core scans. Choose **Update tools** for AI patch validation. A compatible 0.8.0 or 0.8.1 engine can remain in use with its original coverage. Choose **Update engine to 0.8.2** on the engine row for the matching companion. A valid explicit interpreter outside the open projects retains priority. If an old interpreter is missing or inside a workspace, select **Use automatic discovery** once. This remembers the choice and preserves the configured value. Recheck tools after changing paths.
 
 Advisory lookups have their own opt-in setting. Installing pip-audit leaves that setting off. Explicit scanner paths from the process environment take precedence over managed copies and trusted system discovery. A broken explicit path is reported so it can be corrected.
 
@@ -35,6 +35,14 @@ For a development checkout follow [Build from source](../INSTALL.md#build-from-s
 
 Restart VS Code after changing environment variables. The core demo works with the Python engine and Bandit alone.
 
+## Scan modes
+
+Select **Standard Scan** on Overview for ordinary use. Choose **Scan project**, **Scan active file** or **Scan selected files**. Review coverage and follow the source.
+
+- **Standard Scan** runs conventional tools and semantic analysis. New working-tree inputs include environment variants, extensionless files and the workspace root Git config. Binary, oversized and linked files are outside scope.
+- **AI Security Scan** independently reviews eligible Python with the configured provider. Select a model and enable **Include masked Python context**. Start with a few files and review the model's reported anchors. The model may miss vulnerable behavior or flag safe code.
+- **Deep Hybrid Scan** makes conventional results available during inference. Look for **Detection source** in the finding details and filters. The matched evaluation found equal recall with four more false positives in Hybrid. [Measured results](evidence/unseen-code-0.8.2.md)
+
 ## Run and review a scan
 
 1. In **Overview**, choose **Scan project** or open a supported file and choose
@@ -55,7 +63,7 @@ Restart VS Code after changing environment variables. The core demo works with t
    saved finding file directly or through other files, and supported function
    call sites that use those imports. The check follows up to three import hops
    across up to 48 Python files and omits runtime behavior and dynamic imports.
-   The 0.8.1 engine supports this operation.
+   The 0.8.2 engine supports this operation.
 4. Re-scan findings marked **Needs re-scan** after editing affected files.
    The finding may still apply. Reports retain it with its freshness status.
 5. Use **History** for comparisons between recorded project scans.
@@ -79,7 +87,7 @@ independent of this setting. The default is Off.
 After a project scan, expand **Dependency inventory** in Overview or run
 **Export CycloneDX Dependency SBOM**. The inventory reads `requirements*.txt`
 and static `[project]` dependencies and optional groups in `pyproject.toml`.
-It distinguishes exact declarations from unresolved versions, including
+It reads supported package entries from versioned `pylock*.toml` and distinguishes exact declarations from unresolved versions, including
 extras and supported hash-locked pins in requirements files. Markers stay
 unevaluated. Other lockfile formats, includes and dependency resolution are
 outside the inventory. Opt-in advisory requests use only validated base
@@ -236,7 +244,7 @@ Cloud requests still require individual approval. [Local model measurements](eva
 ## Demonstration and checks
 
 Use a fresh [classroom copy](../demo/classroom/README.md) and see the
-[classroom acceptance](evidence/classroom-final.md) and [source map](source-map.md).
+[0.8.2 installed acceptance](evidence/capability-0.8.2.md) and [source map](source-map.md).
 Use the [reproduction commands](evaluation.md#reproduction) for the engine, extension, webview and host suites.
 
 Set the native scanner environment variables before running tests that

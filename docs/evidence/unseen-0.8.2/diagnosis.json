@@ -1,0 +1,16 @@
+{
+  "inline_attribute": {
+    "phase": "complete",
+    "rules": [],
+    "detail": null,
+    "sourceSHA256": "b81759576e2e8160f4feaeb523418542b17f89654bc558095dbccb5415b0368a"
+  },
+  "assigned_before_attribute": {
+    "phase": "complete",
+    "rules": [
+      "CS-HTTP-TAINT"
+    ],
+    "detail": null,
+    "sourceSHA256": "857a87a79b22be99c6f053506fb8c9f36fa7d11edc8cac1a64328527d15bca61"
+  }
+}

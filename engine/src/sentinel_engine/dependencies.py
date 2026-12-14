@@ -7,6 +7,7 @@ import re
 import tomllib
 
 REQUIREMENTS = re.compile(r"requirements(?:[._-][\w.-]+)?\.txt\Z", re.ASCII)
+PYLOCK = re.compile(r"pylock(?:\.[a-z0-9_-]+)?\.toml\Z", re.ASCII)
 NAME = r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,126}[A-Za-z0-9])?"
 DECLARED = re.compile(rf"({NAME})(?:\s*\[\s*{NAME}(?:\s*,\s*{NAME})*\s*\])?\s*", re.ASCII)
 SPECIFIER = re.compile(r"(===|==|!=|~=|<=|>=|<|>)\s*([A-Za-z0-9!+.*_-]+)\Z", re.ASCII)
@@ -22,7 +23,7 @@ MAX_MANIFEST_BYTES = 512 * 1024
 
 def is_manifest(path: str) -> bool:
     name = Path(path).name.lower()
-    return name == "pyproject.toml" or REQUIREMENTS.fullmatch(name) is not None
+    return name == "pyproject.toml" or bool(REQUIREMENTS.fullmatch(name) or PYLOCK.fullmatch(name))
 
 
 def package_name(name: str) -> str:
@@ -96,7 +97,30 @@ def read_manifest(path: str) -> Manifest:
     text = data.decode("utf-8-sig")
     omitted = audit_skipped = 0
     entries = []
-    if Path(path).name.lower() == "pyproject.toml":
+    name = Path(path).name.lower()
+    if PYLOCK.fullmatch(name):
+        lock = tomllib.loads(text)
+        packages = lock.get("packages", [])
+        if lock.get("lock-version") != "1.0" or not isinstance(packages, list):
+            return Manifest(hashlib.sha256(data).hexdigest(), [], 1, {}, 1)
+        for package in packages[:MAX_DECLARATIONS]:
+            if (not isinstance(package, dict) or not isinstance(package.get("name"), str)
+                    or not isinstance(package.get("version"), str)):
+                omitted += 1
+                audit_skipped += 1
+                continue
+            pins = (package["name"], package["version"])
+            if not re.fullmatch(NAME, pins[0]) or not VERSION.fullmatch(pins[1]) or len(pins[1]) > 128:
+                omitted += 1
+                audit_skipped += 1
+                continue
+            # Conditional, direct-source and non-default-index entries are inventory only.
+            optional = any(field in package for field in ("marker", "vcs", "directory", "archive", "index", "tool"))
+            audit_skipped += int(optional)
+            entries.append((None, "==".join(pins), optional))
+        omitted += max(0, len(packages) - MAX_DECLARATIONS)
+        audit_skipped += max(0, len(packages) - MAX_DECLARATIONS)
+    elif name == "pyproject.toml":
         project = tomllib.loads(text).get("project")
         if not isinstance(project, dict):
             return Manifest(hashlib.sha256(data).hexdigest(), [], 1, {}, 1)

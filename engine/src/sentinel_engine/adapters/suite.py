@@ -9,22 +9,41 @@ import re
 import sys
 import tempfile
 import time
+import yaml
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .bandit import BanditAdapter, ScannerProcess, ScannerUnavailable
-from ..dependencies import ADVISORY_ID, Manifest, is_manifest, package_name, read_manifest, read_pins
+from ..dependencies import ADVISORY_ID, VERSION as FIX_VERSION, Manifest, is_manifest, package_name, read_manifest, read_pins
 from ..findings import Finding, sort_findings, sort_key
 from ..native_tools import discover, workspace_roots
 
 NAMES = ("bandit", "opengrep", "gitleaks", "pip-audit")
 RULES_DIR = Path(__file__).resolve().parent
 RULE_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}\Z")
-TEXT_EXTENSIONS = {".py", ".txt", ".json", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".env", ".pem", ".key", ".sh", ".ps1"}
-OPENGREP_RULES = {
-    "python-yaml-unsafe-load": (502, "Unsafe YAML loader", "Use a safe YAML loader for untrusted data."),
-    "python-tls-verification-disabled": (295, "Certificate verification disabled", "Keep TLS certificate verification enabled."),
-}
+TEXT_EXTENSIONS = {".py", ".txt", ".json", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".conf", ".properties",
+                   ".env", ".pem", ".key", ".sh", ".bash", ".zsh", ".fish", ".ps1", ".cmd", ".bat",
+                   ".lock", ".tf", ".tfvars", ".xml", ".md", ".js", ".ts", ".html", ".sql", ".csv", ".service"}
+OPENGREP_CONFIGS = ("opengrep_rules.yml", "opengrep_gitlab.yml")
+SECRET_CONFIG = (RULES_DIR / "gitleaks.toml").read_text(encoding="utf-8")
+DOTENV_RULE = r"""
+[[rules]]
+id = "sentinel-dotenv-credential"
+description = "Unquoted credential in an environment file"
+regex = '''(?mi)^[ \t]*(?:export[ \t]+)?(?:[A-Z0-9]+_)*(?:PASSWORD|SECRET|SECRET_KEY|API_KEY|TOKEN)[ \t]*=[ \t]*([A-Z0-9_@.!+/=-]{8,128})[ \t]*(?:#[^\r\n]*)?\r?$'''
+secretGroup = 1
+"""
+OPENGREP_RULES = {}
+for config in OPENGREP_CONFIGS:
+    for rule in yaml.safe_load((RULES_DIR / config).read_bytes())["rules"]:
+        meta = rule["metadata"]
+        cwe = re.fullmatch(r"CWE-(\d+)", meta.get("cwe", ""))
+        severity = meta.get("security-severity", "").lower()
+        OPENGREP_RULES[rule["id"]] = (
+            int(cwe[1]) if cwe else None, meta["shortDescription"], rule["message"],
+            severity if severity in ("high", "medium", "low")
+            else {"ERROR": "high", "WARNING": "medium", "INFO": "low"}.get(rule["severity"], "undefined"),
+        )
 BANDIT_MESSAGES = {
     "B506": "Use a safe YAML loader for untrusted data.",
     "B608": "Possible SQL injection through string-based query construction.",
@@ -37,7 +56,8 @@ BANDIT_MESSAGES = {
 
 def is_supported(path: str) -> bool:
     target = Path(path.lower())
-    return target.suffix in TEXT_EXTENSIONS or target.name == ".env" or target.name.startswith(".env.")
+    return bool(target.name) and (target.suffix in TEXT_EXTENSIONS or "." not in target.name[1:]
+                                  or target.name.startswith(".env.") or target.name.endswith(".env.local"))
 
 
 class ScannerSuite:
@@ -168,21 +188,27 @@ class ScannerSuite:
         env.update({"SEMGREP_SEND_METRICS": "off", "SEMGREP_ENABLE_VERSION_CHECK": "0"})
         result = self._report("opengrep", [
             self.tools["opengrep"], "scan", "--json", "--no-git-ignore", "--no-rewrite-rule-ids", "--jobs=1",
-            "--config", str(RULES_DIR / "opengrep_rules.yml"), "--", path,
+            *(arg for config in OPENGREP_CONFIGS for arg in ("--config", str(RULES_DIR / config))), "--", path,
         ], env=env, allowed=(0, 3))
         if not isinstance(result.get("results"), list) or not isinstance(result.get("errors"), list):
             raise ValueError("invalid result")
         findings = []
+        unrecognized = False
         for item in result["results"]:
             rule = item["check_id"]
-            cwe, title, message = OPENGREP_RULES[rule]
+            if rule not in OPENGREP_RULES:
+                unrecognized = True
+                continue
+            cwe, title, message, severity = OPENGREP_RULES[rule]
+            column = item["start"].get("col")
             findings.append(Finding(path=relative, ruleId="OG-" + rule, ruleName=title,
-                                    severity="medium", confidence="medium", cwe=cwe,
-                                    message=message, line=item["start"]["line"]))
+                                    severity=severity, confidence="medium", cwe=cwe,
+                                    message=message, line=item["start"]["line"],
+                                    col=column - 1 if type(column) is int and column > 0 else None))
         scanned = result.get("paths", {}).get("scanned")
         version = result.get("version")
         version = version if isinstance(version, str) and re.fullmatch(r"\d+\.\d+\.\d+", version) else None
-        return findings, bool(result["errors"] or result.get("skipped_rules")) or not scanned, version
+        return findings, bool(result["errors"] or result.get("skipped_rules")) or not scanned or unrecognized, version
 
     def _gitleaks_version(self) -> str | None:
         try:
@@ -195,12 +221,15 @@ class ScannerSuite:
         return None
 
     def _gitleaks(self, path: str, relative: str) -> list[Finding]:
+        name = Path(relative).name.lower()
+        dotenv = name == ".env" or name.startswith(".env.") or name.endswith((".env", ".env.local"))
+        env = {key: value for key, value in os.environ.items() if not key.startswith("GITLEAKS_")}
+        env["GITLEAKS_CONFIG_TOML"] = SECRET_CONFIG + (DOTENV_RULE if dotenv else "")
         with open(path, "rb") as source:
             rows = self._report("gitleaks", [
                 self.tools["gitleaks"], "stdin", "--no-banner", "--redact=100",
-                "--config", str(RULES_DIR / "gitleaks.toml"),
-                "--report-format", "json", "--report-path", "-",
-            ], stdin=source, allowed=(0, 1))
+                "--report-format", "json", "--report-path", "-", "--ignore-gitleaks-allow",
+            ], stdin=source, allowed=(0, 1), env=env)
         if not isinstance(rows, list):
             raise ValueError("invalid secret report")
         findings = []
@@ -212,7 +241,9 @@ class ScannerSuite:
                 path=relative, ruleId="GL-" + rule, ruleName="Potential exposed secret",
                 severity="high", confidence="medium", cwe=798,
                 message="Potential credential exposure. The matching value is omitted.",
-                line=item["StartLine"],
+                line=item["StartLine"], col=(
+                    item["StartColumn"] - 1 if type(item.get("StartColumn")) is int and item["StartColumn"] > 0 else None
+                ),
             ))
         return findings
 
@@ -249,10 +280,16 @@ class ScannerSuite:
                     checked = False
                     continue
                 identifiers.append(identifier)
+                versions = advisory.get("fix_versions")
+                fixed = [version for version in versions[:8] if isinstance(version, str) and len(version) <= 128
+                         and FIX_VERSION.fullmatch(version)] if isinstance(versions, list) else []
+                message = f"{key[0]} {key[1]} matches advisory {identifier}."
+                if fixed:
+                    message += " Advisory lists fixed versions: " + ", ".join(dict.fromkeys(fixed)) + "."
                 findings.append(Finding(
                     path=relative, ruleId="PA-" + identifier, ruleName="Dependency advisory",
                     severity="undefined", confidence="high", cwe=None, line=pins[key],
-                    message=f"{key[0]} {key[1]} matches advisory {identifier}.",
+                    message=message,
                 ))
             seen.add(key)
             unique = sorted(set(identifiers))

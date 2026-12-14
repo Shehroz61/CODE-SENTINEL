@@ -1,5 +1,11 @@
 # Evaluation and reproduction
 
+## 0.8.2 unseen-code evaluation
+
+The [evaluation](evidence/unseen-code-0.8.2.md) freezes ground truth before scanning and separates independent programs, mutations, capacity probes and the 16-file matched comparison. The [coverage matrix](coverage-0.8.2.md) links the case and program CSV results. Standard is recommended. Hybrid matched Standard's five true positives and introduced four false positives on the matched subset.
+
+The [release build evidence](evidence/capability-0.8.2.md) records package, offline setup, recovery, native scanner and regression checks. The repository-wide Extension Host attempt timed out and the prescribed fixture run passed. The checkpoints below remain historical.
+
 ## Classroom acceptance · 14 December 2026
 
 The [final installed record](evidence/classroom-final.md) covers 205 extension passes, 31 Extension Host passes with one PyPI skip, four viewport widths and a fresh walkthrough. The sample reproduced 13 findings. Guidance and local action routing worked for all 13. The [earlier correction](evidence/ai-remediation-context.md) recorded individual model requests for each finding. These checks overlap the earlier release suites.

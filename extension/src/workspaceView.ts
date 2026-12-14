@@ -136,6 +136,10 @@ export class WorkspaceView implements vscode.WebviewViewProvider {
       case "scanProject":
         await this.controller.scanProject();
         return;
+      case "runSecurityScan":
+        if (message.mode === "standard" && message.scope === "active") await this.controller.scanActiveFile();
+        else await this.controller.scanProject(message.mode, message.scope);
+        return;
       case "scanActiveFile":
         await this.controller.scanActiveFile();
         return;

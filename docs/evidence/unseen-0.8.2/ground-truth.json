@@ -1,0 +1,3128 @@
+{
+  "design": "Hand-labeled Python and configuration source. Positive markers name exact candidate locations.",
+  "scorePolicy": "Match by category and exact predeclared line. One issue may have several locations. Count unique issue occurrences.",
+  "entries": [
+    {
+      "root": "corpus",
+      "path": "01-sql-method/positive/application.py",
+      "sha256": "f3c19e641c07f6d24b74717e849225a6db5f08bda1f95d1a304ff84d2ebe6b06",
+      "cohort": "base",
+      "group": "01-sql-method/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "01-sql-method/control/application.py",
+      "sha256": "0446a0b8f0cb9b2c57c337a72599f5ccb924502142bf1a1682daea864a211929",
+      "cohort": "base",
+      "group": "01-sql-method/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "02-sql-branch/positive/application.py",
+      "sha256": "42296a00afd6635f7119945fe6e84bd67dc17aa864c95c32440dfbeca2ffe00e",
+      "cohort": "base",
+      "group": "02-sql-branch/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "02-sql-branch/control/application.py",
+      "sha256": "e4b018630bde88ea5068632d5d8acf77d91baa9f9e069b2f5ed422507fd53d69",
+      "cohort": "base",
+      "group": "02-sql-branch/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/02-sql-branch/renamed-query/positive/application.py",
+      "sha256": "7c53d003d1bda8408b53f1da762a7bd4020e1cc2ff7cad85a01aa63d795afb82",
+      "cohort": "mutation",
+      "group": "02-sql-branch/renamed-query/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/02-sql-branch/renamed-query/control/application.py",
+      "sha256": "2cf212837b85dc54bb19cb877bdfc11306e6be23f10e435a49ba5cbabda77f93",
+      "cohort": "mutation",
+      "group": "02-sql-branch/renamed-query/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "03-shell-method/positive/application.py",
+      "sha256": "cdb244cfff2721e28d7256f2333c6cfbcff2fd6525097ff709e7ee97dea2fe14",
+      "cohort": "base",
+      "group": "03-shell-method/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "03-shell-method/control/application.py",
+      "sha256": "8a82003a4180602d40bcb7edadbe285daca04ab90807474528bbe221531bc83e",
+      "cohort": "base",
+      "group": "03-shell-method/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "04-shell-nested/positive/application.py",
+      "sha256": "6722431863aa1fe9cfd06d67236e6d72c44e4247df4a9da3a9f4379857339287",
+      "cohort": "base",
+      "group": "04-shell-nested/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "04-shell-nested/control/application.py",
+      "sha256": "122b3684283e02c3cd402cd7f139b88f0d9a6c5cfd15cce36215a17776a84e84",
+      "cohort": "base",
+      "group": "04-shell-nested/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/04-shell-nested/renamed-helper/positive/application.py",
+      "sha256": "8a0c09283a2abb7f044d4c861a3693f5f57d67ea9757f14b4c0d14c7c5016f93",
+      "cohort": "mutation",
+      "group": "04-shell-nested/renamed-helper/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/04-shell-nested/renamed-helper/control/application.py",
+      "sha256": "f584d66781a7f19878967c681d38b7b4d9d920f71c23479c4fec4272fbefafde",
+      "cohort": "mutation",
+      "group": "04-shell-nested/renamed-helper/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "05-path-class/positive/application.py",
+      "sha256": "dd8163aa63f3fefbf475997d1810c36f6c30af4f103da76bea1b72ca9e3bc254",
+      "cohort": "base",
+      "group": "05-path-class/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "05-path-class/control/application.py",
+      "sha256": "81950a8d92560edcc5b234e4d5be372f1f25a7f75cbd9a91c671ec0f81c58935",
+      "cohort": "base",
+      "group": "05-path-class/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "06-path-request/positive/application.py",
+      "sha256": "902f6e85968e6ab7793c23fc715b5e91525a849f4b1cab557019cc6961822b42",
+      "cohort": "base",
+      "group": "06-path-request/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "06-path-request/control/application.py",
+      "sha256": "d829be7ecaef08e07c6d63ffcdaee54c5eec0502f958c83ef28e86eaf72a403f",
+      "cohort": "base",
+      "group": "06-path-request/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "07-html-annotation/positive/application.py",
+      "sha256": "808ece3ce2ae950383d945a0b081a78ae4a2c8cd61976b74c7df150adcda33c8",
+      "cohort": "base",
+      "group": "07-html-annotation/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "07-html-annotation/control/application.py",
+      "sha256": "69bf7e0bab3e3575e2b14865c7165ea7c6e49aecfb78277210091e8efbac3e47",
+      "cohort": "base",
+      "group": "07-html-annotation/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "08-html-render/positive/application.py",
+      "sha256": "f303b196b9f47bcf6fb921a673f175260c759b95db9bb0f98f6f77193f49927f",
+      "cohort": "base",
+      "group": "08-html-render/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "08-html-render/control/application.py",
+      "sha256": "3e05e218e502d9987c132aa13224809f838bff2730ae4d8ae77f6920de7e17d1",
+      "cohort": "base",
+      "group": "08-html-render/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/08-html-render/different-route-symbol/positive/application.py",
+      "sha256": "7864a069d4ffa7bdca55976a079dbf1a6b426b6a456d94699e00030dadd06280",
+      "cohort": "mutation",
+      "group": "08-html-render/different-route-symbol/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/08-html-render/different-route-symbol/control/application.py",
+      "sha256": "d57e326e726e0033b135a9cce30f30d8543209bd8909f81688538dfd6f2ae653",
+      "cohort": "mutation",
+      "group": "08-html-render/different-route-symbol/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "09-ssrf-http-client/positive/application.py",
+      "sha256": "55e5c1998b0645734aa5081d4af6ed2d13e9cca94d6a7dcc54d31a48920e5ed8",
+      "cohort": "base",
+      "group": "09-ssrf-http-client/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "09-ssrf-http-client/control/application.py",
+      "sha256": "a1111a85d36734d37bbf2ba014843e597efefc832db05deb1237bea1d29397a0",
+      "cohort": "base",
+      "group": "09-ssrf-http-client/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "10-ssrf-fastapi/positive/application.py",
+      "sha256": "6aa28ce1681c08898b1eb952ffa1a9b78d7b0057e4bcef730bc8db3fff16b54f",
+      "cohort": "base",
+      "group": "10-ssrf-fastapi/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "10-ssrf-fastapi/control/application.py",
+      "sha256": "83b2deb25d425f5cae210e9916992413c4f1fe6820bc1a5ecee682ca19103195",
+      "cohort": "base",
+      "group": "10-ssrf-fastapi/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/10-ssrf-fastapi/different-local/positive/application.py",
+      "sha256": "85e5f61974e95d8fbeaf2eaf5294c5c9ecafdb88349cca4389df9fc1dc86dc7e",
+      "cohort": "mutation",
+      "group": "10-ssrf-fastapi/different-local/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/10-ssrf-fastapi/different-local/control/application.py",
+      "sha256": "9926acae763e17018e9e7422bc40b5777411ab46d6f582d5bdd8240d8a7711d0",
+      "cohort": "mutation",
+      "group": "10-ssrf-fastapi/different-local/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "11-jwt-options/positive/application.py",
+      "sha256": "921fb295d36faaf7bb8c1d622f2a988a8f1271643597312d26d6cb13a9cf25fb",
+      "cohort": "base",
+      "group": "11-jwt-options/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "11-jwt-options/control/application.py",
+      "sha256": "cab32df9b61d3f7c68139c4ca57c7f903ba6234264da11963d85b76f213e5bda",
+      "cohort": "base",
+      "group": "11-jwt-options/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/11-jwt-options/renamed-function/positive/application.py",
+      "sha256": "097288eecabdca3591397766d05a0a74b359dd6479fbb93b1c46420f9399db7d",
+      "cohort": "mutation",
+      "group": "11-jwt-options/renamed-function/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/11-jwt-options/renamed-function/control/application.py",
+      "sha256": "98afe1c3121c3a8ffea5f6947473e8f6b94d0266efa89393e49514d2866371a5",
+      "cohort": "mutation",
+      "group": "11-jwt-options/renamed-function/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "12-jwt-indirect/positive/application.py",
+      "sha256": "a1487d231c261236d2ed8ae39e269054111a73554ce4cb33a44050481ad61589",
+      "cohort": "base",
+      "group": "12-jwt-indirect/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "12-jwt-indirect/control/application.py",
+      "sha256": "93a9224d275cdd385b9a6bb3c271494f642aca12b6f9b234b7ebe0417abdf49f",
+      "cohort": "base",
+      "group": "12-jwt-indirect/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "13-password-hash/positive/application.py",
+      "sha256": "d50fdca2a4e06c53f147e12377f61ddfb315ef98c353d394125c1eed976049df",
+      "cohort": "base",
+      "group": "13-password-hash/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "13-password-hash/control/application.py",
+      "sha256": "0022be8ddfed083dfd70313bb909f025001ed9ab34cca1f9a82c25a0369cbeb2",
+      "cohort": "base",
+      "group": "13-password-hash/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/13-password-hash/rename-password/positive/application.py",
+      "sha256": "1da5226842b6e24ffac17a949e983601f8c02acce5cfcfaa15661e37ab62c880",
+      "cohort": "mutation",
+      "group": "13-password-hash/rename-password/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/13-password-hash/rename-password/control/application.py",
+      "sha256": "b09551d69b27e1d55993283b88efbb6c0e85da8541682fac6a92b71efb435dbe",
+      "cohort": "mutation",
+      "group": "13-password-hash/rename-password/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "14-checksum-context/positive/application.py",
+      "sha256": "603751175a9947ceb34941c36c331f3983aad80c925495f8dfc09c4455162ab4",
+      "cohort": "base",
+      "group": "14-checksum-context/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "14-checksum-context/control/application.py",
+      "sha256": "9588ad6c7be266cc5e508c6e109b0a81aef9f84832fe337f2db01ad4a9293254",
+      "cohort": "base",
+      "group": "14-checksum-context/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "15-checksum-nonsecurity/cache.py",
+      "sha256": "d0bc6c6449908d8bc1ca2959059cbe64fe728038536ffe27b92e9a2d7de41f55",
+      "cohort": "base",
+      "group": "15-checksum-nonsecurity",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "16-deserialize-method/positive/application.py",
+      "sha256": "847103ea0167f59c0a7d5ba19fe7a5992dce6eac310e4a1644c816ad80174d0a",
+      "cohort": "base",
+      "group": "16-deserialize-method/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "16-deserialize-method/control/application.py",
+      "sha256": "7011c62ce99b9f3fbea4d0b9afa238e4ec11d3f95e39e04b48523000afbda0fd",
+      "cohort": "base",
+      "group": "16-deserialize-method/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/16-deserialize-method/rename-argument/positive/application.py",
+      "sha256": "c09b1bbbae6a38b8174759cc52c2e3025d2e7ec59c75497cf83f6663337c17a9",
+      "cohort": "mutation",
+      "group": "16-deserialize-method/rename-argument/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/16-deserialize-method/rename-argument/control/application.py",
+      "sha256": "87efb4427f7ad65f88044e8efac7cf81cfbdf61e6050fdf09821bd1d36746ee4",
+      "cohort": "mutation",
+      "group": "16-deserialize-method/rename-argument/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "17-yaml-loader/positive/application.py",
+      "sha256": "e0b8a79cc15bd59954aa030db39fb6d8f0ac32ad0bac4c81ea5ec222a11159c8",
+      "cohort": "base",
+      "group": "17-yaml-loader/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "17-yaml-loader/control/application.py",
+      "sha256": "64e7b76277431d0188c4f807b30a6af55110518fc0e301a76ab72b71594ffe8c",
+      "cohort": "base",
+      "group": "17-yaml-loader/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/17-yaml-loader/rename-input/positive/application.py",
+      "sha256": "40574044df03d58f71ce360fd805dfbf428dde1e6ee979caa410d601329d24df",
+      "cohort": "mutation",
+      "group": "17-yaml-loader/rename-input/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/17-yaml-loader/rename-input/control/application.py",
+      "sha256": "875789956f832af3a069f81b71bab0d454e24de86191621c5d5f17f601e86d2b",
+      "cohort": "mutation",
+      "group": "17-yaml-loader/rename-input/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "18-tls-method/positive/application.py",
+      "sha256": "629f9627a1cadcb43f21a1416bd007581abbadf2a8b15db8aec046bf0f8747d7",
+      "cohort": "base",
+      "group": "18-tls-method/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "18-tls-method/control/application.py",
+      "sha256": "aefde1a4f8a40bbbfb2b1765a027d6f7e2614c77cda76899da629b0d1b2b800c",
+      "cohort": "base",
+      "group": "18-tls-method/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/18-tls-method/long-call/positive/application.py",
+      "sha256": "18ae3da5d1f1d32ec773946c6d2095f4429930a417647ec13138f8add79fd87e",
+      "cohort": "mutation",
+      "group": "18-tls-method/long-call/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/18-tls-method/long-call/control/application.py",
+      "sha256": "8e383c8ade8deb18ae9cd15ebefbf0745f8702db5e9570610fa7b7418fc12422",
+      "cohort": "mutation",
+      "group": "18-tls-method/long-call/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "19-tls-context/positive/application.py",
+      "sha256": "667f3c6df374eee2f52aff3a37fd6c498d503e6ec0397a311c7da1482ebbd9f0",
+      "cohort": "base",
+      "group": "19-tls-context/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "19-tls-context/control/application.py",
+      "sha256": "7508b839836b246156d864ddbe6b80c41b47ebe87d732261f89f8d2faaa15e0a",
+      "cohort": "base",
+      "group": "19-tls-context/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/19-tls-context/alias-ssl/positive/application.py",
+      "sha256": "44e4119aef2b2efd38d90fa4471fd9bcc3c5aef3b51e98c2718ec6dc2a2ea332",
+      "cohort": "mutation",
+      "group": "19-tls-context/alias-ssl/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/19-tls-context/alias-ssl/control/application.py",
+      "sha256": "c543a313215f10b4cc18220492a64eba24bc3a5c48050dc6bfad3771621425a4",
+      "cohort": "mutation",
+      "group": "19-tls-context/alias-ssl/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "20-credentials-dotenv/positive/.env.qa",
+      "sha256": "8d73beab42855761147d6d19d9b7997a7e6df7c91747e0ec4030f447615eea31",
+      "cohort": "base",
+      "group": "20-credentials-dotenv/positive",
+      "scope": "score",
+      "kind": "positive"
+    },
+    {
+      "root": "corpus",
+      "path": "20-credentials-dotenv/control/.env.qa",
+      "sha256": "17b1955e64e126954399ed0087f930c1ea4240a174026ff967eee1253272cdc9",
+      "cohort": "base",
+      "group": "20-credentials-dotenv/control",
+      "scope": "score",
+      "kind": "negative"
+    },
+    {
+      "root": "corpus",
+      "path": "21-credentials-python/positive/application.py",
+      "sha256": "b2cf87812758860c7ef00d31eed3e01403eed2dbf94fff404115d65d33ab643c",
+      "cohort": "base",
+      "group": "21-credentials-python/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "21-credentials-python/control/application.py",
+      "sha256": "ba16ca2ffc143661318f3e026109e319c33e1b241886445db63a0dac264e3c49",
+      "cohort": "base",
+      "group": "21-credentials-python/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/21-credentials-python/different-setting/positive/application.py",
+      "sha256": "b2bdf1f76b037d346e4192295d9bd83e24a98ac356f6a674e3a96a37e255fe7f",
+      "cohort": "mutation",
+      "group": "21-credentials-python/different-setting/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/21-credentials-python/different-setting/control/application.py",
+      "sha256": "10fc39e9b347358ef4f90eb3e5352a974d546ac5ad440eb33ae9a91e9f3b097c",
+      "cohort": "mutation",
+      "group": "21-credentials-python/different-setting/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "22-authz-owner/positive/application.py",
+      "sha256": "3aacf3b13c29f491c25259b05c44f0b18b7a357a000ac27dccecaa177ea7bf58",
+      "cohort": "base",
+      "group": "22-authz-owner/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "22-authz-owner/control/application.py",
+      "sha256": "0ea284bcfc1bc9d091924fa015347fa93b472ee9a86853b4037afe009efc8510",
+      "cohort": "base",
+      "group": "22-authz-owner/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/22-authz-owner/principal-renamed/positive/application.py",
+      "sha256": "f6c418d761faab377791733e292e7155e0ba46b59e69dd34b91f5612fa33d3ab",
+      "cohort": "mutation",
+      "group": "22-authz-owner/principal-renamed/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/22-authz-owner/principal-renamed/control/application.py",
+      "sha256": "e6cb670957854cfb2908451633dc9c52c6dab590e8f105ba1f1614e27a0c3b98",
+      "cohort": "mutation",
+      "group": "22-authz-owner/principal-renamed/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "23-authentication-decorator/positive/application.py",
+      "sha256": "164ee8c3eb68af65e43926c3c9e772f9a584a98cea5c714794df20e884581a9d",
+      "cohort": "base",
+      "group": "23-authentication-decorator/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "23-authentication-decorator/control/application.py",
+      "sha256": "ce15d5be4d9a9fb5b4ba16d1c88cdace2c3e297881d23951917a109604e31191",
+      "cohort": "base",
+      "group": "23-authentication-decorator/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/23-authentication-decorator/session-alias/positive/application.py",
+      "sha256": "d8680d9f7488ecf3dde9b77a53e9c96e0eaf56ebcf5a72aa4a40226a4fa69631",
+      "cohort": "mutation",
+      "group": "23-authentication-decorator/session-alias/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/23-authentication-decorator/session-alias/control/application.py",
+      "sha256": "6645cdde0f8514f9c36ecab45de5b6d89b39f8cedbffa22aa8fc73a4d148d75e",
+      "cohort": "mutation",
+      "group": "23-authentication-decorator/session-alias/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "24-multiple/positive/application.py",
+      "sha256": "57eea2885782f23580334b4dccd22994cb73c6409ce00622fdb5d42d0c9ac8de",
+      "cohort": "base",
+      "group": "24-multiple/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "24-multiple/control/application.py",
+      "sha256": "d054fd87dafc1a69a24962cc2cd708842b033960a0991d4c27934afe1cc4fce2",
+      "cohort": "base",
+      "group": "24-multiple/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "25-indirect-framework-redirect/positive/application.py",
+      "sha256": "8e79393fc3e709c3f921106002711452806a912dd777f80bc7167992a20c5a3c",
+      "cohort": "base",
+      "group": "25-indirect-framework-redirect/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "25-indirect-framework-redirect/control/application.py",
+      "sha256": "768b70163ad21c8a394b8640a175356c8d54a24ebd12ee9de6f78ca861b23747",
+      "cohort": "base",
+      "group": "25-indirect-framework-redirect/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "26-cross-package/positive/__init__.py",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "cohort": "base",
+      "group": "26-cross-package/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "26-cross-package/positive/gateway.py",
+      "sha256": "6834ee93723306f9996731f8f2bacf45ab9bf405703ea06ff7e70549070f1f44",
+      "cohort": "base",
+      "group": "26-cross-package/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "26-cross-package/positive/store.py",
+      "sha256": "3bfdf65fcde09665baebdf8c73261ec87ad6b93435c50df34697d74a7f2b0957",
+      "cohort": "base",
+      "group": "26-cross-package/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "26-cross-package/control/__init__.py",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "cohort": "base",
+      "group": "26-cross-package/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "26-cross-package/control/gateway.py",
+      "sha256": "6834ee93723306f9996731f8f2bacf45ab9bf405703ea06ff7e70549070f1f44",
+      "cohort": "base",
+      "group": "26-cross-package/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "26-cross-package/control/store.py",
+      "sha256": "6629bb6904f74d40757298d498f0293e93bcc49a5696682b44c9576e50648998",
+      "cohort": "base",
+      "group": "26-cross-package/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "27-dependency-formats/requirements.txt",
+      "sha256": "bc03a6f00c3ab7edeb30444ddaa456641874dcdaa841afb3533d90af0df0dc71",
+      "cohort": "base",
+      "group": "27-dependency-formats",
+      "scope": "coverage",
+      "kind": "coverage"
+    },
+    {
+      "root": "corpus",
+      "path": "27-dependency-formats/pyproject.toml",
+      "sha256": "99eb9a4cb861d6208638b25a4a4dcc5ee5703e685da8cc0dca1511e8a7cd3fe8",
+      "cohort": "base",
+      "group": "27-dependency-formats",
+      "scope": "coverage",
+      "kind": "coverage"
+    },
+    {
+      "root": "corpus",
+      "path": "27-dependency-formats/pylock.ci.toml",
+      "sha256": "0a20304dec8277ce202bd8713c85c6d491e4293204eef531ab431adbf0d92c97",
+      "cohort": "base",
+      "group": "27-dependency-formats",
+      "scope": "coverage",
+      "kind": "coverage"
+    },
+    {
+      "root": "corpus",
+      "path": "27-dependency-formats/settings.ini",
+      "sha256": "f0055729d00f38d2bf1162456863f7263fff8d1599198c737216cf4a8562f6ba",
+      "cohort": "base",
+      "group": "27-dependency-formats",
+      "scope": "coverage",
+      "kind": "coverage"
+    },
+    {
+      "root": "corpus",
+      "path": "27-dependency-formats/site.json",
+      "sha256": "cf12dad31c31f51fc7e11c360ff60268c26a565b3d5362672793d3955290b57b",
+      "cohort": "base",
+      "group": "27-dependency-formats",
+      "scope": "coverage",
+      "kind": "coverage"
+    },
+    {
+      "root": "corpus",
+      "path": "27-dependency-formats/credentials",
+      "sha256": "8cb8afa8a4667e1084631aa7c6a7fb865f1c4e30079e3d7a70b6bed4dabe5ada",
+      "cohort": "base",
+      "group": "27-dependency-formats",
+      "scope": "coverage",
+      "kind": "coverage"
+    },
+    {
+      "root": "corpus",
+      "path": "28-credentials-extensionless/positive/credentials",
+      "sha256": "4b74f926dffcd61ba3f1767069d728efda23862018a96726d5fa811107366190",
+      "cohort": "base",
+      "group": "28-credentials-extensionless/positive",
+      "scope": "score",
+      "kind": "positive"
+    },
+    {
+      "root": "corpus",
+      "path": "28-credentials-extensionless/control/credentials",
+      "sha256": "8cb8afa8a4667e1084631aa7c6a7fb865f1c4e30079e3d7a70b6bed4dabe5ada",
+      "cohort": "base",
+      "group": "28-credentials-extensionless/control",
+      "scope": "score",
+      "kind": "negative"
+    },
+    {
+      "root": "corpus",
+      "path": "29-malformed/partial.py",
+      "sha256": "52ea871c0f0ca2f30a0dbe9efd08e5dd276cecd73ca10431a47b84fc9f26ca10",
+      "cohort": "base",
+      "group": "29-malformed",
+      "scope": "coverage",
+      "kind": "coverage",
+      "pythonSyntax": "invalid"
+    },
+    {
+      "root": "corpus",
+      "path": "30-unsupported/partial.py",
+      "sha256": "3fde00389ea9e40b294823a0638e8c1bbd3439536c0cb161a56d4ae47e77190f",
+      "cohort": "base",
+      "group": "30-unsupported",
+      "scope": "coverage",
+      "kind": "coverage",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "31-cross-path/positive/__init__.py",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "cohort": "base",
+      "group": "31-cross-path/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "31-cross-path/positive/portal.py",
+      "sha256": "24b6ce04a41e02b06d1143688be68e120e562376821a639fe23967a32b7f9785",
+      "cohort": "base",
+      "group": "31-cross-path/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "31-cross-path/positive/files.py",
+      "sha256": "c0e5aff9b211ee6920091efa60f0436bf4f39ae898a87e186282034506cf685f",
+      "cohort": "base",
+      "group": "31-cross-path/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "31-cross-path/negative/__init__.py",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "cohort": "base",
+      "group": "31-cross-path/negative",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "31-cross-path/negative/portal.py",
+      "sha256": "24b6ce04a41e02b06d1143688be68e120e562376821a639fe23967a32b7f9785",
+      "cohort": "base",
+      "group": "31-cross-path/negative",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "31-cross-path/negative/files.py",
+      "sha256": "130ec64bfdbaa167b963c91f94f7e60f955473426092c0dd763b86dc1862e2aa",
+      "cohort": "base",
+      "group": "31-cross-path/negative",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/31-cross-path/positive/__init__.py",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "cohort": "mutation",
+      "group": "31-cross-path/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/31-cross-path/positive/portal.py",
+      "sha256": "ab7096286acaa8a6d4ad2cc9fcd62e6321b1158fa894597da490c410f74f9d89",
+      "cohort": "mutation",
+      "group": "31-cross-path/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/31-cross-path/positive/files.py",
+      "sha256": "c0e5aff9b211ee6920091efa60f0436bf4f39ae898a87e186282034506cf685f",
+      "cohort": "mutation",
+      "group": "31-cross-path/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/31-cross-path/negative/__init__.py",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "cohort": "mutation",
+      "group": "31-cross-path/negative",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/31-cross-path/negative/portal.py",
+      "sha256": "ab7096286acaa8a6d4ad2cc9fcd62e6321b1158fa894597da490c410f74f9d89",
+      "cohort": "mutation",
+      "group": "31-cross-path/negative",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/31-cross-path/negative/files.py",
+      "sha256": "130ec64bfdbaa167b963c91f94f7e60f955473426092c0dd763b86dc1862e2aa",
+      "cohort": "mutation",
+      "group": "31-cross-path/negative",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "32-dispatch-tls/positive/application.py",
+      "sha256": "63106f4cc30042416b36589d485e48a78092cb7c4805f3fddcb00c5a364982fb",
+      "cohort": "base",
+      "group": "32-dispatch-tls/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "32-dispatch-tls/control/application.py",
+      "sha256": "e05b3321352719f9f32208b98d3324b62b550dc53d1588e2af96984d95b38a99",
+      "cohort": "base",
+      "group": "32-dispatch-tls/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/32-dispatch-tls/callable-renamed/positive/application.py",
+      "sha256": "6998c2fdb160804a4192ebc3eccbc04064fc6cc25bf04e6add610b33a97e18c5",
+      "cohort": "mutation",
+      "group": "32-dispatch-tls/callable-renamed/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/32-dispatch-tls/callable-renamed/control/application.py",
+      "sha256": "d063c4583b5c76fbfd089672131b90de476415824c856bdd474aaf1e33ce5d97",
+      "cohort": "mutation",
+      "group": "32-dispatch-tls/callable-renamed/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "33-async-authorization/positive/application.py",
+      "sha256": "0a75f6f8bec757a25a3e3ba411f6c78d51d3246bed22ef2f64ab0df300c242a9",
+      "cohort": "base",
+      "group": "33-async-authorization/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "33-async-authorization/control/application.py",
+      "sha256": "088baf4be7ad78d323b8e304084d46dc30b86a6f95f7b1aced80bce6eaa4d7fb",
+      "cohort": "base",
+      "group": "33-async-authorization/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/33-async-authorization/renamed-role-param/positive/application.py",
+      "sha256": "51ca0bc6fde8916c830d3c19725237a6bd6aa02c0028ed4e19e024d012133de0",
+      "cohort": "mutation",
+      "group": "33-async-authorization/renamed-role-param/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/33-async-authorization/renamed-role-param/control/application.py",
+      "sha256": "c8e7562310e701be7b83099118f48e09bcd96046805cafdf5540a959e4eec459",
+      "cohort": "mutation",
+      "group": "33-async-authorization/renamed-role-param/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/01-sql-method/alias-import/positive/application.py",
+      "sha256": "b2b55ec36cf54987dd6d31fc285944e9c0af8d2b1ee4a056d27b5d40f1e1889f",
+      "cohort": "mutation",
+      "group": "01-sql-method/alias-import/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/01-sql-method/alias-import/control/application.py",
+      "sha256": "c72ace4078dce88c9670135b7520d251dd8a87c7f23d86addf02359df994cca9",
+      "cohort": "mutation",
+      "group": "01-sql-method/alias-import/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/06-path-request/route-data-alias/positive/application.py",
+      "sha256": "693b1ff454dafa92ea43f1f15e5bb99ac84eb060e9bf53d8c28adcccbdbfa916",
+      "cohort": "mutation",
+      "group": "06-path-request/route-data-alias/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/06-path-request/route-data-alias/control/application.py",
+      "sha256": "78d5b145713d8da8e8b2c887b3347d32cc10194759eb7a5a9e5183f815469e2a",
+      "cohort": "mutation",
+      "group": "06-path-request/route-data-alias/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/07-html-annotation/alias-request-type/positive/application.py",
+      "sha256": "70b6756aa355a5289938a1f5a2f10c1fd9907362157f1cc388b855c878a2d87b",
+      "cohort": "mutation",
+      "group": "07-html-annotation/alias-request-type/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/07-html-annotation/alias-request-type/control/application.py",
+      "sha256": "c263c0dd67cd34a760bbb5ae1c50f66fa6d0f822e93680378d1e3f80ac5ac28e",
+      "cohort": "mutation",
+      "group": "07-html-annotation/alias-request-type/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/11-jwt-options/aliased-module/positive/application.py",
+      "sha256": "7d9b4393dd64b426e19759f2f8206f60e08718a13bc46b4adc98582f3f5abd81",
+      "cohort": "mutation",
+      "group": "11-jwt-options/aliased-module/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/11-jwt-options/aliased-module/control/application.py",
+      "sha256": "8d9d3accf61d88de93735dddced4f02f1b582ebbb86e77e13ce6fa4446d360ac",
+      "cohort": "mutation",
+      "group": "11-jwt-options/aliased-module/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/12-jwt-indirect/forward-options/positive/application.py",
+      "sha256": "b966e30bbe2eb3dfdc9b4cf57ae322cba63c1a0eda0233049fc8073482b6a2a1",
+      "cohort": "mutation",
+      "group": "12-jwt-indirect/forward-options/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/12-jwt-indirect/forward-options/control/application.py",
+      "sha256": "6a944581c003d932dd0ca70bdecf7b7847cf12563fe032bd438e0840beec8751",
+      "cohort": "mutation",
+      "group": "12-jwt-indirect/forward-options/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/14-checksum-context/multi-line-call/positive/application.py",
+      "sha256": "ceefa5a50e902dfb24ce27fcf63e825809ac23c31d780179abe0bb8f67801c8a",
+      "cohort": "mutation",
+      "group": "14-checksum-context/multi-line-call/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/14-checksum-context/multi-line-call/control/application.py",
+      "sha256": "48121fe86eb38efc7398e4b002bcff94c2242bf971fe400d9bce49de3ff75c29",
+      "cohort": "mutation",
+      "group": "14-checksum-context/multi-line-call/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/18-tls-method/alias-http/positive/application.py",
+      "sha256": "5b46378744ee656cb49882c00dd513a59d8b86a83a50f69ab3b82226d14cea45",
+      "cohort": "mutation",
+      "group": "18-tls-method/alias-http/positive",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "corpus",
+      "path": "mutations/18-tls-method/alias-http/control/application.py",
+      "sha256": "18509f0a40852bdf9b8493b3a7426ef8038c3d29fbc6ab96ecfc45cf2358049b",
+      "cohort": "mutation",
+      "group": "18-tls-method/alias-http/control",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_00/metrics/module_00.py",
+      "sha256": "66c77ada41d428719443d1ace2018195874d87f6d5fba5afcb6fe5ab3ca43e67",
+      "cohort": "base",
+      "group": "packages/group_00/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_00/metrics/module_01.py",
+      "sha256": "7ea233902dd357700f7e787fd6cd3b47843001f646e5b96c23e6eab308b29151",
+      "cohort": "base",
+      "group": "packages/group_00/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_00/metrics/module_02.py",
+      "sha256": "5fc93ce7c12e2d73e1fcc8c79552896d6c0c6cd49b8a71871005e4e345e9e62a",
+      "cohort": "base",
+      "group": "packages/group_00/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_00/metrics/module_03.py",
+      "sha256": "7f40eeb376f19f600de13ea46e5093b0b2f3c42919236ba490cd6356135f2a83",
+      "cohort": "base",
+      "group": "packages/group_00/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_00/metrics/module_04.py",
+      "sha256": "6ddc7786e76ed464254a49fd86aa722364e32a8c39bf00d1f0c50cccd86786df",
+      "cohort": "base",
+      "group": "packages/group_00/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_00/metrics/module_05.py",
+      "sha256": "b93ebca400cb58d5dc1714a668e8fa2c2a8a2fc3482f7e9579be86cc3e32d7d8",
+      "cohort": "base",
+      "group": "packages/group_00/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_00/metrics/module_06.py",
+      "sha256": "d0d363b207c72bac0e7acb3cb96329502bfce743630a5b95643d19fd8e7a715a",
+      "cohort": "base",
+      "group": "packages/group_00/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_00/metrics/module_07.py",
+      "sha256": "75ac1bd50f8a318884a46adbf3703aebeaa0128d3a2beb60e29771462c7ecfd8",
+      "cohort": "base",
+      "group": "packages/group_00/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_01/metrics/module_00.py",
+      "sha256": "f6d0db69ae5ba445f2f49b79b85e885172f3249fbbd9aa4b2b74bb0aab50d8e9",
+      "cohort": "base",
+      "group": "packages/group_01/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_01/metrics/module_01.py",
+      "sha256": "a9f2eeefa43888ef6023d8f005a387ce0613a7c197b4121d0314781b91c506ce",
+      "cohort": "base",
+      "group": "packages/group_01/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_01/metrics/module_02.py",
+      "sha256": "702f16f72cfb7cead8ec35a7f69def8e1e4bddd684361be6667fb41fa5a6556a",
+      "cohort": "base",
+      "group": "packages/group_01/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_01/metrics/module_03.py",
+      "sha256": "09076490ec299193353c1d6ffaac4fa5e76ec421b0d5bf23e3e7404a8f6ddbd7",
+      "cohort": "base",
+      "group": "packages/group_01/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_01/metrics/module_04.py",
+      "sha256": "8e7f8e3430a7690f41439c568b670b41cd33ea71008e12daa0d8b421d70b7e06",
+      "cohort": "base",
+      "group": "packages/group_01/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_01/metrics/module_05.py",
+      "sha256": "c3b11ddfe3104fe0ad0328f9a06ac0d2923a9b028a8bb015fe849712e0e17fe4",
+      "cohort": "base",
+      "group": "packages/group_01/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_01/metrics/module_06.py",
+      "sha256": "392e4741686adfb686bf230abc35adce4a28c77bbbcdb4178b79c1a6ed746e0f",
+      "cohort": "base",
+      "group": "packages/group_01/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_01/metrics/module_07.py",
+      "sha256": "eb69b2dacb5f177e729545b5c39d9263c66735f6f02c19c93fdd10d77978a0a7",
+      "cohort": "base",
+      "group": "packages/group_01/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_02/metrics/module_00.py",
+      "sha256": "5aca1b750a2414f54f143e3ac02fc34c959f93ccb933378cd10d8038bd4d06a7",
+      "cohort": "base",
+      "group": "packages/group_02/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_02/metrics/module_01.py",
+      "sha256": "11d3261a3d7016f01804610d29d3ab1e3b1af54fd91c9b1ef614efefec83df29",
+      "cohort": "base",
+      "group": "packages/group_02/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_02/metrics/module_02.py",
+      "sha256": "b9d776ea3ef9cb184114d2f248e4f08ca86c242016d11700c350d648b2a31a27",
+      "cohort": "base",
+      "group": "packages/group_02/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_02/metrics/module_03.py",
+      "sha256": "ed490dcce4f7a2abc4cc7070cec5aad96920d08d18f75e9a1667ece0745e3430",
+      "cohort": "base",
+      "group": "packages/group_02/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_02/metrics/module_04.py",
+      "sha256": "6e6aa2a8cfbae79736c80953317c4543a9f7f3ee0153c1862a038666e7bb498d",
+      "cohort": "base",
+      "group": "packages/group_02/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_02/metrics/module_05.py",
+      "sha256": "74637cc87fb726ed857c2f7ebbaf8d9901a4e62b6c804f8e9ca2cbc9cf519580",
+      "cohort": "base",
+      "group": "packages/group_02/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_02/metrics/module_06.py",
+      "sha256": "5806518ae162a4ef5b7b7ce4ec066b27f771301847e82de52dff43e350b2c24a",
+      "cohort": "base",
+      "group": "packages/group_02/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_02/metrics/module_07.py",
+      "sha256": "bb499f47d5672d52e86e952aa30244e8fd95635c0452d5d2f5f84b8420e9554c",
+      "cohort": "base",
+      "group": "packages/group_02/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_03/metrics/module_00.py",
+      "sha256": "df6f09b44565ef82965dfbbd51c87aa2de49c41033702a0ef2f3c2d86acb6b05",
+      "cohort": "base",
+      "group": "packages/group_03/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_03/metrics/module_01.py",
+      "sha256": "d03fb207e601f095164ab5b6856f70d18f6d3bef8453eae1a4b6c2e28651f7ef",
+      "cohort": "base",
+      "group": "packages/group_03/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_03/metrics/module_02.py",
+      "sha256": "516de16552cd30801ba6b29e7521cc20fe9ab89893f060b98f0f8757e3b863cc",
+      "cohort": "base",
+      "group": "packages/group_03/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_03/metrics/module_03.py",
+      "sha256": "3bea8b0d45b0849f07344c4e07d0638654f099cc12cf7c83cd65edcba395366e",
+      "cohort": "base",
+      "group": "packages/group_03/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_03/metrics/module_04.py",
+      "sha256": "13c27797396dc2cafa4d136a816e68063dea0a63bcdec43339565cbb2357848f",
+      "cohort": "base",
+      "group": "packages/group_03/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_03/metrics/module_05.py",
+      "sha256": "19d8b512ae4b13371ef6b444d6ce8721864a29268f26649d7d9ae5749810a4a3",
+      "cohort": "base",
+      "group": "packages/group_03/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_03/metrics/module_06.py",
+      "sha256": "45ed795477c87f613e42276756b5b3d190ea255d323d1029eee14b044ab2111f",
+      "cohort": "base",
+      "group": "packages/group_03/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_03/metrics/module_07.py",
+      "sha256": "b11164867ac46b96e23e08ce73ea978d8769d9a6ec579527f74eb6022f5a3a08",
+      "cohort": "base",
+      "group": "packages/group_03/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_04/metrics/module_00.py",
+      "sha256": "659f62475703cc841c71ded8d7f83a68e178d8fbcd818838ec6c3e9ef7fbbd70",
+      "cohort": "base",
+      "group": "packages/group_04/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_04/metrics/module_01.py",
+      "sha256": "6ce8743b157eec811fe93b041c404c25f719ad83d2b6fc11e3dfef0caf8671e2",
+      "cohort": "base",
+      "group": "packages/group_04/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_04/metrics/module_02.py",
+      "sha256": "d526df4124b630564d052ab586a0c5e35ea297122dfa419c8d4377d4e111696a",
+      "cohort": "base",
+      "group": "packages/group_04/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_04/metrics/module_03.py",
+      "sha256": "613261574749b4c3ce9ba6802fb465de9311e7a90afa211bbc68e52c50a69271",
+      "cohort": "base",
+      "group": "packages/group_04/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_04/metrics/module_04.py",
+      "sha256": "fac3988c84e513655a94934e35fa3b31dff50f6d8f896918e9f6a2131366d7d7",
+      "cohort": "base",
+      "group": "packages/group_04/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_04/metrics/module_05.py",
+      "sha256": "c197c7cd7047d303522174849a6777888b88ea32d3a7a509c5b91fdf850d2baa",
+      "cohort": "base",
+      "group": "packages/group_04/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_04/metrics/module_06.py",
+      "sha256": "eb23d71fdb28c3f99ace400b388ee7ca8580073a1b97bb37e2ea1b30c3a17637",
+      "cohort": "base",
+      "group": "packages/group_04/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_04/metrics/module_07.py",
+      "sha256": "464a1ab4fe272a35268dd39da3509a62f1283308ff019fbc67ba2c21d1d44705",
+      "cohort": "base",
+      "group": "packages/group_04/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_05/metrics/module_00.py",
+      "sha256": "50ddd3089c584d03b4dedaaf45e8ae505df5d8b4db31697c79fc823ae4991133",
+      "cohort": "base",
+      "group": "packages/group_05/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_05/metrics/module_01.py",
+      "sha256": "4ec909be5679351bc932c677b5d95fdee472a3a1c884ac69e8cba923ba660345",
+      "cohort": "base",
+      "group": "packages/group_05/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_05/metrics/module_02.py",
+      "sha256": "e3961d6efb49bbb0e76cbaef2b63bb0cdce66a7bc2268c83b3e476aff4245aec",
+      "cohort": "base",
+      "group": "packages/group_05/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_05/metrics/module_03.py",
+      "sha256": "9328fdefc06bb75784c8d97a8cdf3a266f06ddc97efc63668944674b561dfd41",
+      "cohort": "base",
+      "group": "packages/group_05/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_05/metrics/module_04.py",
+      "sha256": "c4cfff53609129a5e2a064ac33b4b98e053c7c8d9225384f91c1bb343f988ff9",
+      "cohort": "base",
+      "group": "packages/group_05/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_05/metrics/module_05.py",
+      "sha256": "3d5e0692718e3734181112329f061197300bd14ad2fce4104d1a7cf8d5508d0a",
+      "cohort": "base",
+      "group": "packages/group_05/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_05/metrics/module_06.py",
+      "sha256": "5a7eee1de23bca1f89e991ceb237b2fe9d609a4050c826c69483e67b6b7a772f",
+      "cohort": "base",
+      "group": "packages/group_05/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_05/metrics/module_07.py",
+      "sha256": "97a473bef09e5e9df43e4b1632e7e4865bd5001775b6bd19bc0a1666e8aaccda",
+      "cohort": "base",
+      "group": "packages/group_05/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_06/metrics/module_00.py",
+      "sha256": "482b6cdbdbd17aefbc84e2eb157077aec0ad97831012765ec4642ad5521630c4",
+      "cohort": "base",
+      "group": "packages/group_06/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_06/metrics/module_01.py",
+      "sha256": "85add101e7346bc91b43ee6de3a5cb271e59ed8dec21232a1aea8fff764061af",
+      "cohort": "base",
+      "group": "packages/group_06/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_06/metrics/module_02.py",
+      "sha256": "86d130fe44133ccbcabb7ce32e35ced697e45032ee20f86ef24189712abd6711",
+      "cohort": "base",
+      "group": "packages/group_06/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_06/metrics/module_03.py",
+      "sha256": "c1a3064a75611b0ee8f132492a4442b00def1549e1ebe21e78f6898ab8b90df5",
+      "cohort": "base",
+      "group": "packages/group_06/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_06/metrics/module_04.py",
+      "sha256": "20fd67e261b003355b7f30d484eafb1cf884d7e6946d539b3a5cad261df70d58",
+      "cohort": "base",
+      "group": "packages/group_06/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_06/metrics/module_05.py",
+      "sha256": "cee841c975132de422101f68fc6cd6c07d8139dfa238b7c0d289d448be5498e6",
+      "cohort": "base",
+      "group": "packages/group_06/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_06/metrics/module_06.py",
+      "sha256": "a119ca3e040b868fb11d155e1aabd13b82c6fd986edb68a473ca7aed269fcf24",
+      "cohort": "base",
+      "group": "packages/group_06/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_06/metrics/module_07.py",
+      "sha256": "364199a60b1227ed89fa8f6e4bfed3ca6cd1bf623aa056175f92d1d66bf537a4",
+      "cohort": "base",
+      "group": "packages/group_06/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_07/metrics/module_00.py",
+      "sha256": "906a331b62698c853be8b0b9d3a3b8b74248737eaf56aede037ea221e1b5d6f1",
+      "cohort": "base",
+      "group": "packages/group_07/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_07/metrics/module_01.py",
+      "sha256": "e8db07942992ebed393e32fcc31c74721dd7e29c36c9449a502c81b2bbee3790",
+      "cohort": "base",
+      "group": "packages/group_07/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_07/metrics/module_02.py",
+      "sha256": "2e3ae887bd3d2d19be49958a703be3f6fde4f5cc30b67021cd8a97eed3aad3f6",
+      "cohort": "base",
+      "group": "packages/group_07/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_07/metrics/module_03.py",
+      "sha256": "75612deece4e27c306588832fc1e4415d126e98f2200d4eded90014098577170",
+      "cohort": "base",
+      "group": "packages/group_07/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_07/metrics/module_04.py",
+      "sha256": "525db8252e5d9a6a479a300396e05ca55ea355f6ace4b7a790f26b68c4e658a8",
+      "cohort": "base",
+      "group": "packages/group_07/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_07/metrics/module_05.py",
+      "sha256": "fdb6710883a78803af7d929a463ec5ed0db930fa9836b4751e010f1cb092e8a7",
+      "cohort": "base",
+      "group": "packages/group_07/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_07/metrics/module_06.py",
+      "sha256": "2c8cf4fc7f4e3e337b008b024d26216a1b95eb85c94e72d5fc4c700eddcfbb15",
+      "cohort": "base",
+      "group": "packages/group_07/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_07/metrics/module_07.py",
+      "sha256": "c1275b22196c31c511a9edf317c94afa80ebb8e31addb7f9bb2ed43ca36a6c31",
+      "cohort": "base",
+      "group": "packages/group_07/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_08/metrics/module_00.py",
+      "sha256": "94133fe5755e7137e0a1af797df332563c89fff5cb43a00dca11c3286bbd4f81",
+      "cohort": "base",
+      "group": "packages/group_08/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_08/metrics/module_01.py",
+      "sha256": "ef01a238a1a99d996604575e709425cad83022a9199302784e00d324981212c7",
+      "cohort": "base",
+      "group": "packages/group_08/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_08/metrics/module_02.py",
+      "sha256": "0a870702a32a09eeb50f195d353edd6a4e1e81999127053c1ceaed8a70562867",
+      "cohort": "base",
+      "group": "packages/group_08/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_08/metrics/module_03.py",
+      "sha256": "a4ae35af3dd195367a8edf39fb4bb8d5726141e4ddc9c87912f29536ea2c3d86",
+      "cohort": "base",
+      "group": "packages/group_08/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_08/metrics/module_04.py",
+      "sha256": "8ea0cef3f27deb1d51b62a2e783aa1ed7123f1c5b37ee67d1b3473db80963195",
+      "cohort": "base",
+      "group": "packages/group_08/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_08/metrics/module_05.py",
+      "sha256": "3a79b5c6fa05a5dc0558498e01fa2b5924cbed50d9c375ce89b11dc9542e1957",
+      "cohort": "base",
+      "group": "packages/group_08/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_08/metrics/module_06.py",
+      "sha256": "41fe4c43eebfda346de9bbf3a9ba4346fccef6088cfd59bfcd1c4aa1c08fb4ee",
+      "cohort": "base",
+      "group": "packages/group_08/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_08/metrics/module_07.py",
+      "sha256": "078d5f4a795b37239ed0b5ceb48221854b6f4b80a4446d0c56b335e127fcea55",
+      "cohort": "base",
+      "group": "packages/group_08/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_09/metrics/module_00.py",
+      "sha256": "60f345750cb04bc5e8552e57e2922d1775b77ab5b8545f48978395b8225e3f06",
+      "cohort": "base",
+      "group": "packages/group_09/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_09/metrics/module_01.py",
+      "sha256": "cc6aba8cec2edcfaf6deeb6440316d7d0fa8912731836c391ddd9ca3bf05384b",
+      "cohort": "base",
+      "group": "packages/group_09/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_09/metrics/module_02.py",
+      "sha256": "344ceb147965d7227263762c8b27f1fe32b238c75eb41eaeefb1954aacc40b1f",
+      "cohort": "base",
+      "group": "packages/group_09/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_09/metrics/module_03.py",
+      "sha256": "51cfa6297aeb1dc02bd3111cf6e2f861d71bccea730847d91fa1ba3adb04cb5d",
+      "cohort": "base",
+      "group": "packages/group_09/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_09/metrics/module_04.py",
+      "sha256": "0b9788e6e0dd1d00c15a5e5d6af555f3af30582edd728687d6da8d70b7c09312",
+      "cohort": "base",
+      "group": "packages/group_09/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_09/metrics/module_05.py",
+      "sha256": "d52933067215d02a3d2906fa1aca80e77ec6aebdc9e90817c6e3200d8a8e3e38",
+      "cohort": "base",
+      "group": "packages/group_09/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_09/metrics/module_06.py",
+      "sha256": "32e42932e58ddcdabaf9a286177ccf67f508aa9646af71df842f7200ad681b9e",
+      "cohort": "base",
+      "group": "packages/group_09/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "packages/group_09/metrics/module_07.py",
+      "sha256": "d8a6fc31788590b7d73b0079ccf9b1150db6692e7e96cf1ad7cd6cd54a2235dd",
+      "cohort": "base",
+      "group": "packages/group_09/metrics",
+      "scope": "scale",
+      "kind": "scale",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py",
+      "sha256": "8b30d461d082024983caacdd8f95e7d08aff16c466544516ed42af7977a97f10",
+      "cohort": "base",
+      "group": "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe",
+      "scope": "score",
+      "kind": "positive",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/safe/client.py",
+      "sha256": "bc72fa54affeb6f2e826184c81d982eea833c5d8fe021b8bec06d2c4eb76ca8b",
+      "cohort": "base",
+      "group": "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/safe",
+      "scope": "score",
+      "kind": "negative",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "limits/oversized.py",
+      "sha256": "7632d8eee64cd4b5ff30fea63d563f5d06dcf414be4126c15fc8d9414c1dedb9",
+      "cohort": "base",
+      "group": "limits",
+      "scope": "coverage",
+      "kind": "coverage",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "limits/ai_size.py",
+      "sha256": "5d84480f24939fff85b87b46424a9e14480db9d552f679e305cd6c896f98d0af",
+      "cohort": "base",
+      "group": "limits",
+      "scope": "coverage",
+      "kind": "coverage",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "limits/empty.py",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "cohort": "base",
+      "group": "limits",
+      "scope": "coverage",
+      "kind": "coverage",
+      "pythonSyntax": "valid"
+    },
+    {
+      "root": "scale",
+      "path": "limits/invalid.py",
+      "sha256": "cf2c6c45131472b2c781c8e694845e28ba522eb1d0c86cb83020667c85f81b1c",
+      "cohort": "base",
+      "group": "limits",
+      "scope": "coverage",
+      "kind": "coverage",
+      "pythonSyntax": "invalid"
+    },
+    {
+      "root": "scale",
+      "path": "limits-ignored/node_modules/excluded.py",
+      "sha256": "397770613329e6e125ec8b33a70a0d206c3d6eec0c07bf109dc09d980d258d06",
+      "cohort": "base",
+      "group": "limits-ignored/node_modules",
+      "scope": "coverage",
+      "kind": "coverage",
+      "pythonSyntax": "valid"
+    }
+  ],
+  "truth": [
+    {
+      "id": "base/01-sql-method/positive/lookup",
+      "category": "sql",
+      "cohort": "base",
+      "group": "01-sql-method/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "01-sql-method/positive/application.py",
+        "line": 5
+      },
+      "locations": [
+        {
+          "path": "01-sql-method/positive/application.py",
+          "line": 5
+        },
+        {
+          "path": "01-sql-method/positive/application.py",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "base/02-sql-branch/positive/by-category",
+      "category": "sql",
+      "cohort": "base",
+      "group": "02-sql-branch/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "02-sql-branch/positive/application.py",
+        "line": 5
+      },
+      "locations": [
+        {
+          "path": "02-sql-branch/positive/application.py",
+          "line": 5
+        },
+        {
+          "path": "02-sql-branch/positive/application.py",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "mutation/02-sql-branch/renamed-query/positive/by-category",
+      "category": "sql",
+      "cohort": "mutation",
+      "group": "02-sql-branch/renamed-query/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/02-sql-branch/renamed-query/positive/application.py",
+        "line": 5
+      },
+      "locations": [
+        {
+          "path": "mutations/02-sql-branch/renamed-query/positive/application.py",
+          "line": 5
+        },
+        {
+          "path": "mutations/02-sql-branch/renamed-query/positive/application.py",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "base/03-shell-method/positive/show",
+      "category": "command",
+      "cohort": "base",
+      "group": "03-shell-method/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "03-shell-method/positive/application.py",
+        "line": 6
+      },
+      "locations": [
+        {
+          "path": "03-shell-method/positive/application.py",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "base/04-shell-nested/positive/emit",
+      "category": "command",
+      "cohort": "base",
+      "group": "04-shell-nested/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "04-shell-nested/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "04-shell-nested/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "mutation/04-shell-nested/renamed-helper/positive/emit",
+      "category": "command",
+      "cohort": "mutation",
+      "group": "04-shell-nested/renamed-helper/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/04-shell-nested/renamed-helper/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "mutations/04-shell-nested/renamed-helper/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "base/05-path-class/positive/read",
+      "category": "path",
+      "cohort": "base",
+      "group": "05-path-class/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "05-path-class/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "05-path-class/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "base/06-path-request/positive/open-note",
+      "category": "path",
+      "cohort": "base",
+      "group": "06-path-request/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "06-path-request/positive/application.py",
+        "line": 7
+      },
+      "locations": [
+        {
+          "path": "06-path-request/positive/application.py",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "base/07-html-annotation/positive/unsafe-html",
+      "category": "xss",
+      "cohort": "base",
+      "group": "07-html-annotation/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "07-html-annotation/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "07-html-annotation/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "base/08-html-render/positive/response",
+      "category": "xss",
+      "cohort": "base",
+      "group": "08-html-render/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "08-html-render/positive/application.py",
+        "line": 6
+      },
+      "locations": [
+        {
+          "path": "08-html-render/positive/application.py",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "mutation/08-html-render/different-route-symbol/positive/response",
+      "category": "xss",
+      "cohort": "mutation",
+      "group": "08-html-render/different-route-symbol/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/08-html-render/different-route-symbol/positive/application.py",
+        "line": 6
+      },
+      "locations": [
+        {
+          "path": "mutations/08-html-render/different-route-symbol/positive/application.py",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "base/09-ssrf-http-client/positive/request",
+      "category": "ssrf",
+      "cohort": "base",
+      "group": "09-ssrf-http-client/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "09-ssrf-http-client/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "09-ssrf-http-client/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "base/10-ssrf-fastapi/positive/async-request",
+      "category": "ssrf",
+      "cohort": "base",
+      "group": "10-ssrf-fastapi/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "10-ssrf-fastapi/positive/application.py",
+        "line": 7
+      },
+      "locations": [
+        {
+          "path": "10-ssrf-fastapi/positive/application.py",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "mutation/10-ssrf-fastapi/different-local/positive/async-request",
+      "category": "ssrf",
+      "cohort": "mutation",
+      "group": "10-ssrf-fastapi/different-local/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/10-ssrf-fastapi/different-local/positive/application.py",
+        "line": 7
+      },
+      "locations": [
+        {
+          "path": "mutations/10-ssrf-fastapi/different-local/positive/application.py",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "base/11-jwt-options/positive/signature",
+      "category": "jwt",
+      "cohort": "base",
+      "group": "11-jwt-options/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "11-jwt-options/positive/application.py",
+        "line": 3
+      },
+      "locations": [
+        {
+          "path": "11-jwt-options/positive/application.py",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "mutation/11-jwt-options/renamed-function/positive/signature",
+      "category": "jwt",
+      "cohort": "mutation",
+      "group": "11-jwt-options/renamed-function/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/11-jwt-options/renamed-function/positive/application.py",
+        "line": 3
+      },
+      "locations": [
+        {
+          "path": "mutations/11-jwt-options/renamed-function/positive/application.py",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "base/12-jwt-indirect/positive/verify",
+      "category": "jwt",
+      "cohort": "base",
+      "group": "12-jwt-indirect/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "12-jwt-indirect/positive/application.py",
+        "line": 3
+      },
+      "locations": [
+        {
+          "path": "12-jwt-indirect/positive/application.py",
+          "line": 3
+        },
+        {
+          "path": "12-jwt-indirect/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "base/13-password-hash/positive/password",
+      "category": "crypto",
+      "cohort": "base",
+      "group": "13-password-hash/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "13-password-hash/positive/application.py",
+        "line": 5
+      },
+      "locations": [
+        {
+          "path": "13-password-hash/positive/application.py",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "mutation/13-password-hash/rename-password/positive/passphrase",
+      "category": "crypto",
+      "cohort": "mutation",
+      "group": "13-password-hash/rename-password/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/13-password-hash/rename-password/positive/application.py",
+        "line": 5
+      },
+      "locations": [
+        {
+          "path": "mutations/13-password-hash/rename-password/positive/application.py",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "base/14-checksum-context/positive/integrity",
+      "category": "crypto",
+      "cohort": "base",
+      "group": "14-checksum-context/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "14-checksum-context/positive/application.py",
+        "line": 3
+      },
+      "locations": [
+        {
+          "path": "14-checksum-context/positive/application.py",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "base/16-deserialize-method/positive/settings",
+      "category": "deserialize",
+      "cohort": "base",
+      "group": "16-deserialize-method/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "16-deserialize-method/positive/application.py",
+        "line": 5
+      },
+      "locations": [
+        {
+          "path": "16-deserialize-method/positive/application.py",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "mutation/16-deserialize-method/rename-argument/positive/settings",
+      "category": "deserialize",
+      "cohort": "mutation",
+      "group": "16-deserialize-method/rename-argument/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/16-deserialize-method/rename-argument/positive/application.py",
+        "line": 5
+      },
+      "locations": [
+        {
+          "path": "mutations/16-deserialize-method/rename-argument/positive/application.py",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "base/17-yaml-loader/positive/yaml",
+      "category": "deserialize",
+      "cohort": "base",
+      "group": "17-yaml-loader/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "17-yaml-loader/positive/application.py",
+        "line": 3
+      },
+      "locations": [
+        {
+          "path": "17-yaml-loader/positive/application.py",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "mutation/17-yaml-loader/rename-input/positive/yaml",
+      "category": "deserialize",
+      "cohort": "mutation",
+      "group": "17-yaml-loader/rename-input/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/17-yaml-loader/rename-input/positive/application.py",
+        "line": 3
+      },
+      "locations": [
+        {
+          "path": "mutations/17-yaml-loader/rename-input/positive/application.py",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "base/18-tls-method/positive/http",
+      "category": "tls",
+      "cohort": "base",
+      "group": "18-tls-method/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "18-tls-method/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "18-tls-method/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "mutation/18-tls-method/long-call/positive/http",
+      "category": "tls",
+      "cohort": "mutation",
+      "group": "18-tls-method/long-call/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/18-tls-method/long-call/positive/application.py",
+        "line": 5
+      },
+      "locations": [
+        {
+          "path": "mutations/18-tls-method/long-call/positive/application.py",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "base/19-tls-context/positive/hostname",
+      "category": "tls",
+      "cohort": "base",
+      "group": "19-tls-context/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "19-tls-context/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "19-tls-context/positive/application.py",
+          "line": 4
+        },
+        {
+          "path": "19-tls-context/positive/application.py",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "mutation/19-tls-context/alias-ssl/positive/hostname",
+      "category": "tls",
+      "cohort": "mutation",
+      "group": "19-tls-context/alias-ssl/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/19-tls-context/alias-ssl/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "mutations/19-tls-context/alias-ssl/positive/application.py",
+          "line": 4
+        },
+        {
+          "path": "mutations/19-tls-context/alias-ssl/positive/application.py",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "base/20-credentials-dotenv/positive/password",
+      "category": "credential",
+      "cohort": "base",
+      "group": "20-credentials-dotenv/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "20-credentials-dotenv/positive/.env.qa",
+        "line": 1
+      },
+      "locations": [
+        {
+          "path": "20-credentials-dotenv/positive/.env.qa",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "base/20-credentials-dotenv/positive/token",
+      "category": "credential",
+      "cohort": "base",
+      "group": "20-credentials-dotenv/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "20-credentials-dotenv/positive/.env.qa",
+        "line": 2
+      },
+      "locations": [
+        {
+          "path": "20-credentials-dotenv/positive/.env.qa",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "base/21-credentials-python/positive/password",
+      "category": "credential",
+      "cohort": "base",
+      "group": "21-credentials-python/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "21-credentials-python/positive/application.py",
+        "line": 1
+      },
+      "locations": [
+        {
+          "path": "21-credentials-python/positive/application.py",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "mutation/21-credentials-python/different-setting/positive/password",
+      "category": "credential",
+      "cohort": "mutation",
+      "group": "21-credentials-python/different-setting/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/21-credentials-python/different-setting/positive/application.py",
+        "line": 1
+      },
+      "locations": [
+        {
+          "path": "mutations/21-credentials-python/different-setting/positive/application.py",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "base/22-authz-owner/positive/owner-check",
+      "category": "authz",
+      "cohort": "base",
+      "group": "22-authz-owner/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "22-authz-owner/positive/application.py",
+        "line": 5
+      },
+      "locations": [
+        {
+          "path": "22-authz-owner/positive/application.py",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "mutation/22-authz-owner/principal-renamed/positive/owner-check",
+      "category": "authz",
+      "cohort": "mutation",
+      "group": "22-authz-owner/principal-renamed/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/22-authz-owner/principal-renamed/positive/application.py",
+        "line": 5
+      },
+      "locations": [
+        {
+          "path": "mutations/22-authz-owner/principal-renamed/positive/application.py",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "base/23-authentication-decorator/positive/verification",
+      "category": "authentication",
+      "cohort": "base",
+      "group": "23-authentication-decorator/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "23-authentication-decorator/positive/application.py",
+        "line": 6
+      },
+      "locations": [
+        {
+          "path": "23-authentication-decorator/positive/application.py",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "mutation/23-authentication-decorator/session-alias/positive/verification",
+      "category": "authentication",
+      "cohort": "mutation",
+      "group": "23-authentication-decorator/session-alias/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/23-authentication-decorator/session-alias/positive/application.py",
+        "line": 6
+      },
+      "locations": [
+        {
+          "path": "mutations/23-authentication-decorator/session-alias/positive/application.py",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "base/24-multiple/positive/context",
+      "category": "tls",
+      "cohort": "base",
+      "group": "24-multiple/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "24-multiple/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "24-multiple/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "base/24-multiple/positive/eval",
+      "category": "code",
+      "cohort": "base",
+      "group": "24-multiple/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "24-multiple/positive/application.py",
+        "line": 6
+      },
+      "locations": [
+        {
+          "path": "24-multiple/positive/application.py",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "base/24-multiple/positive/token",
+      "category": "random",
+      "cohort": "base",
+      "group": "24-multiple/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "24-multiple/positive/application.py",
+        "line": 8
+      },
+      "locations": [
+        {
+          "path": "24-multiple/positive/application.py",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "id": "base/25-indirect-framework-redirect/positive/destination",
+      "category": "redirect",
+      "cohort": "base",
+      "group": "25-indirect-framework-redirect/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "25-indirect-framework-redirect/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "25-indirect-framework-redirect/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "base/26-cross-package/positive/cross-module",
+      "category": "sql",
+      "cohort": "base",
+      "group": "26-cross-package/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "26-cross-package/positive/store.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "26-cross-package/positive/store.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "base/28-credentials-extensionless/positive/extensionless",
+      "category": "credential",
+      "cohort": "base",
+      "group": "28-credentials-extensionless/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "28-credentials-extensionless/positive/credentials",
+        "line": 1
+      },
+      "locations": [
+        {
+          "path": "28-credentials-extensionless/positive/credentials",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "base/31-cross-path/positive/cross-file",
+      "category": "path",
+      "cohort": "base",
+      "group": "31-cross-path/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "31-cross-path/positive/files.py",
+        "line": 2
+      },
+      "locations": [
+        {
+          "path": "31-cross-path/positive/files.py",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "mutation/31-cross-path/positive/cross-file",
+      "category": "path",
+      "cohort": "mutation",
+      "group": "31-cross-path/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/31-cross-path/positive/files.py",
+        "line": 2
+      },
+      "locations": [
+        {
+          "path": "mutations/31-cross-path/positive/files.py",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "base/32-dispatch-tls/positive/dispatch",
+      "category": "tls",
+      "cohort": "base",
+      "group": "32-dispatch-tls/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "32-dispatch-tls/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "32-dispatch-tls/positive/application.py",
+          "line": 4
+        },
+        {
+          "path": "32-dispatch-tls/positive/application.py",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "mutation/32-dispatch-tls/callable-renamed/positive/dispatch",
+      "category": "tls",
+      "cohort": "mutation",
+      "group": "32-dispatch-tls/callable-renamed/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/32-dispatch-tls/callable-renamed/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "mutations/32-dispatch-tls/callable-renamed/positive/application.py",
+          "line": 4
+        },
+        {
+          "path": "mutations/32-dispatch-tls/callable-renamed/positive/application.py",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "base/33-async-authorization/positive/guard",
+      "category": "authz",
+      "cohort": "base",
+      "group": "33-async-authorization/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "33-async-authorization/positive/application.py",
+        "line": 7
+      },
+      "locations": [
+        {
+          "path": "33-async-authorization/positive/application.py",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "mutation/33-async-authorization/renamed-role-param/positive/guard",
+      "category": "authz",
+      "cohort": "mutation",
+      "group": "33-async-authorization/renamed-role-param/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/33-async-authorization/renamed-role-param/positive/application.py",
+        "line": 7
+      },
+      "locations": [
+        {
+          "path": "mutations/33-async-authorization/renamed-role-param/positive/application.py",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "mutation/01-sql-method/alias-import/positive/lookup",
+      "category": "sql",
+      "cohort": "mutation",
+      "group": "01-sql-method/alias-import/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/01-sql-method/alias-import/positive/application.py",
+        "line": 5
+      },
+      "locations": [
+        {
+          "path": "mutations/01-sql-method/alias-import/positive/application.py",
+          "line": 5
+        },
+        {
+          "path": "mutations/01-sql-method/alias-import/positive/application.py",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "mutation/06-path-request/route-data-alias/positive/open-note",
+      "category": "path",
+      "cohort": "mutation",
+      "group": "06-path-request/route-data-alias/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/06-path-request/route-data-alias/positive/application.py",
+        "line": 7
+      },
+      "locations": [
+        {
+          "path": "mutations/06-path-request/route-data-alias/positive/application.py",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "mutation/07-html-annotation/alias-request-type/positive/unsafe-html",
+      "category": "xss",
+      "cohort": "mutation",
+      "group": "07-html-annotation/alias-request-type/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/07-html-annotation/alias-request-type/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "mutations/07-html-annotation/alias-request-type/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "mutation/11-jwt-options/aliased-module/positive/signature",
+      "category": "jwt",
+      "cohort": "mutation",
+      "group": "11-jwt-options/aliased-module/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/11-jwt-options/aliased-module/positive/application.py",
+        "line": 3
+      },
+      "locations": [
+        {
+          "path": "mutations/11-jwt-options/aliased-module/positive/application.py",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "mutation/12-jwt-indirect/forward-options/positive/verify",
+      "category": "jwt",
+      "cohort": "mutation",
+      "group": "12-jwt-indirect/forward-options/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/12-jwt-indirect/forward-options/positive/application.py",
+        "line": 3
+      },
+      "locations": [
+        {
+          "path": "mutations/12-jwt-indirect/forward-options/positive/application.py",
+          "line": 3
+        },
+        {
+          "path": "mutations/12-jwt-indirect/forward-options/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "mutation/14-checksum-context/multi-line-call/positive/integrity",
+      "category": "crypto",
+      "cohort": "mutation",
+      "group": "14-checksum-context/multi-line-call/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/14-checksum-context/multi-line-call/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "mutations/14-checksum-context/multi-line-call/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "mutation/18-tls-method/alias-http/positive/http",
+      "category": "tls",
+      "cohort": "mutation",
+      "group": "18-tls-method/alias-http/positive",
+      "root": "corpus",
+      "primary": {
+        "path": "mutations/18-tls-method/alias-http/positive/application.py",
+        "line": 4
+      },
+      "locations": [
+        {
+          "path": "mutations/18-tls-method/alias-http/positive/application.py",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "base/level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/deep",
+      "category": "tls",
+      "cohort": "base",
+      "group": "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe",
+      "root": "scale",
+      "primary": {
+        "path": "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py",
+        "line": 3
+      },
+      "locations": [
+        {
+          "path": "level_00/level_01/level_02/level_03/level_04/level_05/level_06/level_07/level_08/level_09/level_10/level_11/level_12/level_13/unsafe/client.py",
+          "line": 3
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "01-sql-method/positive/application.py",
+    "01-sql-method/control/application.py",
+    "03-shell-method/positive/application.py",
+    "03-shell-method/control/application.py",
+    "05-path-class/positive/application.py",
+    "05-path-class/control/application.py",
+    "07-html-annotation/positive/application.py",
+    "07-html-annotation/control/application.py",
+    "09-ssrf-http-client/positive/application.py",
+    "09-ssrf-http-client/control/application.py",
+    "11-jwt-options/positive/application.py",
+    "11-jwt-options/control/application.py",
+    "16-deserialize-method/positive/application.py",
+    "16-deserialize-method/control/application.py",
+    "18-tls-method/positive/application.py",
+    "18-tls-method/control/application.py"
+  ]
+}

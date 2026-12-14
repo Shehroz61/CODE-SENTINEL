@@ -1,0 +1,23 @@
+{
+  "classification": "Predeclared scope. First match prefix and exact overrides. Fall back to the listed CWE families. Other findings are reported separately as auxiliary or outside scope. Precision uses category and exact line. A positive can accept multiple predeclared source/sink lines under a single issue. An in-scope finding at a different line or category is unmatched.",
+  "prefix": {"GL-": "credential", "PA-": "advisory"},
+  "exact": {
+    "B105": "credential", "B106": "credential", "B107": "credential",
+    "B201": "debug", "B301": "deserialize", "B302": "deserialize", "B303": "crypto", "B304": "crypto", "B305": "crypto", "B307": "code", "B311": "random", "B324": "crypto",
+    "B501": "tls", "B502": "tls", "B503": "tls", "B504": "tls", "B506": "deserialize", "B507": "tls",
+    "B602": "command", "B604": "command", "B605": "command", "B609": "command", "B608": "sql", "B102": "code",
+    "CS-PATH-TAINT": "path", "CS-HTML-TAINT": "xss", "CS-HTTP-TAINT": "ssrf", "CS-SQL-TAINT": "sql", "CS-COMMAND-TAINT": "command",
+    "CS-TLS-TAINT": "tls", "CS-DESERIALIZATION-TAINT": "deserialize", "CS-CODE-TAINT": "code", "CS-REDIRECT-TAINT": "redirect",
+    "AI-command": "command", "AI-sql": "sql", "AI-path": "path", "AI-html": "xss", "AI-request": "ssrf",
+    "AI-deserialization": "deserialize", "AI-code": "code", "AI-tls": "tls", "AI-jwt": "jwt", "AI-crypto": "crypto",
+    "AI-random": "random", "AI-redirect": "redirect", "AI-debug": "debug"
+  },
+  "auxiliary": ["B403","B404","B405","B406","B407","B408","B409","B410","B411","B412","B413","B603","B606","B607"],
+  "cwe": {
+    "20":"", "22":"path","23":"path","36":"path","59":"path","77":"command","78":"command","79":"xss","89":"sql",
+    "94":"code","95":"code","259":"credential","295":"tls","297":"tls","304":"authentication","306":"authentication",
+    "287":"authentication","321":"credential","326":"crypto","327":"crypto","328":"crypto","330":"random","338":"random",
+    "347":"jwt","489":"debug","502":"deserialize","601":"redirect","639":"authz","862":"authz","863":"authz","798":"credential","918":"ssrf","1336":"code"
+  },
+  "cohortScope": "Base and mutation rates scored and reported separately. Scale and malformed cases report coverage separately. Diagnostic finding levels and confidences are never altered."
+}

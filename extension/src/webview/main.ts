@@ -5,7 +5,7 @@ import {
 } from "../findingModel";
 import { guidanceFor, PASSWORD_HASH_EXAMPLE } from "../remediation";
 import { CONVERSATION_AI_SUBJECT, PROJECT_AI_SUBJECT, type AiAnswer, type AiFindingTask, type AiMode, type AiSectionKind,
-  type FindingView, type HealthItem, type Severity, type WebviewMessage, type WorkspaceSnapshot } from "../types";
+  type FindingView, type HealthItem, type ScanMode, type Severity, type WebviewMessage, type WorkspaceSnapshot } from "../types";
 
 declare function acquireVsCodeApi(): { postMessage(message: WebviewMessage): void };
 const api = acquireVsCodeApi();
@@ -141,7 +141,7 @@ function renderScan(): void {
   if (!state) return;
   const { scan, fileScan, workspace, activeFile } = state;
   const running = scan.phase === "running";
-  const busy = running || fileScan?.phase === "running";
+  const busy = running || fileScan?.phase === "running" || scan.aiScan?.phase === "running";
   const ready = workspace.trusted && workspace.folders.length > 0;
   const engineReady = !state.engineSetup || state.engineSetup.phase === "ready";
   const checking = state.engineSetup?.phase === "checking" || state.healthChecking;
@@ -175,10 +175,20 @@ function renderScan(): void {
   }
   setText(byId("status-line"), lines[scan.phase]);
   setText(byId("status-detail"), detail);
+  const modeSelect = byId<HTMLSelectElement>("scan-mode");
+  const mode = modeSelect.value as ScanMode;
+  modeSelect.disabled = busy;
+  const canScan = ready && (mode === "ai" || engineReady);
   const scanButton = byId<HTMLButtonElement>("scan-button");
-  scanButton.disabled = busy || !ready || !engineReady;
+  scanButton.disabled = busy || !canScan;
   const fileButton = byId<HTMLButtonElement>("scan-file");
-  fileButton.disabled = busy || !ready || !engineReady || !activeFile;
+  fileButton.disabled = busy || !canScan || !activeFile || (mode === "ai" && !activeFile.toLowerCase().endsWith(".py"));
+  byId<HTMLButtonElement>("scan-selected").disabled = busy || !canScan;
+  const aiScan = scan.aiScan;
+  setText(byId("ai-scan-status"), aiScan ? "AI analysis · " + aiScan.complete + " of " + aiScan.total +
+    " Python files completed · " + aiScan.findings + " observations · " + aiScan.phase +
+    (aiScan.detail ? ". " + aiScan.detail : "") : mode !== "standard" && (!state.ai.sourceContext || state.ai.mode === "off")
+    ? "Enable a model and masked Python context in AI settings." : "");
   fileButton.title = activeFile ?? "Open a supported file in this workspace";
   setText(byId("file-status"), fileScan?.detail ?? "");
   byId("cancel-button").hidden = !busy;
@@ -309,12 +319,12 @@ function renderEngineSetup(): void {
     const auditOff = name === "pip-audit" && status === "ready" && detail === "Advisory lookups are off.";
     const item = row(label, auditOff ? "Lookups off" : states[status],
       auditOff ? "Installed. Online advisory lookups are optional." : status === "ready" ? null : detail);
-    const olderEngine = name === "engine" && status === "ready" && component.version === "0.8.0";
+    const olderEngine = name === "engine" && status === "ready" && /^0\.8\.[01]$/.test(component.version ?? "");
     if (olderEngine) item.appendChild(element("p", "status-detail", customConfigured
-      ? "0.8.0 is compatible. After updating, select Use automatic discovery to switch from the configured interpreter."
-      : "0.8.0 is compatible. You can install the matching engine here."));
+      ? component.version + " is compatible. After updating, select Use automatic discovery to switch from the configured interpreter."
+      : component.version + " is compatible. You can install the matching engine here."));
     if (canInstall && component.source !== "explicit" && (olderEngine || status === "missing" || status === "failed")) {
-      const repair = action(olderEngine ? "Update engine to 0.8.1" : (status === "missing" ? "Set up " : "Repair ") + label,
+      const repair = action(olderEngine ? "Update engine to 0.8.2" : (status === "missing" ? "Set up " : "Repair ") + label,
         () => api.postMessage({ type: "repairComponent", name }), "link");
       repair.id = "setup-" + name;
       repair.disabled = busyState;
@@ -465,8 +475,10 @@ function clearFilters(): void {
   filters.search = "";
   filters.severities = [...SEVERITIES];
   filters.minConfidence = "any";
+  filters.source = "";
   byId<HTMLInputElement>("search").value = "";
   byId<HTMLSelectElement>("confidence").value = "any";
+  byId<HTMLSelectElement>("finding-source").value = "";
   syncSeverityChips();
   changeFilters();
   byId("search").focus();
@@ -632,7 +644,8 @@ function renderDetail(): void {
   const meta = element("dl", "detail-meta");
   appendMeta(meta, "Rule", finding.ruleId + (finding.ruleName ? " · " + finding.ruleName : ""));
   appendMeta(meta, "Weakness (CWE)", finding.cwe === null ? "Unreported" : "CWE-" + finding.cwe);
-  appendMeta(meta, "Scanner", findingScanner(finding.ruleId) + (scanner?.version ? " " + scanner.version : ""));
+  appendMeta(meta, "Detection source", (finding.ruleId.startsWith("AI-") ? "AI analysis" : findingScanner(finding.ruleId)) +
+    (scanner?.version ? " " + scanner.version : ""));
   appendMeta(meta, "Confidence", severityLabels[finding.confidence]);
   appendMeta(meta, "Priority", priorityScore(finding) + " / 93. Based on severity, confidence, trace evidence and scanner agreement.");
   if (finding.lineRange.length > 1) appendMeta(meta, "Also reported on", finding.lineRange.join(", "));
@@ -929,6 +942,7 @@ function evidenceGraph(finding: FindingView, trace: NonNullable<FindingView["tra
       button.setAttribute("aria-label", rule + " at " + observation.path + ":" + observation.line);
       row.append(element("strong", undefined, rule), button);
       if (observation.confidence) row.appendChild(element("span", "meta-text", severityLabels[observation.confidence] + " confidence"));
+      if (observation.severity) row.appendChild(element("span", "meta-text", severityLabels[observation.severity] + " severity"));
       list.appendChild(row);
     });
     branch.append(element("h3", undefined, "Correlated at the sink"),
@@ -1282,7 +1296,7 @@ function changeFilters(): void {
 }
 
 const fixedActions: Record<string, WebviewMessage> = {
-  "scan-button": { type: "scanProject" }, "scan-file": { type: "scanActiveFile" }, "cancel-button": { type: "cancelScan" },
+  "cancel-button": { type: "cancelScan" },
   "scan-history": { type: "showHistory" }, "export-report": { type: "exportReport" },
   "export-sbom": { type: "exportSbom" },
   "manage-suppressions": { type: "manageSuppressions" }, "undo-last-fix": { type: "undoLastFix" },
@@ -1309,6 +1323,17 @@ const fixedActions: Record<string, WebviewMessage> = {
 };
 for (const [id, message] of Object.entries(fixedActions)) {
   byId(id).addEventListener("click", () => api.postMessage(message));
+}
+byId("scan-mode").addEventListener("change", renderScan);
+for (const [id, scope] of [["scan-button", "project"], ["scan-file", "active"], ["scan-selected", "selected"]] as const) {
+  byId(id).addEventListener("click", () => {
+    const mode = byId<HTMLSelectElement>("scan-mode").value as ScanMode;
+    if (mode === "standard" && scope !== "selected") {
+      api.postMessage({ type: scope === "project" ? "scanProject" : "scanActiveFile" });
+    } else {
+      api.postMessage({ type: "runSecurityScan", mode, scope });
+    }
+  });
 }
 function showReadiness(showDiagnostics: boolean): void {
   selectTab("overview", false);
@@ -1374,6 +1399,7 @@ function selectOnChange(id: string, handle: (value: string) => void): void {
   select.addEventListener("change", () => handle(select.value));
 }
 selectOnChange("confidence", (value) => { filters.minConfidence = value as Severity | "any"; changeFilters(); });
+selectOnChange("finding-source", (value) => { filters.source = value; changeFilters(); });
 selectOnChange("sort", (value) => {
   sortKey = value as FindingSortKey;
   changeFilters();

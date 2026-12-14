@@ -8,6 +8,7 @@ import { windowsLoopbackOwner, windowsProcessStartTime } from "./ollamaIdentity"
 import { conversationEvidence, deterministicAnswer, redactOutput, requestAssistance, type EvidencePackage } from "./aiEvidence";
 import { sha256Text } from "./recovery";
 import { requestAiFix, type AiFixContext, type AiFixResponse } from "./aiFix";
+import { scanAiFile } from "./aiScan";
 import type { AiMode, AiState, AssistantState, OllamaAction } from "./types";
 import { CONVERSATION_AI_SUBJECT, MAX_QUESTION_LENGTH, PROJECT_AI_SUBJECT } from "./types";
 
@@ -352,6 +353,38 @@ export class AiController {
     }
   }
 
+  async scanSource<T>(signal: AbortSignal, scan: (analyze: (path: string, text: string) =>
+    ReturnType<typeof scanAiFile>, signal: AbortSignal) => Promise<T>): Promise<T> {
+    const settings = readSettings();
+    const endpoint = endpointFor(settings);
+    if (!vscode.workspace.isTrusted || !endpoint || !settings.sourceContext || !validModel(settings.model)) {
+      throw new AiError("Select a provider and model and enable masked Python context in a trusted workspace.");
+    }
+    if (this.operation) throw new AiError("Finish the current AI request before starting an AI scan.");
+    const operation = this.begin(null, "Connecting to the selected model for security analysis…");
+    const combined = AbortSignal.any([signal, operation.signal, AbortSignal.timeout(10 * 60_000)]);
+    const authorize = async () => {
+      combined.throwIfAborted();
+      if (endpoint.mode === "cloud" && !await this.authorize("security-scan", endpoint.origin)) {
+        throw new AiError("Cloud request declined.");
+      }
+      combined.throwIfAborted();
+      return true;
+    };
+    try {
+      const transport = await this.prepareInference(endpoint, settings, combined);
+      const key = endpoint.protocol === "ollama" ? undefined : await this.secrets.get(credentialId(endpoint));
+      const provider = createProvider(endpoint, key, transport);
+      this.publish({ status: "Analyzing masked Python…" });
+      return await scan((path, text) => scanAiFile(provider, settings.model, settings.timeoutMs, combined, path, text, authorize), combined);
+    } finally {
+      if (this.operation === operation) {
+        this.operation = undefined;
+        this.publish({ busy: false, pending: null, status: "AI security analysis ended." });
+      }
+    }
+  }
+
   async ollamaAction(action: OllamaAction): Promise<void> {
     const settings = readSettings();
     if (!vscode.workspace.isTrusted || this.operation) return;
@@ -657,10 +690,12 @@ export class AiController {
   }
 
   private async authorize(
-    purpose: "connection" | "remediation-source" | "metadata" | "source" | "conversation" | "conversation-source", origin: string,
+    purpose: "connection" | "remediation-source" | "metadata" | "source" | "conversation" | "conversation-source" | "security-scan", origin: string,
   ): Promise<boolean> {
     const detail = purpose === "connection"
       ? "This connection test requests the provider's model list. It sends no project evidence."
+      : purpose === "security-scan"
+      ? "This sends one chunk of Python syntax with masked literals, comments and most identifiers. It includes line numbers and a small set of masked import lines."
       : purpose === "remediation-source"
       ? "This sends finding and advisory evidence, guidance and trace locations with file aliases. If source context is enabled, it can include nearby Python from linked files. Code context may include identifiers, SQL templates and selected argument literals. Check your settings before sharing private code."
       : purpose === "conversation" || purpose === "conversation-source"
