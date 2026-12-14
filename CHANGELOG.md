@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.4 academic release
+
+- Separate Hybrid evidence reviews and experimental independent AI coverage.
+- Correct supported response-attribute, indirect deserialization and file-path analysis.
+- Recover managed Ollama startup and handle temporarily unavailable model lists.
+- Preserve contextual proposal editing, validation and guarded recovery.
+
+[Acceptance and limitations](docs/evidence/0.8.4-closure.md)
+
+
 ## 0.8.2 · 14 December 2026
 
 - Add Standard, independent AI Security and Deep Hybrid scanning. Standard is the default.

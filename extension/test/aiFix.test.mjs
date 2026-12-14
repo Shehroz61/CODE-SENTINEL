@@ -37,12 +37,17 @@ test("reject malformed output, extra actions, paths, controls, oversize and dupl
     "not json",
     JSON.stringify({ ...answer(), command: "unexpected" }),
     JSON.stringify(answer([{ line: 4, replacement, path: "../other.py" }])),
-    JSON.stringify(answer([{ line: 4, replacement: replacement + "\n" }])),
     JSON.stringify(answer([{ line: 4, replacement: "x".repeat(321) }])),
     JSON.stringify(answer([{ line: 4, replacement }, { line: 4, replacement }])),
     JSON.stringify(answer([{ line: 4, replacement }, { line: 3, replacement }])),
   ];
   for (const raw of wrong) assert.equal(parseAiFixResponse(raw), null);
+});
+
+test("a model's final line ending is removed without broadening edit authority", () => {
+  const response = parseAiFixResponse(JSON.stringify(answer([{ line: 4, replacement: replacement + "\r\n" }])));
+  assert.equal(response.edits[0].replacement, replacement);
+  assert.equal(parseAiFixResponse(JSON.stringify(answer([{ line: 4, replacement: "\r\n" }]))), null);
 });
 
 test("only contained, fresh edits with known placeholders and valid ranges become candidates", () => {
@@ -202,6 +207,11 @@ test("provider path enforces cloud consent and fails cleanly on malformed respon
     fetch: async () => { throw Error("offline"); } }), /provider/i);
   await assert.rejects(requestAiFix(ctx, { ...options, signal: AbortSignal.abort() }), { name: "AbortError" });
   assert.equal(posted, 1);
+  await assert.rejects(requestAiFix(ctx, { ...options, authorize: async () => true, timeoutMs: 10,
+    fetch: async () => {
+      await new Promise(resolve => setTimeout(resolve, 30));
+      return Response.json({ choices: [{ message: { content: "{}" } }] });
+    } }), /fix request timed out/);
 });
 
 test("authorized code context keeps query structure and local names but withholds sensitive values", () => {

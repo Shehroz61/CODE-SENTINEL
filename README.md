@@ -6,19 +6,19 @@ BSCS, Fifth Semester · Regular 2024–2028
 
 Submitted to **Sir Farooq Javed** for the demonstration on **15 December 2026**.
 
-[Release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.2) · [Install](INSTALL.md) · [Classroom walkthrough](demo/classroom/README.md) · [Source map](docs/source-map.md) · [Evaluation](docs/evidence/unseen-code-0.8.2.md)
+[0.8.4 release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.4) · [Acceptance](docs/evidence/0.8.4-closure.md) · [Install](INSTALL.md) · [Classroom walkthrough](demo/classroom/README.md) · [Source map](docs/source-map.md) · [Evaluation](docs/evidence/unseen-code-0.8.2.md)
 
 CODE SENTINEL helps developers and students investigate Python security issues inside VS Code. It combines scanner observations with an original bounded semantic analyzer, so students can follow how input reaches a sensitive operation, compare the evidence and review a proposed correction. Scans read project files as data.
 
-Use the [0.8.2 release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.2) and follow the checksum and isolated profile instructions. The [0.8.1 classroom build](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.1-classroom) is available as a fallback. [Installation](INSTALL.md)
+Install the checksum-verified 0.8.4 release. Use an isolated VS Code profile for classroom exercises if you want to keep your everyday project state separate. The [published 0.8.2 release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.2) remains available. The [0.8.1 classroom build](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.1-classroom) is available as a fallback. [Installation](INSTALL.md)
 
 ## Scan modes
 
 | Mode | Use in the demonstration |
 |---|---|
 | **Standard Scan** | Recommended default. Runs the applicable conventional scanners and semantic analysis. Works without a model. Start here on unfamiliar code. |
-| **AI Security Scan** | Uses the configured provider to review numbered, masked Python chunks independently. It validates returned locations and anchors and labels the results as AI observations. Use selected files to compare the model's suggestions with the source. |
-| **Deep Hybrid Scan** | Shows Standard findings first and adds optional AI observations. A matching same-file, same-line weakness can be attached as related evidence. Unique or ambiguous observations stay visible for review. |
+| **AI Security Scan (experimental)** | Independently reviews numbered, masked Python and validates the referenced locations. Results are model observations for manual review. |
+| **Deep Hybrid Scan** | Shows Standard results, independent AI observations and a separate review of selected scanner evidence. Review assessments leave scanner findings and priority intact. |
 
 ## What to demonstrate
 
@@ -39,9 +39,13 @@ Use the [0.8.2 release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/
 | Remediation and recovery | Built-in and AI guidance support diff review, isolated simulation, explicitly approved single-file edits, saved-file checks and guarded undo. |
 | Research | Mutation Lab generates labeled Python variations and measures detection and localization with separate coverage and recall denominators. |
 
-[Installed screenshots](docs/evidence/screenshots-0.8.2/README.md) · [Architecture](docs/architecture.md) · [User guide](docs/user-guide.md) · [Opengrep inventory](docs/opengrep-0.8.2.md) · [Bandit inventory](docs/bandit-0.8.2.md) · [Third-party attribution](docs/third-party.md)
+[Installed screenshots](docs/evidence/screenshots-0.8.4/README.md) · [Architecture](docs/architecture.md) · [User guide](docs/user-guide.md) · [Opengrep inventory](docs/opengrep-0.8.2.md) · [Bandit inventory](docs/bandit-0.8.2.md) · [Third-party attribution](docs/third-party.md)
 
 ## Evaluation
+
+[0.8.4 acceptance and model measurements](docs/evidence/0.8.4-closure.md)
+
+### Published 0.8.2 comparison
 
 | Run | Precision | Recall | F1 | Time |
 |---|---:|---:|---:|---|
@@ -51,7 +55,7 @@ Use the [0.8.2 release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/
 | AI Security, matched subset | 25.0% | 12.5% | 16.7% | 66.1 s |
 | Deep Hybrid, matched subset | 55.6% | 62.5% | 58.8% | 92.8 s |
 
-The 16-file subset contained eight labeled issues. Standard and Hybrid found the same five. Hybrid added four false positives. Both AI runs had partial coverage. Standard missed every labeled SSRF, authentication, authorization and deserialization case in the full corpus. The semantic analyzer reported complete coverage on a tested expression it missed. Use the detailed results when interpreting a quiet scan. [Unseen-code report](docs/evidence/unseen-code-0.8.2.md) · [Coverage matrix](docs/coverage-0.8.2.md)
+The 16-file subset contained eight labeled issues. Standard and Hybrid found the same five. Hybrid added four false positives. Both AI runs had partial coverage. Standard missed every labeled SSRF, authentication, authorization and deserialization case in the full corpus. The semantic analyzer reported complete coverage on a tested expression it missed. Use the detailed results when interpreting a quiet scan. [Unseen-code report](docs/evidence/unseen-code-0.8.2.md) · [0.8.2 coverage matrix](docs/coverage-0.8.2.md) · [0.8.4 coverage](docs/coverage-0.8.4.md)
 
 The 0.8.2 extension suite passed 209 tests. The engine, scanner and Mutation Lab suites passed 289 with one live PyPI skip. The fixture Extension Host run passed 31 with one live PyPI skip. The separate repository-wide host run timed out. Earlier performance, release tests and original Mutation Lab measurements keep their original denominators. [0.8.2 build verification](docs/evidence/capability-0.8.2.md) · [Research evaluation](docs/evaluation.md)
 
@@ -64,4 +68,4 @@ The 0.8.2 extension suite passed 209 tests. The engine, scanner and Mutation Lab
 | Anus Javed | S102 | AI assistance, secure remediation, simulation and recovery |
 | Burhan Faisal | S044 | Semantic analysis, change impact and research evaluation |
 
-The assignments follow the existing academic handovers. [Academic changes summary](docs/academic-changes-0.8.2.md)
+The assignments follow the existing academic handovers. [Academic changes summary](docs/academic-changes-0.8.4.md)

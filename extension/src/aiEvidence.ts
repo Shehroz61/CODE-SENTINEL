@@ -56,19 +56,46 @@ export function sourceSelectionShape(
     .filter(Boolean).join("\n").slice(0, 720) || null;
 }
 
-export function scanSourceLines(lines: readonly string[]): string[] {
+export function scanSourceLines(lines: readonly string[]): { shaped: string[]; withheldFrom?: number } {
   const masks = codeMasksForLines(lines);
-  const names = new Map<string, string>();
-  return lines.map((line, index) => {
-    const trimmed = line.trimStart();
-    if (trimmed.startsWith("#")) return "";
-    const indent = Math.min(32, line.length - trimmed.length);
-    return " ".repeat(indent) + shapeLine(line, masks[index], (token) => {
-      if (!/^[a-zA-Z_]\w*$/.test(token)) return "<value>";
-      if (!names.has(token)) names.set(token, "name" + (names.size + 1));
-      return names.get(token)!;
-    });
+  let withheldFrom: number | undefined;
+  const shaped = lines.map((line, index) => {
+    if (withheldFrom !== undefined) return "";
+    const mask = masks[index];
+    let shaped = "";
+    let offset = 0;
+    while (offset < line.length) {
+      if (mask[offset]) {
+        const end = mask.indexOf(false, offset);
+        const code = line.slice(offset, end < 0 ? undefined : end);
+        shaped += redactOutput(code)
+          .replace(/(\b\w*(?:password|passwd|secret|token|credential|api_?key|private_?key|pin)\b\s*[!=:]?=\s*)[-+]?\d[\w.]*/gi, "$1_masked_")
+          .replace(/\b(?:[A-Za-z0-9_]{32,}|\d{4,})\b/g, "_masked_");
+        offset += code.length;
+        continue;
+      }
+      if (line[offset] === "#") break;
+      const end = mask.indexOf(true, offset);
+      const literal = line.slice(offset, end < 0 ? undefined : end);
+      const formatted = /\b(?:f|fr|rf)$/i.test(shaped);
+      // Only describe literal kinds and copy simple interpolation identifiers. Literal text never leaves the host.
+      const body = literal.slice(1, -1);
+      if (formatted && /[{}]/.test(body.replace(/\{\{|\}\}|\{[^{}]*\}/g, ""))) {
+        // The name and quote layout of a nested f-string can make ordinary masks ambiguous on later lines.
+        withheldFrom = index + 1;
+        return "";
+      }
+      const interpolations = formatted ? [...body.matchAll(/(?<!\{)\{([A-Za-z_]\w{0,30}(?:\.[A-Za-z_]\w{0,30})?)\}(?!\})/g)] : [];
+      const kind = /^\s*(?:select|insert|update|delete)\b/i.test(body) ? (body.includes("?") ? "SQL with ?" : "SQL") :
+        /^\s*<\/?[A-Za-z]/.test(body) ? "HTML" : /^https?:\/\//i.test(body) ? "URL" : "text";
+      const expressions = interpolations.map(([, name]) => "{" + redactOutput(name) + "}").join("");
+      if (offset || /^["']/.test(literal)) shaped += '"<' + kind + '>' + expressions + '"';
+      if (end < 0) break;
+      offset = end;
+    }
+    return shaped.trimEnd();
   });
+  return { shaped, withheldFrom };
 }
 
 function shapeLine(source: string, mask: readonly boolean[], unknown = (_token: string) => "<value>"): string {

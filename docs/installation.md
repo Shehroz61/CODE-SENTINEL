@@ -15,3 +15,6 @@ Follow [Ollama setup](user-guide.md#set-up-ollama-on-windows) to use an existing
 ## Build from source
 
 Use the [classroom build instructions](../INSTALL.md#build-from-source) in a separate checkout. See [evaluation](evaluation.md#reproduction) for tests.
+
+
+For the current release use [the 0.8.4 installation instructions](../INSTALL.md).

@@ -20,7 +20,11 @@ The view posts a command and the host selects the trusted workspace. Before acti
 
 The [workspace controller](../extension/src/workspaceController.ts) selects eligible project, active or selected files. Standard sends bounded per-file requests to the engine. Working-tree discovery includes supported text and the root Git config while excluding Git history, dependency trees, links and model stores. Native tools retain independent outcomes. Opengrep loads [32 local rules](opengrep-0.8.2.md). Gitleaks matches secrets without exposing values. The inventory handles exact pins and supported lockfile entries.
 
-Independent AI review prepares numbered, masked Python chunks and applies [response validation](../extension/src/aiScan.ts) to categories, anchors and locations. Hybrid first publishes conventional results. It then joins validated AI observations through [finding correlation](../extension/src/findingModel.ts). Same-file, same-line matches with one plausible conventional row can attach as related evidence. Uncertain matches remain separate. Advisory queries and cloud inference remain opt-in. An AI-only detection cannot verify a repair.
+Standard Scan is the recommended default. Experimental independent AI scanning prepares numbered and masked Python chunks and validates the returned category and source location. It keeps separate request, response, rejected-observation and incomplete-coverage counts. [AI scan implementation](../extension/src/aiScan.ts)
+
+Deep Hybrid first displays conventional findings. It adds independently discovered observations through same-location correlation. A separate request selects up to four conventional findings per eligible file and provides masked source near each sink, a weakness class and available trace steps. A valid assessment cites a line in its own excerpt. The view and report show it as a review. The conventional severity, confidence and priority are retained. [Finding correlation](../extension/src/findingModel.ts)
+
+The semantic analyzer evaluates nested calls before accessing response attributes. It follows supported function aliases, file-path operations and unsafe YAML or binary deserialization flows. Unsupported expressions and guards can leave coverage partial. The local provider verifies managed Ollama's binary signature and listener ownership. External and cloud providers still use their existing trust or consent gates. [0.8.4 coverage](coverage-0.8.4.md)
 
 ## Evidence and coverage
 

@@ -9,7 +9,7 @@ import { conversationEvidence, deterministicAnswer, redactOutput, requestAssista
 import { sha256Text } from "./recovery";
 import { requestAiFix, type AiFixContext, type AiFixResponse } from "./aiFix";
 import { scanAiFile } from "./aiScan";
-import type { AiMode, AiState, AssistantState, OllamaAction } from "./types";
+import type { AiMode, AiState, AssistantState, FindingView, OllamaAction } from "./types";
 import { CONVERSATION_AI_SUBJECT, MAX_QUESTION_LENGTH, PROJECT_AI_SUBJECT } from "./types";
 
 interface AiSettings {
@@ -128,11 +128,11 @@ export class AiController {
     this.view = {
       mode: settings.mode, status, busy: false, pending: null, result: null, projectResult: null,
       localProvider: settings.localProtocol, endpoint: endpoint?.base ?? null, models, configuredModel,
-      selectedModel: this.selectedModel(settings), sourceContext: settings.sourceContext, fixCodeContext: settings.fixCodeContext,
+      selectedModel: this.selectedModel(settings, models), sourceContext: settings.sourceContext, fixCodeContext: settings.fixCodeContext,
       assistant: emptyAssistant(), ollama: native ? { ...this.view.ollama, autoStart: settings.ollamaAutoStart } : OLLAMA_IDLE,
     };
     this.changed();
-    if (endpoint && (native || !models.length) && (settings.mode === "auto" || settings.mode === "local")) {
+    if (endpoint && !models.length && (settings.mode === "auto" || settings.mode === "local")) {
       void this.check(false, false);
     }
   }
@@ -254,7 +254,7 @@ export class AiController {
         ? { status, assistant: { ...this.view.assistant, status } } : { status });
     }
     return requestAssistance(pkg, subject, {
-      endpoint, model: settings.model, timeoutMs: settings.timeoutMs, signal: operation.signal,
+      endpoint, model: this.selectedModel(settings) ?? "", timeoutMs: settings.timeoutMs, signal: operation.signal,
       credential: (target) => Promise.resolve(this.secrets.get(credentialId(target))),
       authorize: (purpose, origin) => this.authorize(purpose, origin),
       fetch: transport,
@@ -339,7 +339,7 @@ export class AiController {
           : endpoint.mode === "cloud" ? "Waiting for cloud approval to generate a patch." : "Generating fix…" });
       }
       return await requestAiFix(context, {
-        endpoint, model: settings.model, timeoutMs: settings.timeoutMs,
+        endpoint, model: this.selectedModel(settings) ?? "", timeoutMs: settings.timeoutMs,
         signal: combined,
         credential: (target) => Promise.resolve(this.secrets.get(credentialId(target))),
         authorize: (origin) => this.authorize("remediation-source", origin),
@@ -353,30 +353,30 @@ export class AiController {
     }
   }
 
-  async scanSource<T>(signal: AbortSignal, scan: (analyze: (path: string, text: string) =>
+  async scanSource<T>(signal: AbortSignal, scan: (analyze: (path: string, text: string, evidence?: readonly FindingView[]) =>
     ReturnType<typeof scanAiFile>, signal: AbortSignal) => Promise<T>): Promise<T> {
     const settings = readSettings();
     const endpoint = endpointFor(settings);
-    if (!vscode.workspace.isTrusted || !endpoint || !settings.sourceContext || !validModel(settings.model)) {
+    const model = this.selectedModel(settings);
+    if (!vscode.workspace.isTrusted || !endpoint || !settings.sourceContext || !model) {
       throw new AiError("Select a provider and model and enable masked Python context in a trusted workspace.");
     }
     if (this.operation) throw new AiError("Finish the current AI request before starting an AI scan.");
     const operation = this.begin(null, "Connecting to the selected model for security analysis…");
     const combined = AbortSignal.any([signal, operation.signal, AbortSignal.timeout(10 * 60_000)]);
     const authorize = async () => {
-      combined.throwIfAborted();
       if (endpoint.mode === "cloud" && !await this.authorize("security-scan", endpoint.origin)) {
-        throw new AiError("Cloud request declined.");
+        operation.abort();
+        return false;
       }
-      combined.throwIfAborted();
-      return true;
+      return !combined.aborted;
     };
     try {
       const transport = await this.prepareInference(endpoint, settings, combined);
       const key = endpoint.protocol === "ollama" ? undefined : await this.secrets.get(credentialId(endpoint));
       const provider = createProvider(endpoint, key, transport);
       this.publish({ status: "Analyzing masked Python…" });
-      return await scan((path, text) => scanAiFile(provider, settings.model, settings.timeoutMs, combined, path, text, authorize), combined);
+      return await scan((path, text, evidence) => scanAiFile(provider, model, settings.timeoutMs, combined, path, text, authorize, evidence), combined);
     } finally {
       if (this.operation === operation) {
         this.operation = undefined;
@@ -427,7 +427,10 @@ export class AiController {
       if (approved && vscode.workspace.isTrusted && isOllama(currentTarget) &&
           currentTarget.base === target.base && !this.operation) {
         await this.check(true, false, false, this.setup(current, true));
-        if (!current.ollamaAutoStart) await this.writeSetting("ollamaAutoStart", true);
+        if (!current.ollamaAutoStart && this.view.ollama.phase === "running" && this.view.ollama.owned &&
+            consentConfiguration(readSettings()) === consentConfiguration(current)) {
+          await this.writeSetting("ollamaAutoStart", true);
+        }
       }
       return;
     }
@@ -458,10 +461,11 @@ export class AiController {
       const provider = createProvider(target, undefined, transport);
       let message: string;
       if (action === "test") {
-        if (!models.some(({ name }) => name === settings.model)) throw new AiError("Select an installed model before testing.");
-        this.publish({ status: "Testing " + settings.model + ". The first response may need to load model weights." });
+        const model = this.selectedModel(settings, models);
+        if (!model || !models.some(({ name }) => name === model)) throw new AiError("Select an installed model before testing.");
+        this.publish({ status: "Testing " + model + ". The first response may need to load model weights." });
         const started = performance.now();
-        const content = await provider.complete(settings.model, "Return the requested JSON object.",
+        const content = await provider.complete(model, "Return the requested JSON object.",
           'Return {"ok":true}.', settings.timeoutMs, signal, {
             type: "object", required: ["ok"], additionalProperties: false, properties: { ok: { const: true } },
           });
@@ -655,7 +659,7 @@ export class AiController {
         })), { title: "Choose an available Code Sentinel AI model" });
         if (model && this.operation === operation) {
           this.operation = undefined;
-          this.publish({ status, busy: false, pending: null, models, selectedModel: this.selectedModel(settings) });
+          this.publish({ status, busy: false, pending: null, models, selectedModel: this.selectedModel(settings, models) });
           await this.selectModel(model.label);
         }
       }
@@ -668,14 +672,17 @@ export class AiController {
     } finally {
       if (this.operation === operation) {
         this.operation = undefined;
-        this.publish({ status, busy: false, pending: null, models, selectedModel: this.selectedModel(settings) });
+        this.publish({ status, busy: false, pending: null, models, selectedModel: this.selectedModel(settings, models) });
         if (showNotification) void vscode.window.showInformationMessage("CODE SENTINEL: " + status);
       }
     }
   }
 
-  private selectedModel(settings: AiSettings): string | null {
-    return validModel(settings.model) ? settings.model : null;
+  private selectedModel(settings: AiSettings, models = this.view.models): string | null {
+    if (settings.model) return validModel(settings.model) ? settings.model : null;
+    const recommended = "qwen3.5:2b-q4_K_M";
+    const localOllama = settings.mode === "auto" || (settings.mode === "local" && settings.localProtocol === "ollama");
+    return localOllama && models.some(({ name }) => name === recommended) ? recommended : null;
   }
 
   private connectionStatus(settings: AiSettings, models: readonly AiModel[]): string {
@@ -685,7 +692,7 @@ export class AiController {
     if (settings.model && !models.some(({ name }) => name === settings.model)) {
       return "Provider reachable. The configured model is unavailable. Select one from the available models.";
     }
-    const selected = this.selectedModel(settings);
+    const selected = this.selectedModel(settings, models);
     return selected ? "Endpoint reachable · " + selected : "Endpoint reachable. Select a model to use it.";
   }
 
@@ -695,7 +702,7 @@ export class AiController {
     const detail = purpose === "connection"
       ? "This connection test requests the provider's model list. It sends no project evidence."
       : purpose === "security-scan"
-      ? "This sends one chunk of Python syntax with masked literals, comments and most identifiers. It includes line numbers and a small set of masked import lines."
+      ? "This sends masked Python with code identifiers, line numbers and imports. A Hybrid evidence review may include weakness categories and source-flow steps. String contents and comments are omitted."
       : purpose === "remediation-source"
       ? "This sends finding and advisory evidence, guidance and trace locations with file aliases. If source context is enabled, it can include nearby Python from linked files. Code context may include identifiers, SQL templates and selected argument literals. Check your settings before sharing private code."
       : purpose === "conversation" || purpose === "conversation-source"

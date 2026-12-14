@@ -10,9 +10,14 @@ from sentinel_engine.semantic import Analyzer
 
 @pytest.mark.parametrize(("source", "rule"), [
     ("import requests\nrequests.get(input(), timeout=5)\n", "CS-HTTP-TAINT"),
+    ("from urllib.request import urlopen as fetch\nprint(fetch(input()).headers)\n", "CS-HTTP-TAINT"),
     ("from markupsafe import Markup\nMarkup(input())\n", "CS-HTML-TAINT"),
     ("from flask import redirect\nredirect(input())\n", "CS-REDIRECT-TAINT"),
     ("import pickle\npickle.loads(input())\n", "CS-DESERIALIZATION-TAINT"),
+    ("from pickle import loads as decode\nparser = decode\nparser(input().encode())\n", "CS-DESERIALIZATION-TAINT"),
+    ("from yaml import load as parse, Loader as ObjectLoader\nparse(Loader=ObjectLoader, stream=input())\n", "CS-DESERIALIZATION-TAINT"),
+    ("from pathlib import Path as Location\nLocation(input()).read_bytes()\n", "CS-PATH-TAINT"),
+    ("from pathlib import Path\nbase = Path('documents')\n(base / input()).read_text()\n", "CS-PATH-TAINT"),
     ("eval(input())\n", "CS-CODE-TAINT"),
     ("from django.http import HttpRequest\ndef document(request: HttpRequest):\n    return open(request.GET.get('name'))\n", "CS-PATH-TAINT"),
 ])
@@ -37,6 +42,29 @@ def test_file_flow_across_modules_and_no_warning_for_unknown_callers(tmp_path):
     assert [evidence[0]["trace"][0]["path"], hits[0].path] == ["entry.py", "storage.py"]
     entry.write_text("from storage import read_document\nread_document('public.txt')\n", encoding="utf-8")
     assert not analyzer(entry)[0]
+
+
+@pytest.mark.parametrize("source", [
+    "import yaml\nread_document = yaml.load\nread_document(input(), Loader=yaml.SafeLoader)\n",
+    "from pathlib import Path\nfiles = {'welcome': Path('welcome.txt'), 'notes': Path('notes.txt')}\nfiles[input()].read_bytes()\n",
+    "from urllib.request import urlopen as fetch\nprint(fetch('https://example.invalid').headers)\n",
+    "from yaml import safe_load as parse\nparse(input())\n",
+    "from json import loads as parse\nparse(input())\n",
+])
+def test_recognized_safe_call_shapes(tmp_path, source):
+    target = tmp_path / "safe.py"
+    target.write_text(source, encoding="utf-8")
+    hits, _, status, detail = Analyzer(str(tmp_path), lambda: False).run(str(target))
+    assert hits == []
+    assert status == "complete", detail
+
+
+def test_data_only_parse_preserves_external_values_for_later_sinks(tmp_path):
+    target = tmp_path / "records.py"
+    target.write_text("from json import loads\nrecord = loads(input())\nopen(record['document'])\n", encoding="utf-8")
+    hits, _, status, detail = Analyzer(str(tmp_path), lambda: False).run(str(target))
+    assert [item.ruleId for item in hits] == ["CS-PATH-TAINT"]
+    assert status == "complete", detail
 
 
 def test_pylock_inventory_keeps_direct_and_conditional_packages_out_of_audit(tmp_path):

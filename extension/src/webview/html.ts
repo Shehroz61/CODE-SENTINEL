@@ -100,7 +100,7 @@ export function renderWorkspaceHtml(
             <span class="field-label">Scan mode</span>
             <select id="scan-mode">
               <option value="standard">Standard Scan</option>
-              <option value="ai">AI Security Scan</option>
+              <option value="ai">AI Security Scan (experimental)</option>
               <option value="hybrid">Deep Hybrid Scan</option>
             </select>
           </label>
@@ -352,7 +352,7 @@ export function renderWorkspaceHtml(
               <p class="status-detail" id="ai-privacy"></p>
               <label class="checkbox"><input id="ai-source" type="checkbox"> Include masked Python context</label>
               <label class="checkbox"><input id="ai-code" type="checkbox"> Include names, SQL templates and selected argument literals in fixes</label>
-              <p class="status-detail">Fixes may use nearby and linked code. Use a trusted provider. Redaction can miss sensitive data.</p>
+              <p class="status-detail">AI scans use identifiers and code structure with masked string contents. Fixes may use nearby and linked code. Use a trusted provider. Redaction can miss sensitive data.</p>
             </details>
           </div>
         </div>

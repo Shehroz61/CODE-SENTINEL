@@ -27,7 +27,8 @@ export interface AiModel {
 export interface AiProvider {
   readonly endpoint: AiEndpoint;
   listModels(signal: AbortSignal): Promise<AiModel[]>;
-  complete(model: string, system: string, data: string, timeoutMs: number, signal: AbortSignal, schema?: object): Promise<string>;
+  complete(model: string, system: string, data: string, timeoutMs: number, signal: AbortSignal, schema?: object,
+    budget?: { context: number; output: number }): Promise<string>;
 }
 
 export class AiError extends Error {}
@@ -239,13 +240,13 @@ export function createProvider(endpoint: AiEndpoint, key?: string, transport?: A
       return [...models.values()].sort((a, b) =>
         (a.bytes ?? Infinity) - (b.bytes ?? Infinity) || (a.name < b.name ? -1 : 1));
     },
-    async complete(model, system, data, timeoutMs, signal, schema) {
+    async complete(model, system, data, timeoutMs, signal, schema, budget) {
       if (!validModel(model)) throw new AiError("Select a valid model in Settings.");
       const messages = [{ role: "system", content: system }, { role: "user", content: data }];
       const body = ollama
         ? { model, messages, stream: false, format: schema ?? "json", keep_alive: "2m",
-            think: false, options: { temperature: 0, num_ctx: 2048, num_predict: 400 } }
-        : { model, messages, stream: false, temperature: 0.1, max_tokens: 700 };
+            think: false, options: { temperature: 0, num_ctx: budget?.context ?? 2048, num_predict: budget?.output ?? 400 } }
+        : { model, messages, stream: false, temperature: 0.1, max_tokens: budget?.output ?? 700 };
       const response = record(await requestJson(endpoint.base + (ollama ? "/api/chat" : "/chat/completions"), {
         method: "POST", headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -268,7 +269,7 @@ export const OLLAMA_MODELS = [
 
 export type OllamaProbe =
   | { kind: "ready"; version: string; models: AiModel[] }
-  | { kind: "absent" | "conflict" | "unreachable" };
+  | { kind: "absent" | "conflict" | "unreachable" | "warming" };
 
 function ollamaOrigin(target: AiEndpoint): string {
   if (target.protocol !== "ollama" || target.mode === "cloud") throw new AiError("Select a local Ollama endpoint.");
@@ -285,7 +286,7 @@ export async function probeOllama(target: AiEndpoint, signal: AbortSignal, trans
     try {
       return { kind: "ready", version, models: await createProvider(target, undefined, transport).listModels(signal) };
     } catch {
-      return { kind: "unreachable" };
+      return { kind: "warming" };
     }
   } catch (error) {
     if (error instanceof AiConnectionRefused) return { kind: "absent" };

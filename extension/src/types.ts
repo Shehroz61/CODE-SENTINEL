@@ -267,6 +267,7 @@ export interface FindingView extends Finding {
   id: string;
   trace?: TraceStep[];
   related?: CorrelatedObservation[];
+  aiReview?: AiEvidenceReview;
   suppression?: FindingSuppression;
   /**
    * Remediation availability computed from the current document text (M8).
@@ -274,6 +275,11 @@ export interface FindingView extends Finding {
    * fix is available.  It never changes the finding itself.
    */
   fix?: FindingFixInfo;
+}
+
+export interface AiEvidenceReview {
+  line: number;
+  assessment: "unsafe-operation" | "untrusted-input" | "safeguard" | "insufficient-context";
 }
 
 export type ScanPhase =
@@ -311,6 +317,14 @@ export type ScanMode = typeof SCAN_MODES[number];
 export const SCAN_SCOPES = ["project", "active", "selected"] as const;
 export type ScanScope = typeof SCAN_SCOPES[number];
 
+export interface AiScanCoverage {
+  requests: number;
+  responses: number;
+  partial: number;
+  skipped: number;
+  rejected: number;
+}
+
 export interface ProjectScanState {
   phase: ScanPhase;
   /** Workspace folder the results belong to, by display name. */
@@ -336,7 +350,8 @@ export interface ProjectScanState {
   findingsRefreshed?: boolean;
   mode?: ScanMode;
   aiScan?: { phase: "running" | "completed" | "partial" | "unavailable" | "cancelled";
-    total: number; processed: number; complete: number; findings: number; detail: string };
+    total: number; processed: number; complete: number; empty: number; findings: number; detail: string;
+    coverage: AiScanCoverage; review?: { requested: number; reviewed: number; failed: number } };
 }
 
 export interface WorkspaceFolderInfo {

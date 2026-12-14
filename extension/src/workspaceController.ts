@@ -1029,15 +1029,28 @@ export class WorkspaceController {
     discovered: { files: string[]; truncated: boolean }, token: vscode.CancellationToken, mode: ScanMode,
     conventional?: ProjectScanOutcome): Promise<void> {
     const eligible = discovered.files.filter((name) => name.toLowerCase().endsWith(".py"));
+    const evidenceByFile = new Map<string, FindingView[]>();
+    for (const finding of conventional ? this.findingsWithSuppressions() : []) {
+      if (finding.suppression || finding.cwe === null || this.isStale(finding)) continue;
+      const seen = evidenceByFile.get(finding.path) ?? [];
+      seen.push(finding);
+      evidenceByFile.set(finding.path, seen);
+    }
+    const reviews = new Map<string, NonNullable<FindingView["aiReview"]>>();
     const ai = { phase: "running" as NonNullable<ProjectScanState["aiScan"]>["phase"],
-      total: eligible.length, processed: 0, complete: 0, findings: 0, detail: "" };
+      total: eligible.length, processed: 0, complete: 0, empty: 0, findings: 0, detail: "",
+      review: conventional ? { requested: 0, reviewed: 0, failed: 0 } : undefined,
+      coverage: { requests: 0, responses: 0, partial: 0, skipped: 0, rejected: 0 } };
     const controller = new AbortController();
     const cancellation = token.onCancellationRequested(() => controller.abort());
     if (token.isCancellationRequested) controller.abort();
     const findings: Finding[] = [];
     const skipped: ProjectScanOutcome["skipped"] = [];
-    this.scan.aiScan = { ...ai };
-    this.notify(true);
+    const publishProgress = () => {
+      this.scan.aiScan = { ...ai, review: ai.review && { ...ai.review }, coverage: { ...ai.coverage } };
+      this.notify(true);
+    };
+    publishProgress();
     try {
       if (eligible.length) {
         await this.ai.scanSource(controller.signal, async (analyze, signal) => {
@@ -1051,44 +1064,68 @@ export class WorkspaceController {
               skipped.push({ path: relative, reason: "AI needs current, contained UTF-8 Python up to 96 KiB." });
               continue;
             }
-            const result = await analyze(relative, text.text);
+            const result = await analyze(relative, text.text, evidenceByFile.get(relative));
+            for (const key of Object.keys(ai.coverage) as Array<keyof typeof ai.coverage>) {
+              ai.coverage[key] += result.coverage[key];
+            }
             const current = !this.stalePaths.has(relative) && file === aiFixFile(folder.uri.fsPath, file)
               ? await readBoundedReceiptFile(file, 96 * 1024) : undefined;
-            if (current && sha256Hex(current) === sha256Hex(data)) {
+            const fresh = current && sha256Hex(current) === sha256Hex(data);
+            if (ai.review && result.reviewRequested) {
+              const accepted = fresh ? result.reviewed?.size ?? 0 : 0;
+              ai.review.requested += result.reviewRequested;
+              ai.review.reviewed += accepted;
+              ai.review.failed += result.reviewRequested - accepted;
+            }
+            if (fresh) {
               findings.push(...result.findings);
+              for (const [id, review] of result.reviewed ?? []) reviews.set(id, review);
               ai.findings = findings.length;
-              if (result.limited) skipped.push({ path: relative, reason: "AI analysis was incomplete or the provider response could not be validated." });
-              else ai.complete++;
+              if (result.reason) skipped.push({ path: relative, reason: result.reason });
+              else if (result.coverage.requests) ai.complete++;
+              else ai.empty++;
             } else {
               skipped.push({ path: relative, reason: "Source changed during AI analysis. Scan the saved file again." });
             }
-            this.scan.aiScan = { ...ai };
-            this.notify(true);
+            publishProgress();
           }
           if (signal.aborted && !controller.signal.aborted) ai.detail = "AI time budget expired or the provider request was cancelled.";
         });
       }
       ai.phase = token.isCancellationRequested ? "cancelled" :
-        ai.complete === eligible.length && !discovered.truncated ? "completed" : "partial";
+        ai.complete + ai.empty === eligible.length && !discovered.truncated ? "completed" :
+        ai.coverage.requests && !ai.coverage.responses ? "unavailable" : "partial";
     } catch (error) {
       ai.phase = token.isCancellationRequested ? "cancelled" : ai.processed ? "partial" : "unavailable";
       ai.detail = error instanceof AiError ? error.message : "The AI provider or source could not be accessed.";
     } finally {
       cancellation.dispose();
     }
-    if (!ai.detail && ai.complete < ai.total) ai.detail =
-      "Coverage was incomplete. AI checks up to " + AI_SCAN_MAX_FILES + " Python files with bounded source and requests.";
+    if (!ai.detail && ai.complete + ai.empty < ai.total) ai.detail = skipped[0]?.reason ??
+      "AI checks up to " + AI_SCAN_MAX_FILES + " Python files with bounded source and requests.";
+    if (!ai.detail && ai.empty) ai.detail = ai.empty + " Python file(s) contained no analyzable code.";
+    if (ai.review?.failed) {
+      if (ai.phase === "completed") ai.phase = "partial";
+      if (!ai.detail) ai.detail = "Some guided evidence reviews could not be validated.";
+    }
     if (!eligible.length) ai.detail = "AI analyzes Python source. No eligible files were selected.";
     const coverage: ProjectScanOutcome["scanners"][number] = { name: "ai", version: null, available: ai.phase !== "unavailable",
-      counts: { complete: ai.complete, partial: ai.processed - ai.complete, unavailable: ai.total - ai.processed },
+      counts: { complete: ai.complete, "not-applicable": ai.empty, partial: ai.processed - ai.complete - ai.empty,
+        unavailable: ai.total - ai.processed },
       details: ai.detail ? [ai.detail] : [], locations: { partial: skipped.slice(0, 5).map(({ path }) => path) } };
     if (conventional) {
       const state = this.scan;
       const views = correlateFindings([...conventional.findings, ...findings], conventional.evidence);
+      for (const view of views) {
+        const review = reviews.get(view.id);
+        if (review && !this.isStale(view)) view.aiReview = review;
+      }
       state.findings = await this.applyProjectDiagnostics(folder, views);
       state.aiScan = ai;
       state.scanners = [...state.scanners, coverage];
-      if (ai.phase !== "completed" && state.phase === "completed") state.phase = ai.phase === "cancelled" ? "cancelled" : "partial";
+      state.coverageOmissions = [...(state.coverageOmissions ?? []), ...skipped].slice(0, 5);
+      if (ai.phase === "cancelled") state.phase = "cancelled";
+      else if (ai.phase !== "completed" && state.phase === "completed") state.phase = "partial";
       state.durationMs = Date.now() - startedMs;
       state.finishedAt = new Date().toISOString();
       this.notify(true);
@@ -2039,7 +2076,8 @@ export class WorkspaceController {
         if (!this.currentAiProposal(proposal)) throw new AiError("The source or evidence changed during simulation.");
         const required = [...new Set(["bandit", "semantic", findingScanner(proposal.finding.ruleId),
           ...(proposal.finding.related ?? []).filter(({ ruleId }) => !ruleId.startsWith("AI-")).map(({ ruleId }) => findingScanner(ruleId)),
-          ...this.scan.scanners.filter(({ name, counts }) => name !== "pip-audit" && counts.complete).map(({ name }) => name)])];
+          ...this.scan.scanners.filter(({ name, counts }) => name !== "pip-audit" && name !== "ai" && counts.complete)
+            .map(({ name }) => name)])];
         const outcome = assessAiFix(proposal.finding, required, comparison.before, comparison.after, proposal.candidate.edits, proposal.original);
         const verified = outcome.status === "verified";
         proposal.blocked = comparison.after.syntaxValid !== true || outcome.status === "regression" || outcome.status === "unresolved";
@@ -2071,7 +2109,7 @@ export class WorkspaceController {
     if (choice !== approve) return;
     const engine = await this.ensureClient(folder.uri.fsPath);
     if (!supportsAiRemediation(await engine.request<InitializeResult>("initialize", {}))) {
-      throw new AiError("Update to the bundled 0.8.2 companion before applying an AI patch.");
+      throw new AiError("Update to the bundled " + ENGINE_RELEASE + " companion before applying an AI patch.");
     }
     if (!scanned) {
       const originalBytes = this.currentAiProposal(proposal);
@@ -2315,6 +2353,7 @@ export class WorkspaceController {
       this.reportError(error);
     } finally {
       this.fixBusy = false;
+      this.notify(true);
     }
   }
 

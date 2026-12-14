@@ -45,7 +45,7 @@ export function buildProjectReport(
     },
     findings: [...scan.findings].sort(compareFindings).map((finding) => ({
       fingerprint: sha256Text(finding.id), priority: priorityScore(finding), trace: finding.trace ?? [],
-      related: finding.related ?? [], path: finding.path, line: finding.line, col: finding.col,
+      related: finding.related ?? [], aiReview: finding.aiReview, path: finding.path, line: finding.line, col: finding.col,
       lineRange: finding.lineRange, ruleId: finding.ruleId, severity: finding.severity,
       confidence: finding.confidence, cwe: finding.cwe,
       ...(finding.suppression ? { suppression: finding.suppression } : {}),
@@ -84,7 +84,8 @@ export function buildSarif(report: ReturnType<typeof buildProjectReport>) {
         locations: [{ physicalLocation: physical(finding.path, finding.line) }],
         fingerprints: { "codeSentinel/v1": finding.fingerprint },
         properties: { scanner: findingScanner(finding.ruleId), priority: finding.priority,
-          confidence: finding.confidence, related: finding.related, ...(finding.stale ? { stale: true } : {}) },
+          confidence: finding.confidence, related: finding.related,
+          ...(finding.aiReview ? { aiReview: finding.aiReview } : {}), ...(finding.stale ? { stale: true } : {}) },
         ...(finding.suppression ? { suppressions: [{
           kind: "external", status: "accepted", justification: finding.suppression.reason,
         }] } : {}),
@@ -151,6 +152,7 @@ export function renderProjectMarkdown(report: ReturnType<typeof buildProjectRepo
       for (const step of finding.trace) lines.push("  - " + md(step.kind + " · " + step.path + ":" + step.line));
     }
     for (const item of finding.related) lines.push("- Related observation: " + md(item.scanner + " " + item.ruleId));
+    if (finding.aiReview) lines.push("- AI evidence review " + md(finding.aiReview.assessment.replaceAll("-", " ") + " at line " + finding.aiReview.line));
     lines.push("");
   }
   const receipt = report.remediationEvidence;

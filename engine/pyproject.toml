@@ -17,7 +17,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sentinel-engine"
-version = "0.8.2"
+version = "0.8.4"
 description = "CODE SENTINEL analysis sidecar (framed JSON-RPC on stdio)"
 requires-python = ">=3.14"
 dependencies = [

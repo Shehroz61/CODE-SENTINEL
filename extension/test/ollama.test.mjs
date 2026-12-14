@@ -110,6 +110,24 @@ test("a live external server works without installation or permission and is nev
   assert.deepEqual(f.counts(), [0, 0, 0]);
 });
 
+test("an explicit startup waits out a passive stopped check and launches once", async () => {
+  const f = rig();
+  const passive = assert.rejects(f.connect(setup, false), /installed and stopped/);
+  const explicit = f.connect();
+  await passive;
+  assert.ok((await explicit).managed?.cloudOffVerified);
+  await f.service.stop();
+  assert.deepEqual(f.counts(), [1, 1, 1]);
+});
+
+test("a recognized external server with a temporarily unavailable model list is retried without launching", async () => {
+  let attempts = 0;
+  const f = rig({ probe: async () => ++attempts <= 2 ? { kind: "warming" } : ready });
+  assert.equal((await f.connect()).managed, undefined);
+  assert.equal(attempts, 3);
+  assert.deepEqual(f.counts(), [0, 0, 0]);
+});
+
 test("signed Ollama 0.12.11 and unverified versions still start but cannot send project data without consent", async () => {
   for (const version of ["0.12.11", "99.0.0", "0.40.21-rc1", "0.40.21+custom"]) {
     const f = rig({ modelProbe: () => ({ ...ready, version }) });
@@ -271,7 +289,7 @@ test("Ollama probing requires both version and tags and distinguishes an empty s
   assert.deepEqual(urls, [base + "/api/version", base + "/api/tags"]);
   assert.deepEqual(await probeOllama(endpoint, signal(), async () => json({ version: "incompatible" })), { kind: "conflict" });
   assert.deepEqual(await probeOllama(endpoint, signal(), async (url) =>
-    json(url.endsWith("/version") ? { version: "0.40.21" } : {})), { kind: "unreachable" });
+    json(url.endsWith("/version") ? { version: "0.40.21" } : {})), { kind: "warming" });
   assert.deepEqual(await probeOllama(endpoint, signal(), async () => {
     throw Object.assign(Error(), { code: "ECONNREFUSED" });
   }), { kind: "absent" });

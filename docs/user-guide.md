@@ -2,7 +2,7 @@
 
 ## Install on Windows
 
-1. Install [the verified 0.8.2 VSIX](../INSTALL.md#verify-the-release) (`code-sentinel-0.8.2-capability.vsix`) with **Extensions → Install from VSIX** in VS Code 1.146 or later.
+1. Install [the local 0.8.4 VSIX](../INSTALL.md#verify-the-release) (`code-sentinel-0.8.4-acceptance.vsix`) with **Extensions → Install from VSIX** in VS Code 1.146 or later.
 2. Open a trusted local folder and the CODE SENTINEL shield. In **Overview → Readiness**, select **Install missing tools** if setup is needed.
 3. When verification finishes, select **Scan project**. The extension uses the managed engine automatically.
 
@@ -10,7 +10,7 @@ Managed setup runs in a local Windows x64 extension host with 64-bit CPython 3.1
 
 Setup installs the bundled engine with Bandit and pip-audit 2.10.1 in a new per-user environment. It downloads pinned Opengrep and Gitleaks archives from their official GitHub releases unless an approved offline wheelhouse is configured. **Tools and AI status** lists readiness for each check. **Recheck tools** refreshes those states. Set up or repair individual missing or failed components from their rows. Repairing the engine, Bandit, or pip-audit verifies a replacement Python runtime before activating it. A failed scanner install leaves successful components usable. Managed tools are discovered in other workspaces and after restart.
 
-**Migrating from an earlier build** — Check the engine version in **Tools and AI status**. A compatible 0.7.1 engine can run core scans. Choose **Update tools** for AI patch validation. A compatible 0.8.0 or 0.8.1 engine can remain in use with its original coverage. Choose **Update engine to 0.8.2** on the engine row for the matching companion. A valid explicit interpreter outside the open projects retains priority. If an old interpreter is missing or inside a workspace, select **Use automatic discovery** once. This remembers the choice and preserves the configured value. Recheck tools after changing paths.
+**Migrating from an earlier build** — Check the engine version in **Tools and AI status**. A compatible 0.7.1 engine can run core scans. Choose **Update tools** for AI patch validation. A compatible earlier 0.8.x engine keeps its original coverage. Choose **Update engine to 0.8.4** on the engine row for the matching companion. A valid explicit interpreter outside the open projects retains priority. If an old interpreter is missing or inside a workspace, select **Use automatic discovery** once. This remembers the choice and preserves the configured value. Recheck tools after changing paths.
 
 Advisory lookups have their own opt-in setting. Installing pip-audit leaves that setting off. Explicit scanner paths from the process environment take precedence over managed copies and trusted system discovery. A broken explicit path is reported so it can be corrected.
 
@@ -40,8 +40,8 @@ Restart VS Code after changing environment variables. The core demo works with t
 Select **Standard Scan** on Overview for ordinary use. Choose **Scan project**, **Scan active file** or **Scan selected files**. Review coverage and follow the source.
 
 - **Standard Scan** runs conventional tools and semantic analysis. New working-tree inputs include environment variants, extensionless files and the workspace root Git config. Binary, oversized and linked files are outside scope.
-- **AI Security Scan** independently reviews eligible Python with the configured provider. Select a model and enable **Include masked Python context**. Start with a few files and review the model's reported anchors. The model may miss vulnerable behavior or flag safe code.
-- **Deep Hybrid Scan** makes conventional results available during inference. Look for **Detection source** in the finding details and filters. The matched evaluation found equal recall with four more false positives in Hybrid. [Measured results](evidence/unseen-code-0.8.2.md)
+- **AI Security Scan (experimental)** independently reviews eligible Python with the configured provider. Enable **Include masked Python context**. Review each cited operation. The tested local models missed vulnerabilities and flagged secure code.
+- **Deep Hybrid Scan** shows conventional results during inference, adds independent AI observations and attaches a separate **AI evidence review** to selected scanner findings. Use **Detection source** to filter observations. A review is a model assessment. [0.8.4 measurements](evidence/0.8.4-closure.md) · [Published 0.8.2 comparison](evidence/unseen-code-0.8.2.md)
 
 ## Run and review a scan
 

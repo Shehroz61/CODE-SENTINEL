@@ -32,3 +32,19 @@ Line numbers refer to the tagged source. Start with the project scan, follow the
 - [Demo instructions](../demo/classroom/README.md) use the [temporary copy script](../demo/new-classroom.ps1). The files are static inputs.
 - [Mutation Lab](../benchmark/mutation/README.md) explains ground truth. [Evaluation](evaluation.md) explains denominators and includes reproduction commands.
 - Compare [original 0.8.1 evidence and screenshots](evidence/final-0.8.1.md), [contextual remediation](evidence/ai-remediation-context.md) and [classroom verification](evidence/classroom-final.md), [0.8.2 build](evidence/capability-0.8.2.md) and [unseen-code evaluation](evidence/unseen-code-0.8.2.md). The [academic summary](academic-changes-0.8.2.md) connects the changes to the handovers.
+
+
+## 0.8.4 release closure
+
+| Source | Role |
+| --- | --- |
+| `engine/src/sentinel_engine/semantic.py` | Bounded expression evaluation, receiver and callable alias resolution, coverage and source-to-sink traces |
+| `extension/src/aiScan.ts` | Independent inference and separate guided review requests with validated line references |
+| `extension/src/aiEvidence.ts` | Masked code context for scan and assistant requests |
+| `extension/src/aiController.ts` | Model selection, consent and provider lifecycle integration |
+| `extension/src/ollamaLifecycle.ts` | Signed host startup, listener ownership, model readiness and cleanup |
+| `extension/src/aiFix.ts` | Repair context, normalized bounded edits and application eligibility |
+| `extension/src/workspaceController.ts` | Standard, AI and Hybrid workflows and recovery |
+| `extension/src/report.ts` | Local scanner coverage and distinct AI review export |
+
+[0.8.4 acceptance](evidence/0.8.4-closure.md)

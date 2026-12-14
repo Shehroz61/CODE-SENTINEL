@@ -39,6 +39,7 @@ let lastAssistantTurns: WorkspaceSnapshot["ai"]["assistant"]["turns"] | undefine
 let lastAssistantContext = "";
 let lastCounts: FindingView[] | undefined;
 let lastCountStale = "";
+const scanModeLabels: Record<ScanMode, string> = { standard: "Standard Scan", ai: "AI Security Scan", hybrid: "Deep Hybrid Scan" };
 
 function byId<T extends HTMLElement = HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -95,6 +96,11 @@ window.addEventListener("message", (event: MessageEvent) => {
   const findings = next.scan.findings ?? state?.scan.findings;
   if (findings === undefined) return;
   const changedFolder = state !== null && state.workspace.selectedId !== next.workspace.selectedId;
+  if (changedFolder || (state && (state.scan.mode ?? "standard") !== (next.scan.mode ?? "standard"))) {
+    filters.source = "";
+    byId<HTMLSelectElement>("finding-source").value = "";
+    page = 0;
+  }
   state = { ...next, scan: { ...next.scan, findings } };
   stalePaths = new Set(next.stalePaths);
   if (changedFolder || (next.scan.phase !== "running" && selectedId &&
@@ -173,21 +179,25 @@ function renderScan(): void {
     if (scan.findingsRefreshed) detail += " Includes later file scans.";
     if (state.stalePaths.length) detail += " Source changed. Scan the project to refresh results.";
   }
-  setText(byId("status-line"), lines[scan.phase]);
+  setText(byId("status-line"), scan.mode ? scanModeLabels[scan.mode] + " · " + lines[scan.phase] : lines[scan.phase]);
   setText(byId("status-detail"), detail);
   const modeSelect = byId<HTMLSelectElement>("scan-mode");
   const mode = modeSelect.value as ScanMode;
   modeSelect.disabled = busy;
-  const canScan = ready && (mode === "ai" || engineReady);
+  const canScan = ready && (mode === "ai" || engineReady) && (mode === "standard" || !state.ai.busy);
   const scanButton = byId<HTMLButtonElement>("scan-button");
   scanButton.disabled = busy || !canScan;
   const fileButton = byId<HTMLButtonElement>("scan-file");
   fileButton.disabled = busy || !canScan || !activeFile || (mode === "ai" && !activeFile.toLowerCase().endsWith(".py"));
   byId<HTMLButtonElement>("scan-selected").disabled = busy || !canScan;
   const aiScan = scan.aiScan;
+  const aiCoverage = aiScan?.coverage;
   setText(byId("ai-scan-status"), aiScan ? "AI analysis · " + aiScan.complete + " of " + aiScan.total +
     " Python files completed · " + aiScan.findings + " observations · " + aiScan.phase +
-    (aiScan.detail ? ". " + aiScan.detail : "") : mode !== "standard" && (!state.ai.sourceContext || state.ai.mode === "off")
+    (aiCoverage ? ". " + aiCoverage.responses + "/" + aiCoverage.requests + " responses, " + aiCoverage.partial +
+      " partial, " + aiCoverage.skipped + " chunks skipped, " + aiCoverage.rejected + " observations rejected." : "") +
+    (aiScan.review ? " Evidence review · " + aiScan.review.reviewed + "/" + aiScan.review.requested + " reviewed." : "") +
+    (aiScan.detail ? " " + aiScan.detail : "") : mode !== "standard" && (!state.ai.sourceContext || state.ai.mode === "off")
     ? "Enable a model and masked Python context in AI settings." : "");
   fileButton.title = activeFile ?? "Open a supported file in this workspace";
   setText(byId("file-status"), fileScan?.detail ?? "");
@@ -319,12 +329,12 @@ function renderEngineSetup(): void {
     const auditOff = name === "pip-audit" && status === "ready" && detail === "Advisory lookups are off.";
     const item = row(label, auditOff ? "Lookups off" : states[status],
       auditOff ? "Installed. Online advisory lookups are optional." : status === "ready" ? null : detail);
-    const olderEngine = name === "engine" && status === "ready" && /^0\.8\.[01]$/.test(component.version ?? "");
+    const olderEngine = name === "engine" && status === "ready" && /^0\.8\.[0-3]$/.test(component.version ?? "");
     if (olderEngine) item.appendChild(element("p", "status-detail", customConfigured
       ? component.version + " is compatible. After updating, select Use automatic discovery to switch from the configured interpreter."
       : component.version + " is compatible. You can install the matching engine here."));
     if (canInstall && component.source !== "explicit" && (olderEngine || status === "missing" || status === "failed")) {
-      const repair = action(olderEngine ? "Update engine to 0.8.2" : (status === "missing" ? "Set up " : "Repair ") + label,
+      const repair = action(olderEngine ? "Update engine to 0.8.4" : (status === "missing" ? "Set up " : "Repair ") + label,
         () => api.postMessage({ type: "repairComponent", name }), "link");
       repair.id = "setup-" + name;
       repair.disabled = busyState;
@@ -800,6 +810,13 @@ function renderDetail(): void {
     const evidence = evidenceGraph(finding, finding.trace, scanner?.version, Boolean(limitedTrace));
     evidence.open = openPanels.has(evidence.id);
     nodes.push(evidence);
+  }
+  if (finding.aiReview) {
+    const review = finding.aiReview;
+    const section = element("section", "detail-section");
+    section.append(element("h3", undefined, "AI evidence review"), element("p", "detail-note",
+      review.assessment.replaceAll("-", " ") + " · line " + review.line + ". Model assessment for review."));
+    nodes.push(section);
   }
   if (showImpact || impact) {
     const panel = element("details", "disclosure");
@@ -1328,7 +1345,8 @@ byId("scan-mode").addEventListener("change", renderScan);
 for (const [id, scope] of [["scan-button", "project"], ["scan-file", "active"], ["scan-selected", "selected"]] as const) {
   byId(id).addEventListener("click", () => {
     const mode = byId<HTMLSelectElement>("scan-mode").value as ScanMode;
-    if (mode === "standard" && scope !== "selected") {
+    if (mode === "standard" && scope !== "selected" &&
+        (scope === "project" || (state?.scan.mode ?? "standard") === "standard")) {
       api.postMessage({ type: scope === "project" ? "scanProject" : "scanActiveFile" });
     } else {
       api.postMessage({ type: "runSecurityScan", mode, scope });

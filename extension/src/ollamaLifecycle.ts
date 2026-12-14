@@ -145,7 +145,7 @@ const runtime: LifecycleDependencies = {
   discover: discoverOllama, probe: probeOllama, acquire: acquireOllamaLease, delay,
   verifyBinary: verifyOllamaBinary, verifyPort: verifyOllamaPort,
   launch: (file, env) => spawn(file, ["serve"], { cwd: path.dirname(file), env, windowsHide: true, stdio: "ignore" }),
-  terminate: terminateProcess, now: Date.now, startupMs: 18_000,
+  terminate: terminateProcess, now: Date.now, startupMs: 30_000,
 };
 
 // This tagged release enforces OLLAMA_NO_CLOUD for both direct cloud model
@@ -161,7 +161,7 @@ type ReadyOllama = Extract<OllamaProbe, { kind: "ready" }> & { managed?: Managed
 
 export class OllamaLifecycle {
   private owner: OwnedProcess | undefined;
-  private starting: { target: string; abort: AbortController; result: Promise<ReadyOllama> } | undefined;
+  private starting: { target: string; mayStart: boolean; abort: AbortController; result: Promise<ReadyOllama> } | undefined;
   private lastFailure: { base: string; time: number } | undefined;
   private disposed = false;
   private setupKey = "";
@@ -201,10 +201,14 @@ export class OllamaLifecycle {
       const result = this.connect(target, setup, mayStart, combined).finally(() => {
         if (this.starting?.abort === abort) this.starting = undefined;
       });
-      this.starting = { target: target.base, abort, result };
+      this.starting = { target: target.base, mayStart, abort, result };
       return result;
     }
-    if (this.starting.target === target.base && !this.starting.abort.signal.aborted) return this.starting.result;
+    if (this.starting.target === target.base && !this.starting.abort.signal.aborted) {
+      if (!mayStart || this.starting.mayStart) return this.starting.result;
+      try { return await this.starting.result; }
+      catch { return this.ready(target, setup, mayStart, signal); }
+    }
     await this.starting.result.catch(() => undefined);
     return this.ready(target, setup, mayStart, signal);
   }
@@ -265,8 +269,13 @@ export class OllamaLifecycle {
       if (probe.kind === "conflict") fail("conflict", "The local port is occupied by an incompatible service. Check the Ollama endpoint.");
       if (probe.kind === "unreachable") fail("unreachable", "The local service did not answer as Ollama. Verify the endpoint or update Ollama.");
     };
-    const initial = await check();
+    let initial = await check();
+    for (let attempt = 0; initial.kind === "warming" && attempt < 2; attempt++) {
+      await this.deps.delay(300, signal);
+      initial = await check();
+    }
     if (initial.kind === "ready") return ready(initial);
+    if (initial.kind === "warming") return fail("unreachable", "Ollama answered, but its model list is unavailable. Recheck the local model store.");
     rejectOccupied(initial);
     if (!binary) return fail("missing", setup.executable ? "Ollama moved or is inside the workspace. Choose portable executable and existing model folder in AI settings." :
       process.platform === "win32" ? "Ollama was not found. Install Ollama or choose a portable executable." :
@@ -297,6 +306,7 @@ export class OllamaLifecycle {
       } else {
         const probe = await check(wait);
         if (probe.kind === "ready") return ready(probe);
+        if (probe.kind === "warming") return fail("unreachable", "Ollama started outside this window. Recheck when its model list is ready.");
         rejectOccupied(probe);
         if (!await this.deps.verifyBinary(binary) || this.deps.discover(setup) !== binary) {
           return fail("failed", "The selected executable needs a valid Ollama Inc. signature. Install the official Ollama build.");

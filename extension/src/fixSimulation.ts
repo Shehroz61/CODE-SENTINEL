@@ -88,7 +88,8 @@ export function assessAiFix(finding: FindingView, required: readonly string[],
     if (!needed) continue;
     if (first.length !== 1 || second.length !== 1 || first[0].status !== "complete" ||
         second[0].status !== "complete" || !first[0].version || first[0].version !== second[0].version) {
-      incomplete ||= "Scanner comparison unavailable. " + scanner + " needs complete results from the same version before and after the change.";
+      incomplete ||= "Scanner comparison unavailable. " + scanner + " needs complete results from the same version before and after the change. " +
+        "Coverage was " + (first[0]?.status ?? "unavailable") + " before and " + (second[0]?.status ?? "unavailable") + " after.";
       continue;
     }
     checked.push(scanner);

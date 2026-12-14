@@ -5,13 +5,13 @@ from __future__ import annotations
 import ast
 import io
 import tokenize
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
 from .findings import Finding
 
-VERSION = "7"
+VERSION = "8"
 MAX_MODULES = 16
 MAX_BYTES = 128 * 1024
 MAX_NODES = 6000
@@ -39,6 +39,14 @@ PATH_CALLS = {"open", "io.open", "os.open", "flask.send_file"}
 DESERIALIZERS = {"pickle.load", "pickle.loads", "dill.load", "dill.loads", "marshal.load", "marshal.loads", "yaml.unsafe_load"}
 HTTP_CALLS = {f"{module}.{method}" for module in ("requests", "httpx")
               for method in ("get", "post", "put", "patch", "delete", "head", "options")} | {"urllib.request.urlopen"}
+HTTP_REQUEST_CALLS = {"requests.request", "httpx.request"}
+YAML_OBJECT_LOADERS = {"yaml.Loader", "yaml.UnsafeLoader", "yaml.CLoader", "yaml.CUnsafeLoader"}
+YAML_DATA_LOADERS = {"yaml.SafeLoader", "yaml.CSafeLoader", "yaml.BaseLoader", "yaml.CBaseLoader"}
+YAML_CALLS = {"yaml.load", "yaml.load_all"}
+DATA_PARSERS = {"yaml.safe_load", "yaml.safe_load_all", "json.load", "json.loads", "ast.literal_eval"}
+SINK_REFERENCES = DESERIALIZERS | YAML_CALLS | DATA_PARSERS | HTTP_CALLS | HTTP_REQUEST_CALLS | PATH_CALLS | COMMAND_CALLS | {
+    "eval", "exec", "os.system", "os.popen", "pathlib.Path",
+}
 TEXT_METHODS = {"strip", "lstrip", "rstrip", "lower", "upper"}
 SQLITE_SINKS = {"execute", "executemany", "executescript"}
 OPAQUE_BLOCKS = (ast.With, ast.For, ast.While, ast.Try, ast.TryStar)
@@ -58,6 +66,8 @@ class Value:
     kind: str = ""
     program: tuple[Step, ...] = ()
     text_items: int | None = None
+    reference: str = ""
+    fixed_choices: tuple[Value, ...] = ()
 
 
 EMPTY = Value()
@@ -234,7 +244,20 @@ class Analyzer:
 
     def mark(self, value: Value, module: Module, node: ast.AST, kind: str) -> Value:
         step = Step(module.relative, node.lineno, kind)
-        return Value(advance(value.trace, step), value.kind, advance(value.program, step))
+        return replace(value, trace=advance(value.trace, step), program=advance(value.program, step))
+
+    def known_reference(self, name: str, level: int, module: Module) -> Value:
+        if level != 0 or name in module.functions:
+            return EMPTY
+        if name == "sqlite3.connect":
+            return Value(kind="sqlite-factory")
+        if name in SINK_REFERENCES | YAML_OBJECT_LOADERS | YAML_DATA_LOADERS:
+            # Imported names with a local module of the same name do not prove a library call.
+            owner, dot, _ = name.partition(".")
+            if dot and self.local_module_paths(module, owner, 0):
+                return EMPTY
+            return Value(reference=name)
+        return EMPTY
 
     def expression(self, node: ast.expr, module: Module, env: dict[str, Value]) -> Value:
         self.tick()
@@ -243,13 +266,16 @@ class Analyzer:
         if isinstance(node, ast.Name):
             if node.id in env:
                 return env[node.id]
-            return Value(kind="sqlite-factory") if self.reference(node, module, env) == ("sqlite3.connect", 0) else EMPTY
+            return self.known_reference(*self.reference(node, module, env), module)
         if isinstance(node, (ast.List, ast.Tuple)):
             items = [self.expression(item, module, env) for item in node.elts]
             return Value(first_trace(items), "argv", items[0].trace if items else (),
                          len(items) if all(item.kind == "text" for item in items) else None)
         if isinstance(node, ast.Dict):
-            return Value(first_trace([self.expression(value, module, env) for value in node.values]))
+            keys = [self.expression(key, module, env) for key in node.keys if key is not None]
+            values = [self.expression(value, module, env) for value in node.values]
+            fixed = all(isinstance(key, ast.Constant) for key in node.keys)
+            return Value(first_trace([*keys, *values]), fixed_choices=tuple(values) if fixed else ())
         if isinstance(node, (ast.Attribute, ast.Subscript)):
             subject = node.value if isinstance(node, ast.Subscript) else node
             name, level = self.reference(subject, module, env)
@@ -261,12 +287,17 @@ class Analyzer:
             if isinstance(node, ast.Subscript):
                 base = self.expression(node.value, module, env)
                 index = self.expression(node.slice, module, env)
+                if (base.fixed_choices and base.fixed_choices[0].kind in {"text", "literal", "path"}
+                        and all(value.kind == base.fixed_choices[0].kind for value in base.fixed_choices)):
+                    return Value(first_trace(list(base.fixed_choices)), base.fixed_choices[0].kind)
                 return Value(base.trace or index.trace)
-            if (name, level) == ("sqlite3.connect", 0):
-                return Value(kind="sqlite-factory")
+            receiver = self.expression(node.value, module, env)
+            known = self.known_reference(name, level, module)
+            if known != EMPTY:
+                return known
             if node.attr in SQLITE_SINKS or node.attr == "cursor":
-                return sqlite_member(self.expression(node.value, module, env), node.attr)
-            return EMPTY
+                return sqlite_member(receiver, node.attr)
+            return Value(receiver.trace)
         if isinstance(node, ast.JoinedStr):
             values = [self.expression(value.value, module, env)
                       for value in node.values if isinstance(value, ast.FormattedValue)]
@@ -274,6 +305,11 @@ class Analyzer:
         if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
             values = [self.expression(node.left, module, env), self.expression(node.right, module, env)]
             return Value(first_trace(values))
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            left = self.expression(node.left, module, env)
+            right = self.expression(node.right, module, env)
+            if left.kind == "path":
+                return Value(left.trace or right.trace, "path")
         if isinstance(node, ast.Call):
             return self.call(node, module, env)
         self.note(module, node, "unsupported expression")
@@ -296,29 +332,47 @@ class Analyzer:
 
     def call(self, node: ast.Call, module: Module, env: dict[str, Value]) -> Value:
         name, level = self.reference(node.func, module, env)
+        sink_name = ""
+        if isinstance(node.func, ast.Name) and (aliased := env.get(node.func.id, EMPTY).reference):
+            sink_name = aliased
+        elif name in SINK_REFERENCES:
+            sink_name = self.known_reference(name, level, module).reference
         values = [self.expression(arg, module, env) for arg in node.args]
         keywords = {key.arg: self.expression(key.value, module, env) for key in node.keywords}
         trace = first_trace([*values, *keywords.values()])
         first = values[0] if values else EMPTY
         if level == 0 and (name == "input" and "input" not in module.functions or name in FLASK_GETTERS):
             return Value((Step(module.relative, node.lineno, "source"),), "text")
-        if level == 0 and name in {"os.system", "os.popen"}:
+        if sink_name in {"os.system", "os.popen"}:
             self.report(node, module, 78, first.trace)
             return EMPTY
-        if level == 0 and (name in PATH_CALLS or name in DESERIALIZERS or name in {"eval", "exec"}):
-            if name not in module.functions:
-                weakness = 22 if name in PATH_CALLS else 502 if name in DESERIALIZERS else 94
-                self.report(node, module, weakness, (first if values else keywords.get("file", EMPTY)).trace)
-                return EMPTY
-        if level == 0 and name in HTTP_CALLS | {"requests.request", "httpx.request"}:
-            position = int(name in {"requests.request", "httpx.request"})
+        if sink_name in PATH_CALLS | DESERIALIZERS | {"eval", "exec"}:
+            weakness = 22 if sink_name in PATH_CALLS else 502 if sink_name in DESERIALIZERS else 94
+            self.report(node, module, weakness, (first if values else keywords.get("file", EMPTY)).trace)
+            return EMPTY
+        if sink_name in YAML_CALLS:
+            data = keywords.get("stream", first)
+            loader = keywords.get("Loader", values[1] if len(values) > 1 else EMPTY).reference
+            if loader in YAML_OBJECT_LOADERS:
+                self.report(node, module, 502, data.trace)
+            elif loader not in YAML_DATA_LOADERS and data.trace:
+                self.note(module, node, "unresolved YAML loader")
+            return Value(data.trace)
+        if sink_name in DATA_PARSERS:
+            if sink_name.startswith("json.") and any(key != "s" and key != "fp" for key in keywords) and trace:
+                self.note(module, node, "unresolved JSON decoder options")
+            return Value(trace)
+        if sink_name in HTTP_CALLS | HTTP_REQUEST_CALLS:
+            position = int(sink_name in HTTP_REQUEST_CALLS)
             positional = values[position] if len(values) > position else EMPTY
             self.report(node, module, 918, keywords.get("url", positional).trace)
             return EMPTY
+        if sink_name == "pathlib.Path":
+            return Value(trace, kind="path")
         if level == 0 and name in {"flask.redirect", "django.shortcuts.redirect", "markupsafe.Markup", "django.utils.safestring.mark_safe"}:
             self.report(node, module, 601 if name.endswith(".redirect") else 79, first.trace)
             return EMPTY
-        if level == 0 and name in COMMAND_CALLS:
+        if sink_name in COMMAND_CALLS:
             args = first if values else keywords.get("args", EMPTY)
             shell = next((item.value for item in node.keywords if item.arg == "shell"), None)
             executable = keywords.get("executable", EMPTY)
@@ -346,6 +400,11 @@ class Analyzer:
         if isinstance(node.func, ast.Attribute):
             receiver = self.expression(node.func.value, module, env)
             attr = node.func.attr
+            if receiver.kind == "path" and attr in {"open", "read_text", "read_bytes"}:
+                self.report(node, module, 22, receiver.trace)
+                return EMPTY
+            if receiver.kind == "path" and attr in {"joinpath", "resolve", "absolute"}:
+                return Value(receiver.trace or trace, "path")
             sqlite_callable = sqlite_member(receiver, attr).kind
             if attr in SQLITE_SINKS and not sqlite_callable and trace:
                 self.note(module, node, "unresolved SQL receiver type")
@@ -360,6 +419,8 @@ class Analyzer:
                 return EMPTY
             if receiver.kind == "text" and attr in TEXT_METHODS:
                 return Value(receiver.trace or trace, "text")
+            if (receiver.kind, attr) in {("text", "encode"), ("bytes", "decode")}:
+                return Value(receiver.trace, "bytes" if attr == "encode" else "text")
             if receiver.kind == "django-input" and attr in {"get", "getlist"}:
                 return Value(receiver.trace, "text")
             trace = trace or receiver.trace
@@ -433,6 +494,12 @@ class Analyzer:
                         if isinstance(target, ast.Name):
                             env[target.id] = value
                         else:
+                            if isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name):
+                                original = env.get(target.value.id)
+                                if original is not None and original.fixed_choices:
+                                    for alias, bound in env.items():
+                                        if bound.fixed_choices is original.fixed_choices:
+                                            env[alias] = Value(bound.trace or value.trace)
                             self.note(module, node, "unsupported assignment target")
             elif isinstance(node, ast.AugAssign):
                 # Text += text rebinds a name to immutable text. Other shapes
