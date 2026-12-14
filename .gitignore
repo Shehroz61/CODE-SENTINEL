@@ -11,7 +11,7 @@ benchmark/mutation/.generated/
 .codex/
 .aws/
 .vscode/
-
+.algo-practice/
 # Python
 __pycache__/
 *.py[cod]
