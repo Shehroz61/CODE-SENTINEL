@@ -12,6 +12,10 @@
 
 The extension owns the companion process. It checks protocol and feature capabilities before enabling the corresponding workflows. The engine reads contained workspace files as data and preserves independent scanner results when optional tools fail or are absent. [Normalized finding contract](02-architecture.md)
 
+## From editor to finding
+
+The view posts a command and the host selects the trusted workspace. Before active-file or project scans, the user can save modified inputs or cancel. Results retain scanner coverage and can become stale after edits. During a project scan, the engine normalizes locations, follows supported Python flows and records local history. The extension groups related observations and computes a priority score from severity, confidence, trace and corroboration. See the [source map](source-map.md).
+
 ## Evidence and coverage
 
 Findings link to workspace-relative locations. Semantic traces represent inferred paths within supported syntax. Change impact reports potential relationships through bounded imports and call sites. Coverage identifies which checks completed and where evidence remains limited. History uses compatible observations, leaves possible relocations uncertain, and records advisory absence separately. [Coverage](images/analysis-coverage.png) · [Change impact](images/change-impact.png) · [History](images/history-trends.png)
@@ -21,6 +25,13 @@ Findings link to workspace-relative locations. Semantic traces represent inferre
 Core analysis is local. The dependency service receives only validated package names and exact versions after opt-in. Optional model requests use bounded, redacted context as applicable, with cloud authorization per request and credentials stored in VS Code SecretStorage.
 
 Simulation compares supported checks on isolated copies. A supported edit still goes through diff preview, approval, and source checks. Recovery depends on a matching saved file and the retained snapshot. Receipt verification checks integrity and supplies no proof of authenticity.
+
+## From finding to saved change
+
+1. A supported built-in pattern supplies a fixed edit. For optional AI, `aiFix.ts` prepares a bounded context, masks values, validates line references and retains usable manual text. The host controls the file path. A response cannot select an arbitrary destination.
+2. Editing a proposed change invalidates earlier review. The user previews the exact diff. Simulation runs isolated before and after scans. The AI comparison projects unchanged locations across insertions and deletions, accounts for repeated occurrences and treats ambiguous movement as unresolved. A new unmatched warning blocks the simulated change.
+3. A skipped or incomplete comparison cannot establish resolution. A write still requires valid Python syntax for AI edits, current source and explicit approval. The host checks saved bytes and rescans. Only a comparable result can confirm an AI repair. A built-in rescan checks the target rule.
+4. Undo uses the retained original bytes and requires the expected post-edit content. It expires after 30 minutes. Re-run the project scan to refresh cross-file evidence. Model output, simulation, saved-file evidence and functional tests answer different questions.
 
 ## Protocol 1 in 0.8.1
 

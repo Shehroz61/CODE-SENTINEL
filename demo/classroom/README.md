@@ -25,28 +25,32 @@ Choose a trusted copy and check **Overview → Tools and AI status**.
    input in `entry.py` through `find_author` to the SQL sink. Compare the
    linked evidence on `lookup.py` with the separate YAML and TLS tool rows.
    Explain how severity, confidence, trace and corroboration affect priority.
-3. Select B501 in `transport.py`. **Simulate fix**, then **Preview built-in fix**.
-   Check the timeout is unchanged, approve the switch to `verify=True`, inspect
+3. Select B501 in `transport.py`. **Simulate built-in fix**, then **Preview built-in fix**.
+   Check the timeout is unchanged, choose **Apply changes** for `verify=True`, inspect
    the file re-scan and choose **Code Sentinel: Undo Last Applied Fix**. Keep
    the tab open and unmodified for undo. Repeat on B506 in `loader.py` if desired.
-4. For local AI, choose a trusted Ollama installation and an existing model.
-   For the SQL example, try `qwen3.5:2b-q4_K_M` if installed. For YAML, try
-   `qwen2.5-coder:1.5b`. Enable both **Privacy and source context** checkboxes for this
-   synthetic project. Ask about `lookup.py` in the Assistant. Use **Generate fix**.
-   Look for a plain SQL string with an unquoted `?` and a separate `(title,)`.
-   If an unused f-string prefix remains, remove it with **Edit proposal**.
-   **Preview exact diff** and **Simulate fix** again. Compare the model's
-   explanation with the evidence and the displayed score.
-5. In `labels.py`, review separate arguments and shell handling. A warning
-   about executable choice can still block the change. Leave such proposals
-   unapplied. For a full AI apply and undo cycle try `yaml.safe_load(payload)`
-   on B506. Use the built-in preview if the model only returns advice.
+4. For local AI, use **Settings → AI assistance**. Test an existing Ollama
+   model such as `qwen2.5-coder:1.5b`. Enable both **Privacy and source context**
+   options only for this approved synthetic project. Ask the Assistant how
+   binding separates SQL from input. On `lookup.py`, select **Generate fix**.
+   Look for an unquoted `?` and a separate `(title,)`. Choose **Edit fix** if
+   needed, then **Preview changes** and **Simulate fix**. Reopen the preview
+   after editing. Leave the suggestion unapplied for the comparison.
+5. In `labels.py`, discuss why avoiding a shell matters. Returning a string
+   can clear a warning while changing the output and return type. A B603
+   warning requires checking the executable and allowed arguments. Keep
+   this example in preview. If the model times out, use built-in guidance.
+   For a reproducible apply and undo demonstration use the built-in TLS or
+   YAML fix from step 3.
 6. Open the Gitleaks finding in `demo.env`. Explain revocation, rotation and
    secret storage. Review the inventory and export CycloneDX. Only enable
-   advisory lookup if sending exact pins to PyPI is approved. Use any returned
-   advisory to research a compatible release. Never infer a safe version from
+   advisory lookup if sending exact pins to PyPI is approved. Keep advisory lookup off for the offline walkthrough. Never infer a safe version from
    an unchecked pin.
 7. **Scan project** again to refresh project history and traces. Use
    **History → Export report** and select JSON, Markdown or SARIF. Export outside
    this folder. A cleared scanner finding still needs functional testing in a
    real application.
+
+## Reference run
+
+The final classroom run recorded nine findings across eight static inputs with partial coverage. Tool availability can change the results. The two built-in edits cleared their targets and were undone. The AI suggestions on SQL and command handling were simulated only. All nine files, including this guide, were restored in the test copy. See the [classroom evidence](https://github.com/Shehroz61/CODE-SENTINEL/blob/v0.8.1-classroom/docs/evidence/classroom-final.md).

@@ -1,6 +1,12 @@
 # Evaluation and reproduction
 
-## 0.8.1 verification on Windows x64
+## Classroom acceptance · 14 December 2026
+
+The [final installed record](evidence/classroom-final.md) covers 205 extension passes, 31 Extension Host passes with one PyPI skip, four viewport widths and a fresh walkthrough. The sample reproduced 13 findings. Guidance and local action routing worked for all 13. The [earlier correction](evidence/ai-remediation-context.md) recorded individual model requests for each finding. These checks overlap the earlier release suites.
+
+On the separate classroom workspace, the two built-in changes cleared B501 and B506 on rescan. Undo restored both observations. All nine files matched their originals. AI SQL and command edits reached simulation only. See [the academic summary](classroom-changes.md) for interpretation.
+
+## Published 0.8.1 verification on Windows x64
 
 [Final results, screenshots and source map](evidence/final-0.8.1.md) record 509 passes, zero failures and two skipped live PyPI checks. The 73 focused remediation tests are a subset of the 199 extension tests. The 264 engine, 31 host and 15 Mutation Lab passes complete the total.
 
@@ -75,7 +81,7 @@ After [building from source](installation.md#build-from-source), run from the re
 $python = (Resolve-Path .sentinel/venv/Scripts/python.exe).Path
 $env:SENTINEL_TEST_PYTHON = $python
 & $python -m pytest -q -c engine/pyproject.toml engine/tests benchmark/mutation/tests
-npm.cmd --prefix extension test
+node --test "extension/test/*.test.mjs"
 node extension/test-host/webview.mjs
 npm.cmd --prefix extension run test:host
 ```

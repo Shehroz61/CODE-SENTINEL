@@ -115,7 +115,7 @@ function reasonFor(code: FixRefusalCode, ruleId: string): string {
   switch (code) {
     case "unsupported-rule":
       return (
-        "No verified automatic fix is available for rule " +
+        "No built-in fix is available for rule " +
         ruleId +
         ". Use the guidance instead of an automatic change."
       );
@@ -230,34 +230,21 @@ export function codeMask(line: string): boolean[] {
  */
 export function codeMasksForLines(lines: readonly string[]): boolean[][] {
   const masks: boolean[][] = [];
-  let triple: string | null = null;
+  let continued: string | null = null;
 
   for (const line of lines) {
     const mask = new Array<boolean>(line.length).fill(true);
     let index = 0;
     while (index < line.length) {
-      if (triple !== null) {
-        const close = line.indexOf(triple, index);
-        if (close < 0) {
-          mask.fill(false, index);
-          index = line.length;
-          break;
-        }
-        mask.fill(false, index, close + triple.length);
-        index = close + triple.length;
-        triple = null;
-        continue;
-      }
-
       const character = line[index];
-      if (character === "#") {
+      if (!continued && character === "#") {
         mask.fill(false, index);
         break;
       }
-      if (character === "'" || character === '"') {
-        const isTriple = line.startsWith(character.repeat(3), index);
-        const quote = isTriple ? character.repeat(3) : character;
-        let cursor = index + quote.length;
+      if (continued || character === "'" || character === '"') {
+        const quote: string = continued ?? (line.startsWith(character.repeat(3), index) ? character.repeat(3) : character);
+        let cursor = continued ? index : index + quote.length;
+        continued = null;
         let closed = false;
         while (cursor < line.length) {
           if (line[cursor] === "\\") {
@@ -274,9 +261,7 @@ export function codeMasksForLines(lines: readonly string[]): boolean[][] {
         const end = closed ? cursor : line.length;
         mask.fill(false, index, end);
         if (!closed) {
-          if (isTriple) {
-            triple = quote;
-          }
+          if (quote.length === 3 || cursor > line.length) continued = quote;
           index = line.length;
           break;
         }
@@ -572,12 +557,12 @@ export function fixInfoFor(finding: Finding, lines: readonly string[] | null, ma
       status: "available",
       label: result.plan.label,
       reason:
-        "Verified deterministic fix: one token in this file will change. Preview and approve it before anything is written.",
+        "The built-in fix changes one token. Preview the change before applying it.",
     };
   }
   return {
     status: "unavailable",
-    label: "No verified automatic fix",
+    label: "No built-in fix",
     reason: result.reason,
   };
 }
@@ -692,7 +677,7 @@ export function classifyVerification(input: VerificationInput): VerificationResu
   if (input.cancelled) {
     return {
       outcome: "verification-unavailable",
-      message: "The re-scan was stopped before it completed; the fix is unverified.",
+      message: "Changes saved. The rescan was cancelled. Scan again to check this finding.",
       remaining: 0,
       otherFindings: others,
     };
@@ -725,7 +710,7 @@ export function classifyVerification(input: VerificationInput): VerificationResu
     return {
       outcome: "not-fixed",
       message:
-        "The change was written, but the scanner still reports the same finding. The fix is not verified.",
+        "Changes saved. The scanner still reports this finding.",
       remaining,
       otherFindings: others,
     };

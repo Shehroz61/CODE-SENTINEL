@@ -3,7 +3,7 @@ import {
   formatLocation, groupFindings, priorityScore, severityPolicyCounts, sortFindings,
   type FindingFilters, type FindingGroupKey, type FindingSortKey, type SortDirection,
 } from "../findingModel";
-import { guidanceFor, SQL_PARAMETER_GUIDANCE } from "../remediation";
+import { guidanceFor, PASSWORD_HASH_EXAMPLE } from "../remediation";
 import { CONVERSATION_AI_SUBJECT, PROJECT_AI_SUBJECT, type AiAnswer, type AiFindingTask, type AiMode, type AiSectionKind,
   type FindingView, type HealthItem, type Severity, type WebviewMessage, type WorkspaceSnapshot } from "../types";
 
@@ -171,6 +171,7 @@ function renderScan(): void {
     if (scan.phase === "partial") detail += ". Expand scanner coverage for gaps.";
     if (scan.phase === "failed") detail += ". Run engine diagnostics and retry.";
     if (scan.findingsRefreshed) detail += " Includes later file scans.";
+    if (state.stalePaths.length) detail += " Source changed. Scan the project to refresh results.";
   }
   setText(byId("status-line"), lines[scan.phase]);
   setText(byId("status-detail"), detail);
@@ -334,12 +335,12 @@ function renderLatestFix(): void {
   const verification: Record<string, string> = {
     fixed: "Saved and verified. The target finding cleared.",
     "not-fixed": "Saved. The target finding is still reported.",
-    "verification-failed": "Saved. Verification reported a regression.",
+    "verification-failed": "Changes saved. Review the verification warning in Code Sentinel Output.",
     "finding-observed-after-undo": "Original source restored. The finding was observed again.",
     "finding-not-confirmed-after-undo": "Original source restored. The scanner did not confirm the finding.",
   };
   setText(byId("latest-fix-status"), update.path + " · " + update.ruleId + ". " +
-    (verification[update.verification] ?? "Applied but unverified. Review the scanner coverage and rescan."));
+    (verification[update.verification] ?? "Changes saved. Scanner comparison unavailable. Review coverage and scan again."));
   byId("undo-last-fix").hidden = !update.canUndo;
 }
 
@@ -451,7 +452,9 @@ function renderResults(): void {
   } else {
     const title = phase === "idle" ? "Run a project scan to see findings" :
       phase === "running" ? "Project scan in progress" : "No findings recorded";
-    const body = phase === "completed" || phase === "partial"
+    const body = state.stalePaths.length ? "Source changed. Scan the project again." :
+      phase === "partial" ? "Some checks could not finish. Review scanner coverage in Overview." :
+      phase === "completed"
       ? "Review scanner coverage to see which checks ran." : "Active-file results also appear in VS Code Problems.";
     empty.replaceChildren(element("h2", undefined, title), element("p", "detail-note", body),
       action("Open overview", () => selectTab("overview", true)));
@@ -566,7 +569,7 @@ function renderDetail(): void {
   const primary = element("div", "scan-actions");
   const manual = ai.mode === "off" || outdated || finding.suppression || !state.workspace.trusted;
   const suggest = action(proposal?.token ? "Review proposed fix" : manual
-    ? "Generate fix · built-in" : proposal ? "Regenerate" : "Generate fix", () => {
+    ? "View built-in guidance" : proposal ? "Regenerate" : "Generate fix", () => {
     if (proposal?.token) byId("proposal-title").focus();
     else if (manual) openDetailSection("manual-fix-guidance", "manual-fix-summary");
     else api.postMessage({ type: "generateAiFix", id: finding.id });
@@ -604,7 +607,7 @@ function renderDetail(): void {
   const steps = element("ol", "guidance-steps");
   steps.append(...guidance.steps.map((step) => element("li", undefined, step)));
   response.id = "manual-fix-guidance";
-  response.open = openPanels.has(response.id) || !!simulation || proposal?.phase === "manual";
+  response.open = openPanels.has(response.id) || !!simulation || proposal?.phase === "manual" || (!sameFinding && !!fixActions.childElementCount);
   const remediationTitle = element("summary", undefined, fixActions.childElementCount ? "Suggested fix and manual steps" : "Manual remediation");
   remediationTitle.id = "manual-fix-summary";
   response.appendChild(remediationTitle);
@@ -614,7 +617,13 @@ function renderDetail(): void {
   if (ai.mode === "off" || !ai.sourceContext) response.appendChild(element("p", "detail-note", ai.mode === "off"
     ? "AI is disabled. These are built-in recommendations." : "Source context is off. AI can explain manual changes using finding evidence only."));
   response.appendChild(steps);
+  if (/^B(?:303|324)$/.test(finding.ruleId)) {
+    response.appendChild(element("h4", "detail-section", "Built-in example for password storage"));
+    appendAnswerText(response, "\x60\x60\x60python\n" + PASSWORD_HASH_EXAMPLE + "\n\x60\x60\x60");
+    response.appendChild(element("p", "detail-note", "This changes the stored record format. Tune the cost for your environment and migrate existing records before switching callers."));
+  }
   const description = element("p", "detail-body", finding.message);
+  const generic = finding.message.startsWith("Bandit flagged this security pattern.");
   const location = element("p", "finding-location detail-note", formatLocation(finding));
 
   const technical = element("details", "disclosure");
@@ -630,10 +639,11 @@ function renderDetail(): void {
   const technicalTitle = element("summary", undefined, "Technical details");
   technicalTitle.id = "finding-technical-summary";
   technical.append(technicalTitle, meta);
+  if (generic) technical.appendChild(description);
   if (fix && (fix.status !== "available" || !finding.suppression && !outdated)) {
     technical.appendChild(element("p", "detail-note", fix.reason));
   }
-  const nodes: HTMLElement[] = [back, header, element("h2", "detail-title", findingTitle(finding)), description, location, primary];
+  const nodes: HTMLElement[] = [back, header, element("h2", "detail-title", findingTitle(finding)), ...(generic ? [] : [description]), location, primary];
   if (status) nodes.push(element("p", "detail-note", status));
   nodes.push(response);
   if (simulation && (!outdated || simulation.phase === "running")) {
@@ -645,13 +655,13 @@ function renderDetail(): void {
       const { before, after, added, removed, checks } = simulation.comparison;
       const summary = element("dl", "detail-meta");
       appendMeta(summary, "Original", plural(before.findings, "finding") + " across comparable checks");
-      appendMeta(summary, "Candidate", plural(after.findings, "finding") + " across comparable checks");
+      appendMeta(summary, "After", plural(after.findings, "finding") + " across comparable checks");
       appendMeta(summary, "Target at this line", !before.target ? "Original scan did not reproduce the target" :
-        after.target ? "Still reported in the candidate" : "No longer reported in the candidate");
+        after.target ? "Still reported after the change" : "No longer reported after the change");
       details.append(summary, element("p", "detail-note", "Single-file checks in isolation. Project-wide analysis and advisory lookups were outside this comparison. Deltas require complete checks with matching versions."));
       const coverage = element("ul", "coverage-list");
       for (const check of checks) {
-        coverage.appendChild(element("li", undefined, `${check.name} · original ${check.before.replaceAll("-", " ")} (${check.beforeFindings}) · candidate ${check.after.replaceAll("-", " ")} (${check.afterFindings})` +
+        coverage.appendChild(element("li", undefined, `${check.name} · original ${check.before.replaceAll("-", " ")} (${check.beforeFindings}) · after ${check.after.replaceAll("-", " ")} (${check.afterFindings})` +
           (check.comparable ? " · compared" : " · excluded from delta")));
       }
       details.appendChild(coverage);
@@ -685,9 +695,9 @@ function renderDetail(): void {
   }
   if (proposal) {
     const panel = element("section", "detail-section");
-    const heading = element("h3", undefined, proposal.token ? "AI fix proposal" :
+    const heading = element("h3", undefined, proposal.token ? "Suggested fix" :
       proposal.phase === "apply-failed" ? "Fix could not be applied" :
-        proposal.phase === "write-unconfirmed" ? "Editor state unconfirmed" : "AI remediation");
+        proposal.phase === "write-unconfirmed" ? "Editor state unconfirmed" : "Fix guidance");
     heading.id = "proposal-title";
     heading.tabIndex = -1;
     panel.appendChild(heading);
@@ -695,40 +705,53 @@ function renderDetail(): void {
     status.setAttribute("role", "status");
     panel.appendChild(status);
     if (proposal.coverage?.length) panel.appendChild(element("p", "detail-note", "Comparable scanners · " + proposal.coverage.join(", ")));
-    if (proposal.rationale) panel.appendChild(element("p", "detail-body", proposal.rationale));
+    if (proposal.rationale) appendAnswerText(panel, proposal.rationale);
+    if (/^B(?:303|324)$/.test(finding.ruleId)) panel.appendChild(element("p", "detail-note",
+      "For passwords, check salt generation and storage. Python scrypt returns bytes. Use .hex() for text storage. See the built-in example below."));
     const notes = element("details", "disclosure");
     notes.id = "proposal-notes";
     notes.open = openPanels.has(notes.id) || proposal.phase === "manual";
     if (proposal.manualCode) {
-      const code = element("pre", "manual-code", proposal.manualCode);
+      const code = element("textarea", "manual-code");
+      const previous = sameFinding && detail.querySelector<HTMLTextAreaElement>(".manual-code");
+      code.defaultValue = proposal.manualCode;
+      if (previous && previous.defaultValue === proposal.manualCode) code.value = previous.value;
+      code.setAttribute("aria-label", "Edit suggestion for manual review");
+      code.rows = Math.min(16, Math.max(4, code.value.split("\n").length + 1));
+      code.spellcheck = false;
       const copy = action("Copy for manual review", async () => {
         try {
-          await navigator.clipboard.writeText(code.textContent ?? "");
+          await navigator.clipboard.writeText(code.value);
           copy.textContent = "Copied";
         } catch { copy.textContent = "Select the text and press Ctrl+C"; }
       });
-      panel.append(code, copy);
+      panel.append(element("p", "detail-note", "Editable suggestion for manual review. Changes here stay in this panel."), code, copy);
     }
-    const notesTitle = element("summary", undefined, "Assumptions and limitations");
+    const notesTitle = element("summary", undefined, "Review notes");
     notesTitle.id = "proposal-notes-summary";
-    notes.append(notesTitle, element("p", "detail-note", "Simulation compares scanner findings. Test the code to confirm it still behaves as intended."));
+    notes.appendChild(notesTitle);
     for (const [title, entries] of [["Assumptions", proposal.assumptions], ["Limitations and side effects", proposal.limitations],
         ["Manual follow-up", proposal.followUp]] as const) {
-      if (!entries?.length) continue;
+      const useful = entries?.filter((entry) => entry.trim() && !/^(none|n\/a|null|no (assumptions|limitations|follow[- ]?up)( needed)?)\.?$|^\x60{3}\w*$/i.test(entry.trim()));
+      if (!useful?.length) continue;
       const list = element("ul", "guidance-steps");
-      list.append(...entries.map((entry) => element("li", undefined, entry)));
+      for (const entry of useful) {
+        const item = element("li");
+        appendAnswerText(item, entry);
+        list.appendChild(item);
+      }
       notes.append(element("h4", undefined, title), list);
     }
     if (proposal.token && !outdated && !finding.suppression) {
       const token = proposal.token;
       const controls = element("div", "scan-actions");
       for (const [type, label, enabled] of [
-        ["openAiFix", proposal.reviewed ? "Reopen diff" : "Preview exact diff", canChange],
-        ["editAiFix", "Edit proposal", canChange],
-        ["copyAiFix", "Copy suggested code", canChange],
+        ["openAiFix", proposal.reviewed ? "Review changes" : "Preview changes", canChange],
+        ["editAiFix", "Edit fix", canChange],
+        ["copyAiFix", "Copy code", canChange],
         ["reviewAiFix", "Discuss patch in Assistant", canChange && !ai.busy && ai.sourceContext],
         ["simulateAiFix", "Simulate fix", canSimulate],
-        ["applyAiFix", proposal.unverified ? "Apply unverified" : "Approve and apply",
+        ["applyAiFix", "Apply changes",
           canSimulate && (proposal.verified || proposal.unverified) && proposal.reviewed],
         ["discardAiFix", "Discard", canChange],
       ] as const) {
@@ -736,12 +759,19 @@ function renderDetail(): void {
           type === "applyAiFix" && enabled || type === "openAiFix" && !proposal.reviewed ? "primary" : "secondary");
         control.id = type;
         control.disabled = !enabled;
+        if (!enabled) control.title = type === "applyAiFix" && !proposal.reviewed ? "Preview changes before applying." :
+          type === "reviewAiFix" && !ai.sourceContext ? "Enable source context in Settings." :
+          !canChange || ai.busy ? "Wait for the current operation to finish." :
+          !canSimulate ? "Check engine setup in Overview." : proposal.message;
         controls.appendChild(control);
       }
       const regenerate = action("Regenerate", () => api.postMessage({ type: "generateAiFix", id: finding.id }));
       regenerate.id = "regenerate-ai-fix";
       regenerate.disabled = !canChange || ai.busy;
       controls.appendChild(regenerate);
+      if (proposal.reviewed && proposal.unverified && !proposal.coverage) {
+        panel.appendChild(element("p", "detail-note", "No completed comparison. Simulate the fix before applying if possible."));
+      }
       panel.appendChild(controls);
     }
     if (proposal.phase === "simulating" || proposal.phase === "generating") {
@@ -750,7 +780,7 @@ function renderDetail(): void {
       cancel.id = "cancel-ai-fix";
       panel.appendChild(cancel);
     }
-    if (proposal.token || proposal.followUp?.length || proposal.assumptions?.length || proposal.limitations?.length) panel.appendChild(notes);
+    if (notes.childElementCount > 1) panel.appendChild(notes);
     nodes.splice(nodes.indexOf(response), 0, panel);
   }
   if (finding.trace?.length) {
@@ -885,7 +915,7 @@ function evidenceGraph(finding: FindingView, trace: NonNullable<FindingView["tra
   });
   graph.append(summary, element("p", "detail-note", "Semantic analyzer" + (version ? " " + version : "") +
     " · " + severityLabels[finding.confidence] + " confidence. This inferred path covers supported code only. " +
-    "Runtime exploitability remains unverified."), path);
+    "Check that the input can reach this operation at runtime."), path);
   if (limited) graph.appendChild(element("p", "detail-note", "Scan coverage is incomplete. See Overview for gaps."));
   if (finding.related?.length) {
     const branch = element("section", "evidence-branch");
@@ -912,13 +942,13 @@ function evidenceGraph(finding: FindingView, trace: NonNullable<FindingView["tra
 
 const tasks: ReadonlyArray<readonly [AiFindingTask, string]> = [
   ["explain", "Explain this finding"], ["cause", "What causes this?"], ["impact", "What could be affected?"],
-  ["trace", "Explain the evidence path"], ["remediation", "What should I change?"], ["proposal", "Review a patch proposal"],
+  ["trace", "Explain the evidence path"], ["remediation", "What should I change?"], ["proposal", "Recommend a fix"],
 ];
 const sectionNames: Record<AiSectionKind, string> = {
   explanation: "Explanation", cause: "Cause", impact: "Impact", trace: "Evidence path",
   remediation: "Remediation", summary: "Project summary",
   answer: "Response",
-  "possible-risk": "Possible missed risk", "finding-assessment": "Possible false positive", "safer-alternative": "Safer alternative",
+  "possible-risk": "Risk", "finding-assessment": "Assessment", "safer-alternative": "Safer alternative",
 };
 
 function appendFindingAi(container: HTMLElement, finding: FindingView, result: AiAnswer | null, previous: string | undefined, outdated: boolean): void {
@@ -952,27 +982,44 @@ function appendFindingAi(container: HTMLElement, finding: FindingView, result: A
   }
 }
 
+function appendAnswerText(container: HTMLElement, text: string): void {
+  // Model output is always text, including HTML inside fenced examples.
+  const parts = text.split(/\x60{3}(?:[\w+-]+)?[ \t]*\r?\n([\s\S]*?)\x60{3}/g);
+  parts.forEach((part, index) => {
+    if (!part.trim()) return;
+    if (index % 2 === 0) {
+      container.appendChild(element("p", "detail-body answer-text", part.trim()));
+      return;
+    }
+    const code = element("pre", "answer-code", part.trimEnd());
+    code.tabIndex = 0;
+    const copy = action("Copy code", async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? "");
+        copy.textContent = "Copied";
+      } catch { copy.textContent = "Select the code and press Ctrl+C"; }
+    });
+    container.append(code, copy);
+  });
+}
+
 function appendAiAnswer(container: HTMLElement, answer: AiAnswer): void {
-  const attribution = answer.source === "deterministic" ? "Built-in guidance" :
-    answer.task === "second-opinion" ? "Unverified AI second opinion · " + answer.model :
-      "Unverified " + answer.source + " AI interpretation · " + answer.model;
-  container.append(element("p", "detail-body strong", attribution +
-    (answer.latencyMs === undefined ? "" : " · " + formatDuration(answer.latencyMs))),
-    element("p", "detail-note", answer.message));
+  const title = answer.source === "deterministic" ? "Built-in guidance" :
+    answer.task === "second-opinion" ? "AI code review" : answer.task === "conversation" ? "AI Assistant" : "Security analysis";
+  container.appendChild(element("p", "detail-body strong", title));
+  if (answer.model) container.appendChild(element("p", "detail-note",
+    (answer.source === "local" ? "Local" : "Cloud") + " · " + answer.model +
+    (answer.latencyMs === undefined ? "" : " · " + formatDuration(answer.latencyMs))));
+  if (answer.message) container.appendChild(element("p", "detail-note", answer.message));
   const used = new Set<string>();
   for (const section of answer.sections) {
-    container.append(element("h4", "detail-section", sectionNames[section.kind]), element("p", "detail-body", section.text),
-      element("p", "detail-note", "Evidence " + section.references.join(", ")));
+    if (section.kind !== "answer") container.appendChild(element("h4", "detail-section", sectionNames[section.kind]));
+    appendAnswerText(container, section.text);
     for (const ref of section.references) used.add(ref);
-  }
-  if (answer.task === "conversation" && answer.source !== "deterministic" &&
-      answer.evidence.some(({ label }) => label === "Built-in SQL parameter guidance")) {
-    container.append(element("h4", "detail-section", "Built-in SQL guidance"),
-      element("p", "detail-body", SQL_PARAMETER_GUIDANCE));
   }
   const list = element("ul", "reference-list");
   for (const reference of answer.evidence) {
-    if (used.has(reference.id)) list.appendChild(element("li", undefined, reference.id + " · " + reference.label));
+    if (reference.label && used.has(reference.id)) list.appendChild(element("li", undefined, reference.id + " · " + reference.label));
   }
   if (list.childElementCount) {
     const references = element("details", "disclosure");
@@ -993,6 +1040,8 @@ function renderAi(): void {
       modeLabels[ai.mode] + " AI" + modelLabel + ". " + ai.status);
   byId<HTMLButtonElement>("ai-summary").disabled = ai.busy || scan.finishedAt === null ||
     scan.phase === "failed" || state.stalePaths.length > 0;
+  byId("ai-summary").title = state.stalePaths.length ? "Scan the project again to refresh the summary." :
+    ai.busy ? "Wait for the current AI request." : "Summarize the latest project scan";
   byId("ai-summary").hidden = scan.finishedAt === null || scan.phase === "failed";
   byId("ai-cancel").hidden = !ai.busy;
   const answer = ai.projectResult?.subject === PROJECT_AI_SUBJECT && ai.projectResult.task === "summary" ? ai.projectResult : null;
@@ -1097,7 +1146,7 @@ function renderAssistant(): void {
   setText(byId("assistant-status"), ai.busy && !chatting ? "Another AI action is in progress." : assistant.status);
   setText(byId("assistant-shape"), assistant.shape ?? "");
   byId("assistant-shape-details").hidden = !assistant.shape;
-  byId("assistant-review-controls").hidden = !assistant.shape;
+  byId("assistant-review-controls").hidden = !assistant.shape || assistant.context === "finding";
   byId<HTMLButtonElement>("assistant-review").disabled = ai.busy || ai.mode === "off" || !workspace.trusted;
   for (const [id, context] of [["assistant-general", "general"], ["assistant-project", "project"],
     ["assistant-selection", "selection"]] as const) {
@@ -1115,7 +1164,7 @@ function renderAssistant(): void {
   if (lastAssistantContext && lastAssistantContext !== assistant.label) question.value = "";
   lastAssistantContext = assistant.label;
   byId<HTMLButtonElement>("assistant-send").disabled = ai.busy || !question.value.trim();
-  if (lastAssistantTurns === assistant.turns) return;
+  if (lastAssistantTurns === assistant.turns || JSON.stringify(lastAssistantTurns) === JSON.stringify(assistant.turns)) return;
   lastAssistantTurns = assistant.turns;
   const transcript = byId("assistant-turns");
   const follow = document.documentElement.scrollHeight - window.scrollY - innerHeight < 160 ||

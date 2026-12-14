@@ -22,6 +22,30 @@ export const SEVERITY_LABELS: Record<Severity, string> = {
 };
 
 const FINDING_TITLES = new Map([
+  ["B101", "Assertion used for a runtime check"],
+  ["B105", "Hardcoded password or secret"],
+  ["B106", "Hardcoded password argument"],
+  ["B107", "Hardcoded password default"],
+  ["B110", "Exception ignored without handling"],
+  ["B112", "Exception skipped without handling"],
+  ["B201", "Flask debug mode enabled"],
+  ["B301", "Unsafe object deserialization with pickle"],
+  ["B302", "Unsafe data deserialization with marshal"],
+  ["B303", "Weak hashing algorithm"],
+  ["B306", "Insecure temporary file creation"],
+  ["B307", "Dynamic expression evaluation with eval"],
+  ["B311", "Predictable random number generation"],
+  ["B324", "Weak cryptographic hash"],
+  ["B403", "Pickle import requires deserialization review"],
+  ["B404", "Subprocess import requires command review"],
+  ["B602", "Subprocess launched through a shell"],
+  ["B603", "Check the executable and command arguments"],
+  ["B604", "Shell execution enabled"],
+  ["B605", "Command executed through a shell"],
+  ["B606", "External program execution"],
+  ["B607", "Executable resolved from the search path"],
+  ["OG-python-yaml-unsafe-load", "Unsafe YAML loading"],
+  ["OG-python-tls-verification-disabled", "TLS certificate verification is disabled"],
   ["B501", "TLS certificate verification is disabled"],
   ["B323", "TLS context does not verify peer certificates"],
   ["B506", "Unsafe YAML loading"],
@@ -31,6 +55,7 @@ const FINDING_TITLES = new Map([
 ]);
 
 export function findingTitle(finding: Finding): string {
+  if (finding.ruleId.startsWith("GL-")) return "Possible exposed credential";
   return FINDING_TITLES.get(finding.ruleId) ?? (finding.ruleName
     ? finding.ruleName.replace(/_/g, " ") : finding.message);
 }
