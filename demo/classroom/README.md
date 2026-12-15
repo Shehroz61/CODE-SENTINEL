@@ -56,8 +56,11 @@ Choose a trusted copy and check **Overview → Tools and AI status**. For the ac
 The 0.8.1 classroom run recorded nine findings across eight static inputs with partial coverage. The 0.8.2 installed walkthrough recorded eight displayed rows and separately checked the TLS and YAML apply and undo paths. The unseen-code evaluation measured the scan modes on another corpus. Tool availability can change the results. The two built-in edits cleared their targets and were undone. The AI suggestions on SQL and command handling were simulated only. All nine files, including this guide, were restored in the test copy. See the [0.8.2 classroom evidence](https://github.com/Shehroz61/CODE-SENTINEL/blob/v0.8.2/docs/evidence/capability-0.8.2.md) and [unseen-code evaluation](https://github.com/Shehroz61/CODE-SENTINEL/blob/v0.8.2/docs/evidence/unseen-code-0.8.2.md).
 
 
-## 0.8.4 academic demonstration
+## 0.8.5 academic demonstration
 
 Start with Standard Scan. On a configured local service, Deep Hybrid can separately review the existing YAML and TLS findings in `loader.py` and `transport.py`. Open a reviewed finding and inspect **AI evidence review**. The independent AI mode is experimental. For a deterministic repair demonstration, preview and simulate the TLS fix, approve the exact diff, confirm the saved-file scanner result and Undo.
 
-[0.8.4 installation](../../INSTALL.md) | [Acceptance matrix](../../docs/evidence/0.8.4-closure.md)
+[0.8.5 installation](../../INSTALL.md) | [Acceptance matrix](../../docs/evidence/0.8.5-installed.md)
+
+
+Use the disposable classroom copy and never execute the sample applications. Show detection source and coverage before changing filters. Compare the saved result with the simulated result, export the report and undo in the same window. Use an installed local model only. The demonstration requires no cloud inference, live advisory query or registry download.

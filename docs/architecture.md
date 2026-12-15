@@ -45,12 +45,21 @@ Simulation compares supported checks on isolated copies. A supported edit still 
 3. A skipped or incomplete comparison cannot establish resolution. A write still requires valid Python syntax for AI edits, current source and explicit approval. The host checks saved bytes and rescans. Only a comparable result can confirm an AI repair. A built-in rescan checks the target rule.
 4. Undo uses the retained original bytes and requires the expected post-edit content. It expires after 30 minutes. Re-run the project scan to refresh cross-file evidence. Model output, simulation, saved-file evidence and functional tests answer different questions.
 
-## Protocol 1 in 0.8.2
+## Protocol 1 in 0.8.5
 
 The extension sends JSON-RPC 2.0 over the owned process's standard streams. Content-Length counts the UTF-8 body bytes. A blank line separates the header from the JSON payload. Requests correlate by ID. The client enforces deadlines and the engine can cancel worker activity. The process lifecycle ends with shutdown and exit.
 
-The initialize result names sentinel-engine and advertises protocolVersion 1 and engineVersion 0.8.2. The client checks scanFile, multiScanner, changeImpact, dependencyInventory, perFindingHistory, historyEvidence and patchSyntaxValidation. A compatible earlier companion retains its supported subset. Missing patchSyntaxValidation on 0.8.x fails compatibility.
+The initialize result names sentinel-engine and advertises protocolVersion 1 and engineVersion 0.8.5. The client checks scanFile, multiScanner, changeImpact, dependencyInventory, perFindingHistory, historyEvidence and patchSyntaxValidation. A compatible earlier companion retains its supported subset. Missing patchSyntaxValidation on 0.8.x fails compatibility.
 
 A scan.file request with profile all returns normalized findings and scanner status. With validateSyntax enabled it also reports syntaxValid. The syntaxOnly option checks a candidate without invoking scanners for a reviewed unverified edit. A known regression still blocks approval. The isolated original and candidate must have comparable versions and complete applicable checks for AI verification. The controller owns location selection and digest approval. guardedPersistence.ts stages exact bytes and verifies the replacement and reload. A competing write can still be lost between the last check and replacement. impact.file and history.project serve change impact and project history.
 
 See [engine handshake](../extension/src/engineClient.ts), [server dispatch](../engine/src/sentinel_engine/server.py), [AI proposal validation](../extension/src/aiFix.ts) and [managed Ollama lifecycle](../extension/src/ollamaLifecycle.ts).
+
+
+## Review and recovery in 0.8.5
+
+The controller scopes manual active-file scans to the selected mode. Automatic save scans keep conventional findings separate from independent AI results. Changing interpreters invalidates the old readiness state. A cancelled Ollama startup probe finishes cleanup before another caller retries.
+
+A built-in preview uses a read-only virtual document. Python validation checks the proposed file and, on failure, checks the saved file separately to report actionable line numbers. Editing invalidates review. The extension checks the saved bytes and applicable scanner evidence after approval. An incomplete comparison remains explicitly unverified. The in-memory undo snapshot ends with the session. Exported receipts can still be compared with a file after restart.
+
+[Release coverage](coverage-0.8.5.md) · [Installed evidence](evidence/0.8.5-installed.md)

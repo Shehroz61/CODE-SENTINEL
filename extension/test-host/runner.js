@@ -553,6 +553,13 @@ async function run() {
         assert.equal(initialFailureCount, before + 1, "the first scan should report one startup failure");
         const launches = outputLines.slice(outputBefore).filter((line) => line.includes("[interpreter] " + missing));
         assert.equal(launches.length, 1, "history should reuse the cached startup failure");
+        if (process.platform === "win32" && process.arch === "x64" && !vscode.env.remoteName) {
+          const prompts = notifications.warning.length;
+          const installed = await vscode.commands.executeCommand("codeSentinel.setupEngine");
+          assert.deepEqual(notifications.warning.slice(prompts), ["Set up Code Sentinel security tools?"],
+            "failed discovery must offer repair even after an earlier engine was ready");
+          assert.equal(installed, false, "declining repair must not report a successful installation");
+        }
       }
     } finally {
       await configuration.update("pythonPath", previous, vscode.ConfigurationTarget.Global);
@@ -1276,8 +1283,11 @@ async function run() {
 
         // 1. Rejection: the same preview with approval withheld changes nothing.
         const findingCount = sentinelDiagnostics(uri).length;
+        const dirty = vscode.workspace.textDocuments.filter(doc => doc.isUntitled && doc.isDirty);
         approveFixes = false;
         await runAction();
+        assert.deepEqual(vscode.workspace.textDocuments.filter(doc => doc.isUntitled && doc.isDirty), dirty,
+          "Rejected previews must not leave a Save As prompt");
         assert.equal(fs.readFileSync(fixture, "utf8"), original);
         assert.equal(sentinelDiagnostics(uri).length, findingCount);
         approveFixes = true;

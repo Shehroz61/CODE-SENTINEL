@@ -101,6 +101,18 @@ test("a stopped installation waits for authorization and concurrent requests sha
   assert.deepEqual(f.counts(), [1, 1, 1]);
 });
 
+test("an immediate retry waits for a cancelled caller's probe and starts a fresh one", async () => {
+  let probes = 0;
+  const f = rig({ probe: async () => { probes++; await wait(5); return ready; } });
+  const caller = new AbortController();
+  const first = assert.rejects(f.connect(setup, true, caller.signal), /cancelled/);
+  caller.abort();
+  const retry = f.connect();
+  await first;
+  assert.equal((await retry).kind, "ready");
+  assert.equal(probes, 2);
+});
+
 test("a live external server works without installation or permission and is never terminated", async () => {
   const f = rig({ discover: () => undefined, probe: async () => ready });
   assert.equal((await f.connect({ ...setup, autoStart: false })).managed, undefined);

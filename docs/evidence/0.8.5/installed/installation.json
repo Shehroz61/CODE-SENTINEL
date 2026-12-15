@@ -1,0 +1,41 @@
+{
+  "profile": "Default",
+  "extension": "0.8.5",
+  "engine": "0.8.5",
+  "protocol": 1,
+  "ping": {
+    "ok": true,
+    "framesRejected": 0
+  },
+  "verified_payload_entries": 33,
+  "settings_unchanged": true,
+  "model_manifests_unchanged": true,
+  "previous_engine_retained": true,
+  "scanners": [
+    {
+      "name": "bandit",
+      "version": "1.9.4",
+      "available": true
+    },
+    {
+      "name": "opengrep",
+      "version": null,
+      "available": true
+    },
+    {
+      "name": "gitleaks",
+      "version": null,
+      "available": true
+    },
+    {
+      "name": "pip-audit",
+      "version": "2.10.1",
+      "available": true
+    },
+    {
+      "name": "semantic",
+      "version": "8",
+      "available": true
+    }
+  ]
+}

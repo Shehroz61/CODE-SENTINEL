@@ -122,6 +122,7 @@ export interface ScanResult {
   evidence?: SemanticEvidence[];
   dependencyInventory?: unknown;
   syntaxValid?: boolean;
+  syntaxErrorLine?: number | null;
 }
 
 export interface DependencyManifestInventory {
@@ -403,6 +404,7 @@ export interface WorkspaceState {
   healthChecking: boolean;
   fixSimulation?: FixSimulationState;
   aiFix?: AiFixState;
+  fixBusy?: boolean;
   latestFix?: { path: string; ruleId: string; operation: "apply" | "undo"; verification: string; canUndo: boolean };
   changeImpactAvailable?: boolean;
   changeImpact?: ChangeImpactState;

@@ -184,7 +184,7 @@ function renderScan(): void {
   const modeSelect = byId<HTMLSelectElement>("scan-mode");
   const mode = modeSelect.value as ScanMode;
   modeSelect.disabled = busy;
-  const canScan = ready && (mode === "ai" || engineReady) && (mode === "standard" || !state.ai.busy);
+  const canScan = ready && !state.fixBusy && (mode === "ai" || engineReady) && (mode === "standard" || !state.ai.busy);
   const scanButton = byId<HTMLButtonElement>("scan-button");
   scanButton.disabled = busy || !canScan;
   const fileButton = byId<HTMLButtonElement>("scan-file");
@@ -329,12 +329,12 @@ function renderEngineSetup(): void {
     const auditOff = name === "pip-audit" && status === "ready" && detail === "Advisory lookups are off.";
     const item = row(label, auditOff ? "Lookups off" : states[status],
       auditOff ? "Installed. Online advisory lookups are optional." : status === "ready" ? null : detail);
-    const olderEngine = name === "engine" && status === "ready" && /^0\.8\.[0-3]$/.test(component.version ?? "");
+    const olderEngine = name === "engine" && status === "ready" && /^0\.8\.[0-4]$/.test(component.version ?? "");
     if (olderEngine) item.appendChild(element("p", "status-detail", customConfigured
       ? component.version + " is compatible. After updating, select Use automatic discovery to switch from the configured interpreter."
       : component.version + " is compatible. You can install the matching engine here."));
     if (canInstall && component.source !== "explicit" && (olderEngine || status === "missing" || status === "failed")) {
-      const repair = action(olderEngine ? "Update engine to 0.8.4" : (status === "missing" ? "Set up " : "Repair ") + label,
+      const repair = action(olderEngine ? "Update engine to 0.8.5" : (status === "missing" ? "Set up " : "Repair ") + label,
         () => api.postMessage({ type: "repairComponent", name }), "link");
       repair.id = "setup-" + name;
       repair.disabled = busyState;
@@ -565,7 +565,7 @@ function renderDetail(): void {
   const impact = state.changeImpact?.id === finding.id ? state.changeImpact : undefined;
   const proposal = state.aiFix?.id === finding.id ? state.aiFix : undefined;
   const proposalBusy = proposal?.phase === "generating" || proposal?.phase === "simulating" || proposal?.phase === "applying";
-  const canChange = state.workspace.trusted && state.scan.phase !== "running" && state.fileScan?.phase !== "running" &&
+  const canChange = state.workspace.trusted && !state.fixBusy && state.scan.phase !== "running" && state.scan.aiScan?.phase !== "running" && state.fileScan?.phase !== "running" &&
     state.fixSimulation?.phase !== "running" && state.changeImpact?.phase !== "running" && !proposalBusy;
   const canSimulate = canChange && state.engineSetup.phase === "ready" && !state.healthChecking;
   const showImpact = finding.path.toLowerCase().endsWith(".py") && state.changeImpactAvailable;
@@ -796,6 +796,14 @@ function renderDetail(): void {
         panel.appendChild(element("p", "detail-note", "No completed comparison. Simulate the fix before applying if possible."));
       }
       panel.appendChild(controls);
+      const apply = controls.querySelector<HTMLButtonElement>("#applyAiFix");
+      if (apply?.disabled) {
+        const reason = element("p", "detail-note", "Apply unavailable. " + apply.title);
+        reason.id = "apply-reason";
+        reason.setAttribute("role", "status");
+        apply.setAttribute("aria-describedby", reason.id);
+        panel.appendChild(reason);
+      }
     }
     if (proposal.phase === "simulating" || proposal.phase === "generating") {
       const cancel = action(proposal.phase === "simulating" ? "Cancel simulation" : "Cancel generation",
@@ -1345,9 +1353,8 @@ byId("scan-mode").addEventListener("change", renderScan);
 for (const [id, scope] of [["scan-button", "project"], ["scan-file", "active"], ["scan-selected", "selected"]] as const) {
   byId(id).addEventListener("click", () => {
     const mode = byId<HTMLSelectElement>("scan-mode").value as ScanMode;
-    if (mode === "standard" && scope !== "selected" &&
-        (scope === "project" || (state?.scan.mode ?? "standard") === "standard")) {
-      api.postMessage({ type: scope === "project" ? "scanProject" : "scanActiveFile" });
+    if (mode === "standard" && scope === "project") {
+      api.postMessage({ type: "scanProject" });
     } else {
       api.postMessage({ type: "runSecurityScan", mode, scope });
     }

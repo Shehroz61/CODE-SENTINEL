@@ -161,7 +161,7 @@ type ReadyOllama = Extract<OllamaProbe, { kind: "ready" }> & { managed?: Managed
 
 export class OllamaLifecycle {
   private owner: OwnedProcess | undefined;
-  private starting: { target: string; mayStart: boolean; abort: AbortController; result: Promise<ReadyOllama> } | undefined;
+  private starting: { target: string; mayStart: boolean; abort: AbortController; signal: AbortSignal; result: Promise<ReadyOllama> } | undefined;
   private lastFailure: { base: string; time: number } | undefined;
   private disposed = false;
   private setupKey = "";
@@ -201,10 +201,11 @@ export class OllamaLifecycle {
       const result = this.connect(target, setup, mayStart, combined).finally(() => {
         if (this.starting?.abort === abort) this.starting = undefined;
       });
-      this.starting = { target: target.base, mayStart, abort, result };
+      this.starting = { target: target.base, mayStart, abort, signal: combined, result };
       return result;
     }
-    if (this.starting.target === target.base && !this.starting.abort.signal.aborted) {
+    // A caller can cancel startup independently of stop(). Let that probe unwind before retrying.
+    if (this.starting.target === target.base && !this.starting.signal.aborted) {
       if (!mayStart || this.starting.mayStart) return this.starting.result;
       try { return await this.starting.result; }
       catch { return this.ready(target, setup, mayStart, signal); }
@@ -309,7 +310,7 @@ export class OllamaLifecycle {
         if (probe.kind === "warming") return fail("unreachable", "Ollama started outside this window. Recheck when its model list is ready.");
         rejectOccupied(probe);
         if (!await this.deps.verifyBinary(binary) || this.deps.discover(setup) !== binary) {
-          return fail("failed", "The selected executable needs a valid Ollama Inc. signature. Install the official Ollama build.");
+          return fail("failed", "Could not verify the Ollama Inc. signature or executable path. Recheck and retry. If this persists, select the official Ollama build.");
         }
         wait.throwIfAborted();
         const env = launchEnvironment(base, setup, process.env);

@@ -1,0 +1,43 @@
+{"check":"installed workbench","result":{"version":"1.150.0","release":"0.8.5","width":297,"aiDefault":"auto","dependencyConsent":false},"at":"2026-12-15T04:15:56.853Z"}
+{"check":"received","result":{"type":"ready"},"at":"2026-12-15T04:15:56.916Z"}
+{"check":"controlled loopback only","result":true,"at":"2026-12-15T04:15:59.080Z"}
+{"check":"click","result":"#tab-settings","at":"2026-12-15T04:15:59.084Z"}
+{"check":"received","result":{"type":"refreshAiModels"},"at":"2026-12-15T04:15:59.103Z"}
+{"check":"click","result":"#ai-refresh","at":"2026-12-15T04:15:59.105Z"}
+{"check":"dialog","result":{"labels":"Trust until the service changes|Cancel","choice":"Cancel"},"at":"2026-12-15T04:15:59.526Z"}
+{"check":"received","result":{"type":"refreshAiModels"},"at":"2026-12-15T04:15:59.768Z"}
+{"check":"click","result":"#ai-refresh","at":"2026-12-15T04:15:59.771Z"}
+{"check":"dialog","result":{"labels":"Trust until the service changes|Cancel","choice":"Trust until the service changes"},"at":"2026-12-15T04:16:00.197Z"}
+{"check":"local list after refresh","result":1,"at":"2026-12-15T04:16:00.623Z"}
+{"check":"received","result":{"type":"testAi"},"at":"2026-12-15T04:16:00.638Z"}
+{"check":"click","result":"#ai-test","at":"2026-12-15T04:16:00.640Z"}
+{"check":"connection test","result":{"lists":2,"status":"Endpoint reachable · local-review"},"at":"2026-12-15T04:16:01.466Z"}
+{"check":"click","result":"#tab-overview","at":"2026-12-15T04:16:01.762Z"}
+{"check":"scan mode enabled","result":{"label":"review file","waitMs":1},"at":"2026-12-15T04:16:01.764Z"}
+{"check":"click","result":"#scan-file","at":"2026-12-15T04:16:01.770Z"}
+{"check":"received","result":{"type":"runSecurityScan"},"at":"2026-12-15T04:16:01.800Z"}
+{"check":"review file","result":{"phase":"completed","mode":"standard","counts":{"discovered":1,"processed":1,"scanned":1,"skipped":0,"failed":0},"ms":815,"scanners":[{"name":"bandit","available":true,"counts":{"complete":1}},{"name":"opengrep","available":true,"counts":{"complete":1}},{"name":"gitleaks","available":true,"counts":{"complete":1}},{"name":"pip-audit","available":true,"counts":{"not-applicable":1}},{"name":"semantic","available":true,"counts":{"complete":1}}],"findings":[{"path":"loader.py","line":5,"ruleId":"B506"},{"path":"loader.py","line":5,"ruleId":"OG-python-yaml-unsafe-load"}],"displayed":"Standard Scan · Project scan complete","displayedAi":""},"at":"2026-12-15T04:16:02.808Z"}
+{"check":"click","result":"#tab-findings","at":"2026-12-15T04:16:02.820Z"}
+{"check":"click","result":".finding-row","at":"2026-12-15T04:16:02.846Z"}
+{"check":"received","result":{"type":"generateAiFix"},"at":"2026-12-15T04:16:03.102Z"}
+{"check":"click","result":"#generate-ai-fix","at":"2026-12-15T04:16:03.130Z"}
+{"check":"dialog","result":{"labels":"Trust until the service changes|Cancel","choice":"Trust until the service changes"},"at":"2026-12-15T04:16:03.542Z"}
+{"check":"structured","result":{"phase":"candidate","token":true},"at":"2026-12-15T04:16:04.381Z"}
+{"check":"click","result":"#proposal-notes-summary","at":"2026-12-15T04:16:04.383Z"}
+{"check":"assumptions limitations followup","result":true,"at":"2026-12-15T04:16:04.390Z"}
+{"check":"seed written before any clipboard read","result":true,"at":"2026-12-15T04:16:04.775Z"}
+{"check":"expired token preserved test marker","result":true,"at":"2026-12-15T04:16:04.787Z"}
+{"check":"copyAiFix handler","result":{"length":34,"systemClipboard":true},"at":"2026-12-15T04:16:04.796Z"}
+{"check":"received","result":{"type":"copyAiFix","matchingToken":true},"at":"2026-12-15T04:16:04.804Z"}
+{"check":"click","result":"#copyAiFix","at":"2026-12-15T04:16:04.806Z"}
+{"check":"copyAiFix","result":{"length":34,"systemClipboard":true},"at":"2026-12-15T04:16:05.527Z"}
+{"check":"click","result":"#proposal-notes .answer-code + button","at":"2026-12-15T04:16:05.535Z"}
+{"check":"copied #proposal-notes .answer-code + button","result":{"length":23,"systemClipboard":true},"at":"2026-12-15T04:16:05.542Z"}
+{"check":"received","result":{"type":"generateAiFix"},"at":"2026-12-15T04:16:05.547Z"}
+{"check":"click","result":"#regenerate-ai-fix","at":"2026-12-15T04:16:05.563Z"}
+{"check":"unstructured","result":{"phase":"manual","token":false,"reason":"Manual review. The JSON fields do not match the requested edit and explanation format."},"at":"2026-12-15T04:16:06.786Z"}
+{"check":"click","result":".manual-code + button","at":"2026-12-15T04:16:06.797Z"}
+{"check":"copied .manual-code + button","result":{"length":37,"systemClipboard":true},"at":"2026-12-15T04:16:06.803Z"}
+{"check":"manual source unchanged","result":true,"at":"2026-12-15T04:16:06.806Z"}
+{"check":"synthetic clipboard cleared","result":true,"at":"2026-12-15T04:16:06.809Z"}
+{"check":"finished","result":true,"at":"2026-12-15T04:16:06.811Z"}

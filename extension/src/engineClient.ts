@@ -57,7 +57,7 @@ export interface InitializeResult {
   scanners?: Array<{ name?: unknown; version?: unknown }>;
 }
 
-export const ENGINE_RELEASE = "0.8.4";
+export const ENGINE_RELEASE = "0.8.5";
 const STARTUP_TIMEOUT_MS = 8_000;
 /** 0.2.0 predates the package version field and advertised semantic scanner 3. */
 export function compatibleEngineVersion(result: InitializeResult): string | null {

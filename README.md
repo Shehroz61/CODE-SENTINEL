@@ -6,11 +6,11 @@ BSCS, Fifth Semester · Regular 2024–2028
 
 Submitted to **Sir Farooq Javed** for the demonstration on **15 December 2026**.
 
-[0.8.4 release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.4) · [Acceptance](docs/evidence/0.8.4-closure.md) · [Install](INSTALL.md) · [Classroom walkthrough](demo/classroom/README.md) · [Source map](docs/source-map.md) · [Evaluation](docs/evidence/unseen-code-0.8.2.md)
+[0.8.5 release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.5) · [Acceptance](docs/evidence/0.8.5-installed.md) · [Install](INSTALL.md) · [Classroom walkthrough](demo/classroom/README.md) · [Source map](docs/source-map.md) · [Evaluation](docs/evidence/unseen-code-0.8.2.md)
 
 CODE SENTINEL helps developers and students investigate Python security issues inside VS Code. It combines scanner observations with an original bounded semantic analyzer, so students can follow how input reaches a sensitive operation, compare the evidence and review a proposed correction. Scans read project files as data.
 
-Install the checksum-verified 0.8.4 release. Use an isolated VS Code profile for classroom exercises if you want to keep your everyday project state separate. The [published 0.8.2 release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.2) remains available. The [0.8.1 classroom build](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.1-classroom) is available as a fallback. [Installation](INSTALL.md)
+Install the checksum-verified 0.8.5 release. Use an isolated VS Code profile for classroom exercises if you want to keep your everyday project state separate. The [published 0.8.2 release](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.2) remains available. The [0.8.1 classroom build](https://github.com/Shehroz61/CODE-SENTINEL/releases/tag/v0.8.1-classroom) is available as a fallback. [Installation](INSTALL.md)
 
 ## Scan modes
 
@@ -39,9 +39,19 @@ Install the checksum-verified 0.8.4 release. Use an isolated VS Code profile for
 | Remediation and recovery | Built-in and AI guidance support diff review, isolated simulation, explicitly approved single-file edits, saved-file checks and guarded undo. |
 | Research | Mutation Lab generates labeled Python variations and measures detection and localization with separate coverage and recall denominators. |
 
-[Installed screenshots](docs/evidence/screenshots-0.8.4/README.md) · [Architecture](docs/architecture.md) · [User guide](docs/user-guide.md) · [Opengrep inventory](docs/opengrep-0.8.2.md) · [Bandit inventory](docs/bandit-0.8.2.md) · [Third-party attribution](docs/third-party.md)
+[Installed screenshots](docs/evidence/screenshots-0.8.5/README.md) · [Architecture](docs/architecture.md) · [User guide](docs/user-guide.md) · [Opengrep inventory](docs/opengrep-0.8.2.md) · [Bandit inventory](docs/bandit-0.8.2.md) · [Third-party attribution](docs/third-party.md)
 
 ## Evaluation
+
+### 0.8.5 installed acceptance
+
+The Windows installation passed the supported local checks. The extension and engine both reported 0.8.5. Four built-in fixes and a reviewer-edited local YAML suggestion were saved, checked and undone. Invalid Python now shows a line-specific explanation before approval. A separate edit without a completed comparison retained its unverified status.
+
+The [action matrix](docs/evidence/0.8.5-installed-actions.csv) records 331 passes, eight qualified entries, 11 inapplicable entries and two excluded live-service checks. Entries overlap. Cloud inference, live advisory lookups and live model downloads remain unverified. Independent AI remains experimental.
+
+[Installed results](docs/evidence/0.8.5-installed.md) · [Coverage](docs/coverage-0.8.5.md) · [Gate review](docs/evidence/0.8.5-gates.csv) · [Download the evidence archive](https://github.com/Shehroz61/CODE-SENTINEL/releases/download/v0.8.5/Code-Sentinel-0.8.5-Installed-Acceptance.zip)
+
+### Historical evidence
 
 [0.8.4 acceptance and model measurements](docs/evidence/0.8.4-closure.md)
 
@@ -68,4 +78,4 @@ The 0.8.2 extension suite passed 209 tests. The engine, scanner and Mutation Lab
 | Anus Javed | S102 | AI assistance, secure remediation, simulation and recovery |
 | Burhan Faisal | S044 | Semantic analysis, change impact and research evaluation |
 
-The assignments follow the existing academic handovers. [Academic changes summary](docs/academic-changes-0.8.4.md)
+The assignments follow the existing academic handovers. [Academic changes summary](docs/academic-changes-0.8.5.md)

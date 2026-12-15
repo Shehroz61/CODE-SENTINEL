@@ -35,6 +35,9 @@ def test_optional_patch_syntax_validation_compiles_without_running(workspace, mo
         assert harness.response_for(harness.send("scan.file", params))["result"]["syntaxValid"] is True
         target.write_text("return 1\n", encoding="utf-8")
         assert harness.response_for(harness.send("scan.file", params))["result"]["syntaxValid"] is False
+        target.write_text("# header\ncd 'private example'\n", encoding="utf-8")
+        result = harness.response_for(harness.send("scan.file", {**params, "syntaxOnly": True}))["result"]
+        assert result == {"path": target.name, "syntaxValid": False, "syntaxErrorLine": 2}
     finally:
         harness.close()
 

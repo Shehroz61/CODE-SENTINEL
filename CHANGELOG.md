@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.5 · 15 December 2026
+
+- Show line-specific Python syntax errors before approval. Keep built-in previews read-only.
+- Keep active-file scans in the selected mode and prevent automatic save checks from mixing scanner observations into independent AI results.
+- Clear stale readiness after an interpreter change and retry cancelled local provider checks safely.
+- Verify native Windows copy operations, saved-file repair, undo, reports and recovery in the installed extension.
+
+[Installed acceptance](docs/evidence/0.8.5-installed.md) · [Academic changes](docs/academic-changes-0.8.5.md)
+
 ## 0.8.4 academic release
 
 - Separate Hybrid evidence reviews and experimental independent AI coverage.

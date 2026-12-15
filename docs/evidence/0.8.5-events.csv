@@ -1,0 +1,253 @@
+﻿Source,Line,Enclosing method (heuristic),Call or listener
+extension/media/workspace.css,246,,@media (max-width: 304px) {
+extension/media/workspace.css,250,,@media (max-width: 219px) {
+extension/media/workspace.css,254,,@media (max-width: 679px) {
+extension/media/workspace.css,257,,@media (min-width: 680px) {
+extension/src/aiController.ts,299,authorizeExternal,const approved = await vscode.window.showWarningMessage(
+extension/src/aiController.ts,397,ollamaAction,const choice = await vscode.window.showInformationMessage(
+extension/src/aiController.ts,409,ollamaAction,const [picked] = await vscode.window.showOpenDialog({
+extension/src/aiController.ts,420,ollamaAction,const approved = settings.ollamaAutoStart || await vscode.window.showInformationMessage(
+extension/src/aiController.ts,507,manageOllamaModel,"if (action === ""test"" && !signal.aborted) void vscode.window.showInformationMessage(""CODE SENTINEL: "" + message);"
+extension/src/aiController.ts,522,approveModelChange,"return await vscode.window.showWarningMessage(""Remove "" + selected + "" from the Ollama model store?"","
+extension/src/aiController.ts,529,approveModelChange,const pick = await vscode.window.showQuickPick(available.map((model) => ({
+extension/src/aiController.ts,533,approveModelChange,"const approved = await vscode.window.showInformationMessage(""Download "" + pick.label + "" from the Ollama registry?"","
+extension/src/aiController.ts,586,editEndpoint,const endpoint = await vscode.window.showInputBox({
+extension/src/aiController.ts,608,manageKey,"void vscode.window.showInformationMessage(""CODE SENTINEL: Select an OpenAI-compatible AI endpoint before managing its API key."");"
+extension/src/aiController.ts,611,manageKey,"const action = await vscode.window.showQuickPick([""Store API key"", ""Remove stored key""], {"
+extension/src/aiController.ts,617,manageKey,const key = await vscode.window.showInputBox({
+extension/src/aiController.ts,625,manageKey,"void vscode.window.showInformationMessage(""CODE SENTINEL: The endpoint's stored key was updated."");"
+extension/src/aiController.ts,627,manageKey,"void vscode.window.showWarningMessage(""CODE SENTINEL: "" + safeError(error));"
+extension/src/aiController.ts,657,check,"const model = await vscode.window.showQuickPick(models.map(({ name, bytes }) => ({"
+extension/src/aiController.ts,670,check,"void vscode.window.showWarningMessage(""CODE SENTINEL: "" + status);"
+extension/src/aiController.ts,676,check,"if (showNotification) void vscode.window.showInformationMessage(""CODE SENTINEL: "" + status);"
+extension/src/aiController.ts,714,authorize,const answer = await vscode.window.showWarningMessage(
+extension/src/aiProvider.ts,168,requestJson,"parent.addEventListener(""abort"", cancel, { once: true });"
+extension/src/engineInstall.ts,63,runSetupProcess,"signal.addEventListener(""abort"", stop, { once: true });"
+extension/src/fixSimulation.ts,195,compareFixInIsolation,"signal.addEventListener(""abort"", cancel, { once: true });"
+extension/src/ollamaLifecycle.ts,127,done,"signal.addEventListener(""abort"", done, { once: true });"
+extension/src/webview/html.ts,75,renderWorkspaceHtml,"<summary id=""readiness-summary"">Tools and AI status</summary>"
+extension/src/webview/html.ts,82,renderWorkspaceHtml,<summary>Tool settings and diagnostics</summary>
+extension/src/webview/html.ts,135,renderWorkspaceHtml,"<summary id=""coverage-summary"">Scanner coverage map</summary>"
+extension/src/webview/html.ts,140,renderWorkspaceHtml,"<summary id=""dependency-inventory-label"">Dependency inventory</summary>"
+extension/src/webview/html.ts,181,renderWorkspaceHtml,"<summary>Sort, group and filter</summary>"
+extension/src/webview/html.ts,267,renderWorkspaceHtml,<summary>Preview redacted syntax</summary>
+extension/src/webview/html.ts,329,renderWorkspaceHtml,<summary>Ollama startup settings</summary>
+extension/src/webview/html.ts,351,renderWorkspaceHtml,<summary>Privacy and source context</summary>
+extension/src/webview/main.ts,10,acquireVsCodeApi,declare function acquireVsCodeApi(): { postMessage(message: WebviewMessage): void };
+extension/src/webview/main.ts,61,action,"function action(label: string, run: () => void, style = ""secondary""): HTMLButtonElement {"
+extension/src/webview/main.ts,64,action,"button.addEventListener(""click"", run);"
+extension/src/webview/main.ts,88,stale,"window.addEventListener(""message"", (event: MessageEvent) => {"
+extension/src/webview/main.ts,337,row,"const repair = action(olderEngine ? ""Update engine to 0.8.5"" : (status === ""missing"" ? ""Set up "" : ""Repair "") + label,"
+extension/src/webview/main.ts,338,row,"() => api.postMessage({ type: ""repairComponent"", name }), ""link"");"
+extension/src/webview/main.ts,463,setText,"empty.replaceChildren(element(""h2"", undefined, ""No findings match""), action(""Clear filters"", clearFilters));"
+extension/src/webview/main.ts,466,setText,"action(""Show suppressed findings"", () => {"
+extension/src/webview/main.ts,480,setText,"action(""Open overview"", () => selectTab(""overview"", true)));"
+extension/src/webview/main.ts,499,findingRow,"const row = action("""", () => {"
+extension/src/webview/main.ts,587,renderDetail,"const back = action(""Back to findings"", closeDetail, ""link"");"
+extension/src/webview/main.ts,589,renderDetail,"const source = action(""Open source"", () => api.postMessage({ type: ""openFinding"", id: finding.id }));"
+extension/src/webview/main.ts,593,renderDetail,"const suggest = action(proposal?.token ? ""Review proposed fix"" : manual"
+extension/src/webview/main.ts,597,renderDetail,"else api.postMessage({ type: ""generateAiFix"", id: finding.id });"
+extension/src/webview/main.ts,601,renderDetail,"const explain = action(""Explain finding"", () => openDetailSection(""finding-assistance"", ""finding-explanation-summary""));"
+extension/src/webview/main.ts,605,renderDetail,"const settings = action(ai.mode === ""off"" ? ""Enable AI in Settings"" : ""AI and source permissions"", () => {"
+extension/src/webview/main.ts,615,renderDetail,"const preview = action(""Preview built-in fix"", () => api.postMessage({ type: ""previewFix"", id: finding.id }), ""primary"");"
+extension/src/webview/main.ts,618,renderDetail,"const simulate = action(""Simulate built-in fix"", () => api.postMessage({ type: ""simulateFix"", id: finding.id }));"
+extension/src/webview/main.ts,704,appendMeta,"result.appendChild(action(""Review potential change impact"", () => {"
+extension/src/webview/main.ts,713,appendMeta,"const cancel = action(""Cancel simulation"", () => api.postMessage({ type: ""cancelFixSimulation"" }));"
+extension/src/webview/main.ts,745,appendMeta,"const copy = action(""Copy for manual review"", async () => {"
+extension/src/webview/main.ts,781,appendMeta,"const control = action(label, () => api.postMessage({ type, token }),"
+extension/src/webview/main.ts,791,appendMeta,"const regenerate = action(""Regenerate"", () => api.postMessage({ type: ""generateAiFix"", id: finding.id }));"
+extension/src/webview/main.ts,809,appendMeta,"const cancel = action(proposal.phase === ""simulating"" ? ""Cancel simulation"" : ""Cancel generation"","
+extension/src/webview/main.ts,810,appendMeta,"() => api.postMessage({ type: ""cancelFixSimulation"" }));"
+extension/src/webview/main.ts,835,appendMeta,"const check = action(""Check local import relationships"", () => api.postMessage({ type: ""inspectChangeImpact"", id: finding.id }));"
+extension/src/webview/main.ts,855,appendMeta,"const link = action(edge.path + "":"" + edge.line, () => api.postMessage({ type: ""openImpactLocation"", id: finding.id, index }), ""link"");"
+extension/src/webview/main.ts,860,appendMeta,"const call = action(site.function + ""() · line "" + site.line,"
+extension/src/webview/main.ts,861,appendMeta,"() => api.postMessage({ type: ""openImpactLocation"", id: finding.id, index, caller }), ""link"");"
+extension/src/webview/main.ts,873,appendMeta,"const cancel = action(""Cancel change impact check"", () => api.postMessage({ type: ""cancelChangeImpact"" }));"
+extension/src/webview/main.ts,890,appendFindingAi,"const discuss = action(""Discuss with Assistant"", () => {"
+extension/src/webview/main.ts,891,appendFindingAi,"api.postMessage({ type: ""assistantFinding"", id: finding.id });"
+extension/src/webview/main.ts,898,appendFindingAi,"const suppression = action(finding.suppression ? ""Restore finding"" : ""Suppress finding"","
+extension/src/webview/main.ts,899,appendFindingAi,"() => api.postMessage({ type: ""toggleSuppression"", id: finding.id }), ""link"");"
+extension/src/webview/main.ts,945,evidenceGraph,"const button = action(step.path + "":"" + step.line,"
+extension/src/webview/main.ts,946,evidenceGraph,"() => api.postMessage({ type: ""openTraceStep"", id: finding.id, index }), ""link"");"
+extension/src/webview/main.ts,963,evidenceGraph,"const button = action(observation.path + "":"" + observation.line,"
+extension/src/webview/main.ts,964,evidenceGraph,"() => api.postMessage({ type: ""openRelatedObservation"", id: finding.id, index }), ""link"");"
+extension/src/webview/main.ts,1001,appendFindingAi,"const ask = action(ai.mode === ""off"" ? ""Show guidance"" : ""Ask"", () => {"
+extension/src/webview/main.ts,1002,appendFindingAi,"api.postMessage({ type: ""askAi"", id: finding.id, task: select.value as AiFindingTask });"
+extension/src/webview/main.ts,1010,appendFindingAi,"const cancel = action(""Cancel request"", () => api.postMessage({ type: ""cancelAi"" }));"
+extension/src/webview/main.ts,1019,appendFindingAi,"container.appendChild(action(""Preview supported edit"", () => api.postMessage({ type: ""previewFix"", id: finding.id })));"
+extension/src/webview/main.ts,1035,appendAnswerText,"const copy = action(""Copy code"", async () => {"
+extension/src/webview/main.ts,1287,healthRow,"row.appendChild(action(labels[type], () => api.postMessage({ type })));"
+extension/src/webview/main.ts,1350,byId,"byId(id).addEventListener(""click"", () => api.postMessage(message));"
+extension/src/webview/main.ts,1352,byId,"byId(""scan-mode"").addEventListener(""change"", renderScan);"
+extension/src/webview/main.ts,1354,byId,"byId(id).addEventListener(""click"", () => {"
+extension/src/webview/main.ts,1357,byId,"api.postMessage({ type: ""scanProject"" });"
+extension/src/webview/main.ts,1359,byId,"api.postMessage({ type: ""runSecurityScan"", mode, scope });"
+extension/src/webview/main.ts,1370,byId,"byId(""banner-action"").addEventListener(""click"", () => showReadiness(true));"
+extension/src/webview/main.ts,1371,byId,"byId(""engine-install-steps"").addEventListener(""toggle"", renderHealth);"
+extension/src/webview/main.ts,1372,byId,"byId(""readiness-details"").addEventListener(""toggle"", renderHealth);"
+extension/src/webview/main.ts,1373,byId,"byId(""readiness-ai"").addEventListener(""click"", () => selectTab(""settings"", true));"
+extension/src/webview/main.ts,1375,byId,"byId(""view-findings"").addEventListener(""click"", () => selectTab(""findings"", true));"
+extension/src/webview/main.ts,1376,byId,"byId(""open-assistant"").addEventListener(""click"", () => selectTab(""assistant"", true));"
+extension/src/webview/main.ts,1377,byId,"byId(""engine-guide"").addEventListener(""click"", () => showReadiness(false));"
+extension/src/webview/main.ts,1378,byId,"byId(""ai-setup"").addEventListener(""click"", () => selectTab(""settings"", true));"
+extension/src/webview/main.ts,1380,byId,"question.addEventListener(""input"", renderAssistant);"
+extension/src/webview/main.ts,1381,byId,"question.addEventListener(""keydown"", (event) => {"
+extension/src/webview/main.ts,1387,byId,"byId(""assistant-form"").addEventListener(""submit"", (event) => {"
+extension/src/webview/main.ts,1390,byId,"api.postMessage({ type: ""assistantAsk"", question: question.value });"
+extension/src/webview/main.ts,1396,byId,"byId(id).addEventListener(""click"", () => {"
+extension/src/webview/main.ts,1398,byId,api.postMessage({ type });
+extension/src/webview/main.ts,1403,byId,"suppressed.addEventListener(""change"", () => {"
+extension/src/webview/main.ts,1408,changeFilters,"search.addEventListener(""input"", () => {"
+extension/src/webview/main.ts,1413,changeFilters,"chip.addEventListener(""click"", () => {"
+extension/src/webview/main.ts,1424,selectOnChange,"select.addEventListener(""change"", () => handle(select.value));"
+extension/src/webview/main.ts,1433,changeFilters,"selectOnChange(""workspace-select"", (id) => api.postMessage({ type: ""selectWorkspace"", id }));"
+extension/src/webview/main.ts,1434,changeFilters,"selectOnChange(""ai-mode"", (mode) => api.postMessage({ type: ""setAiMode"", mode: mode as AiMode }));"
+extension/src/webview/main.ts,1435,changeFilters,"selectOnChange(""ai-provider"", (provider) => api.postMessage({ type: ""setAiProvider"", provider: provider as ""ollama"" | ""openai"" }));"
+extension/src/webview/main.ts,1436,changeFilters,"selectOnChange(""ai-model"", (model) => api.postMessage({ type: ""selectAiModel"", model }));"
+extension/src/webview/main.ts,1437,changeFilters,"byId(""ollama-autostart"").addEventListener(""change"", () => {"
+extension/src/webview/main.ts,1439,changeFilters,"api.postMessage({ type: ""setOllamaAutoStart"", enabled: field.checked });"
+extension/src/webview/main.ts,1442,changeFilters,"byId(""ai-code"").addEventListener(""change"", () => {"
+extension/src/webview/main.ts,1443,changeFilters,"api.postMessage({ type: ""setFixCodeContext"", enabled: byId<HTMLInputElement>(""ai-code"").checked });"
+extension/src/webview/main.ts,1445,changeFilters,"byId(""ai-source"").addEventListener(""change"", () => {"
+extension/src/webview/main.ts,1446,changeFilters,"api.postMessage({ type: ""setAiSourceContext"", enabled: byId<HTMLInputElement>(""ai-source"").checked });"
+extension/src/webview/main.ts,1448,changeFilters,"byId(""sort-direction"").addEventListener(""click"", () => {"
+extension/src/webview/main.ts,1456,byId,"byId(id).addEventListener(""click"", () => {"
+extension/src/webview/main.ts,1465,byId,"button.addEventListener(""click"", () => selectTab(name, false));"
+extension/src/webview/main.ts,1466,byId,"button.addEventListener(""keydown"", (event) => {"
+extension/src/webview/main.ts,1476,byId,"byId(""finding-detail"").addEventListener(""keydown"", (event) => {"
+extension/src/webview/main.ts,1479,byId,"api.postMessage({ type: ""ready"" });"
+extension/src/workspaceController.ts,307,constructor,vscode.window.onDidChangeActiveTextEditor((editor) => {
+extension/src/workspaceController.ts,313,constructor,vscode.workspace.onDidChangeWorkspaceFolders(() => {
+extension/src/workspaceController.ts,318,constructor,"vscode.workspace.onDidSaveTextDocument((document) => this.scheduleSaveScan(document)),"
+extension/src/workspaceController.ts,319,constructor,vscode.workspace.onDidChangeTextDocument((event) => {
+extension/src/workspaceController.ts,336,constructor,vscode.workspace.onDidCloseTextDocument((document) => {
+extension/src/workspaceController.ts,343,constructor,vscode.workspace.onDidRenameFiles((event) => {
+extension/src/workspaceController.ts,353,constructor,vscode.workspace.onDidDeleteFiles((event) => {
+extension/src/workspaceController.ts,357,constructor,"vscode.workspace.onDidCreateFiles(() => this.invalidateChangeImpact()),"
+extension/src/workspaceController.ts,358,constructor,vscode.workspace.onDidChangeConfiguration((event) => {
+extension/src/workspaceController.ts,380,constructor,"vscode.workspace.onDidGrantWorkspaceTrust(() => { this.ai.resetSettings(); void this.runDiagnostics(true); }),"
+extension/src/workspaceController.ts,518,setAssistantContext,"void vscode.window.showInformationMessage(""Code Sentinel: Run a project scan to attach project evidence."");"
+extension/src/workspaceController.ts,530,useAssistantFinding,"void vscode.window.showInformationMessage(""Code Sentinel: Re-scan to attach current finding evidence."");"
+extension/src/workspaceController.ts,563,useAssistantSelection,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,606,askAi,"void vscode.window.showInformationMessage(""Code Sentinel: This finding is no longer available. Refresh the scan to review it again."");"
+extension/src/workspaceController.ts,610,askAi,"void vscode.window.showInformationMessage(""Code Sentinel: Scan the changed files again before requesting assistance for this finding."");"
+extension/src/workspaceController.ts,631,chooseActiveFinding,"void vscode.window.showInformationMessage(""CODE SENTINEL: Scan the active file first to select a finding."");"
+extension/src/workspaceController.ts,636,chooseActiveFinding,(entries.length === 1 ? entries[0] : (await vscode.window.showQuickPick(entries.map((finding) => ({
+extension/src/workspaceController.ts,644,summarizeAi,"void vscode.window.showInformationMessage(""CODE SENTINEL: Run a project scan for the selected folder first."");"
+extension/src/workspaceController.ts,648,summarizeAi,"void vscode.window.showInformationMessage(""Code Sentinel: Run a project scan again before summarizing changed files."");"
+extension/src/workspaceController.ts,670,scanActiveFile,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,684,saveBeforeScan,"const choice = await vscode.window.showWarningMessage(""Save changes before scanning?"", {"
+extension/src/workspaceController.ts,690,saveBeforeScan,"void vscode.window.showWarningMessage(""Code Sentinel: Could not save "" + path.basename(doc.uri.fsPath) + "". Save it and scan again."");"
+extension/src/workspaceController.ts,717,scanDocument,"if (!fromSave) void vscode.window.showWarningMessage(""The file changed. Save and scan again."");"
+extension/src/workspaceController.ts,723,scanDocument,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,730,scanDocument,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,736,scanDocument,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,764,scanDocument,const result = await vscode.window.withProgress(
+extension/src/workspaceController.ts,818,scanDocument,if (!fromSave) void vscode.window.showWarningMessage(
+extension/src/workspaceController.ts,822,scanDocument,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,830,scanDocument,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,848,scanProject,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,854,scanProject,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,868,scanProject,void vscode.window.showErrorMessage(
+extension/src/workspaceController.ts,879,scanProject,"void vscode.window.showInformationMessage(""Open an eligible file in this workspace before starting the scan."");"
+extension/src/workspaceController.ts,891,scanProject,"void vscode.window.showWarningMessage(""The workspace changed. Save your work and scan again."");"
+extension/src/workspaceController.ts,937,scanProject,const choice = await vscode.window.showQuickPick(discovered.files
+extension/src/workspaceController.ts,966,scanProject,"const outcome = mode === ""ai"" ? undefined : await vscode.window.withProgress("
+extension/src/workspaceController.ts,1155,exportProjectReport,"void vscode.window.showInformationMessage(""CODE SENTINEL: run a project scan before exporting a report."");"
+extension/src/workspaceController.ts,1173,exportDependencySbom,"void vscode.window.showInformationMessage(""Code Sentinel: Run a project scan with the matching companion engine to build a dependency inventory."");"
+extension/src/workspaceController.ts,1186,exportDependencySbom,"void vscode.window.showWarningMessage(""Code Sentinel: A dependency manifest changed or cannot be read. Save and re-scan before exporting."");"
+extension/src/workspaceController.ts,1199,exportRemediationEvidence,"void vscode.window.showInformationMessage(""CODE SENTINEL: Apply or undo a fix to collect a remediation record."");"
+extension/src/workspaceController.ts,1212,verifyRemediationReceipt,"const choice = await vscode.window.showQuickPick([useLatest, ""Choose receipt JSON file""], { title: ""Verify remediation receipt"" });"
+extension/src/workspaceController.ts,1217,verifyRemediationReceipt,const selection = await vscode.window.showOpenDialog({
+extension/src/workspaceController.ts,1228,verifyRemediationReceipt,"void vscode.window.showWarningMessage(""Code Sentinel: Choose a readable local JSON receipt no larger than 16 KiB."");"
+extension/src/workspaceController.ts,1235,verifyRemediationReceipt,"void vscode.window.showWarningMessage(""Code Sentinel: "" + receipt.reason);"
+extension/src/workspaceController.ts,1267,verifyRemediationReceipt,"if ((sameWindow && !matchesWindow) || disk === ""different"") void vscode.window.showWarningMessage(headline, options);"
+extension/src/workspaceController.ts,1268,verifyRemediationReceipt,"else void vscode.window.showInformationMessage(headline, options);"
+extension/src/workspaceController.ts,1274,saveLocalEvidence,const target = await vscode.window.showSaveDialog({
+extension/src/workspaceController.ts,1285,saveLocalEvidence,void vscode.window.showWarningMessage(project
+extension/src/workspaceController.ts,1294,saveLocalEvidence,"void vscode.window.showInformationMessage(""CODE SENTINEL: "" + label + "" exported."");"
+extension/src/workspaceController.ts,1297,saveLocalEvidence,"void vscode.window.showWarningMessage(""CODE SENTINEL: this report file already exists. Choose a new filename."");"
+extension/src/workspaceController.ts,1325,chooseEngine,const selection = await vscode.window.showOpenDialog({
+extension/src/workspaceController.ts,1333,chooseEngine,"void vscode.window.showWarningMessage(""Code Sentinel: Choose the Python console executable, such as python.exe."");"
+extension/src/workspaceController.ts,1346,chooseEngine,"void vscode.window.showWarningMessage(""Choose Python outside the workspace or use Automatic Discovery for the managed engine."");"
+extension/src/workspaceController.ts,1362,chooseEngine,"void vscode.window.showWarningMessage(""Code Sentinel: "" + reason);"
+extension/src/workspaceController.ts,1445,setupEngine,"void vscode.window.showInformationMessage(""Code Sentinel security tools are ready."");"
+extension/src/workspaceController.ts,1460,setupEngine,const selection = await vscode.window.showWarningMessage(
+extension/src/workspaceController.ts,1471,setupEngine,task.done = Promise.resolve(vscode.window.withProgress({
+extension/src/workspaceController.ts,1499,setupEngine,"signal.addEventListener(""abort"", onAbort, { once: true });"
+extension/src/workspaceController.ts,1550,setupEngine,"const choice = await vscode.window.showWarningMessage(""Code Sentinel: "" + message,"
+extension/src/workspaceController.ts,1565,setupEngine,"void vscode.window.showWarningMessage(""Code Sentinel: Setup is partial. Review individual components in Settings."");"
+extension/src/workspaceController.ts,1633,openFinding,"void vscode.window.showInformationMessage(""Code Sentinel: This source location is no longer available. Scan the selected folder again."");"
+extension/src/workspaceController.ts,1643,openFinding,"void vscode.window.showWarningMessage(""Code Sentinel: The file has changed. Scan it again to update the evidence."");"
+extension/src/workspaceController.ts,1654,openFinding,"void vscode.window.showErrorMessage(""Code Sentinel: Could not open this source location. Check that the file is still in the selected folder, then scan again."");"
+extension/src/workspaceController.ts,1797,generateAiFix,"void vscode.window.showInformationMessage(""Code Sentinel: Wait for the current operation to finish before generating a fix."");"
+extension/src/workspaceController.ts,1803,generateAiFix,"void vscode.window.showWarningMessage(""Code Sentinel: The finding is no longer available. Scan the workspace again."");"
+extension/src/workspaceController.ts,1906,suggestFixFromEditor,"const picked = await vscode.window.showQuickPick(choices, {"
+extension/src/workspaceController.ts,1918,suggestFixFromEditor,"const choice = await vscode.window.showInformationMessage(""Code Sentinel: "" + guidance.title, { modal: true,"
+extension/src/workspaceController.ts,1946,handleAiFix,"void vscode.window.showWarningMessage(""Code Sentinel: This suggestion is no longer current. Review the latest fix or generate a new one."");"
+extension/src/workspaceController.ts,1950,handleAiFix,"void vscode.window.showInformationMessage(""Code Sentinel: Wait for the current operation to finish before reviewing or applying a fix."");"
+extension/src/workspaceController.ts,1977,handleAiFix,"void vscode.window.showWarningMessage(""Code Sentinel: "" + message);"
+extension/src/workspaceController.ts,2006,runAiFixTask,const done = Promise.resolve(vscode.window.withProgress({
+extension/src/workspaceController.ts,2066,openAiFix,"void vscode.window.showWarningMessage(""Code Sentinel: Apply blocked. "" + problem);"
+extension/src/workspaceController.ts,2077,editAiFix,"const picked = await vscode.window.showQuickPick(edits.map((edit) => ({ label: ""Line "" + edit.line, edit })),"
+extension/src/workspaceController.ts,2081,editAiFix,const index = lines.length === 1 ? 0 : (await vscode.window.showQuickPick(
+extension/src/workspaceController.ts,2084,editAiFix,const value = await vscode.window.showInputBox({
+extension/src/workspaceController.ts,2090,editAiFix,"void vscode.window.showInformationMessage(""Code Sentinel: The replacement is unchanged. The previous suggestion is still available."");"
+extension/src/workspaceController.ts,2154,applyAiFix,"const choice = await vscode.window.showWarningMessage(""Apply the reviewed changes to "" + finding.path + ""?"","
+extension/src/workspaceController.ts,2210,previewFix,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2216,previewFix,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2224,previewFix,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2230,previewFix,"void vscode.window.showInformationMessage(""Code Sentinel: Scan the changed files again before previewing this fix."");"
+extension/src/workspaceController.ts,2235,previewFix,"void vscode.window.showInformationMessage(""CODE SENTINEL: Restore this finding before applying a fix."");"
+extension/src/workspaceController.ts,2243,previewFix,"void vscode.window.showWarningMessage(""Code Sentinel: A fix requires a trusted workspace and a regular source path inside it."");"
+extension/src/workspaceController.ts,2251,previewFix,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2267,previewFix,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2278,previewFix,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2290,previewFix,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2310,previewFix,const choice = await vscode.window.showWarningMessage(
+extension/src/workspaceController.ts,2343,previewFix,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2356,previewFix,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2382,previewFix,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2417,simulateFix,const done = fromView ? run() : Promise.resolve(vscode.window.withProgress({
+extension/src/workspaceController.ts,2437,simulateFix,"void vscode.window.showInformationMessage(""Code Sentinel: "" + before.findings + "" before and "" + after.findings +"
+extension/src/workspaceController.ts,2441,simulateFix,"void vscode.window.showWarningMessage(""Code Sentinel: "" + result.message);"
+extension/src/workspaceController.ts,2519,undoLastFix,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2525,undoLastFix,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2532,undoLastFix,void vscode.window.showWarningMessage(
+extension/src/workspaceController.ts,2683,handleRecoveryOutcome,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2687,handleRecoveryOutcome,void vscode.window.showWarningMessage(
+extension/src/workspaceController.ts,2693,handleRecoveryOutcome,void vscode.window.showErrorMessage(
+extension/src/workspaceController.ts,2698,handleRecoveryOutcome,"void vscode.window.showWarningMessage(""CODE SENTINEL: "" + outcome.message);"
+extension/src/workspaceController.ts,2701,handleRecoveryOutcome,void vscode.window.showErrorMessage(
+extension/src/workspaceController.ts,2706,handleRecoveryOutcome,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2711,handleRecoveryOutcome,void vscode.window.showWarningMessage(
+extension/src/workspaceController.ts,2716,handleRecoveryOutcome,void vscode.window.showWarningMessage(
+extension/src/workspaceController.ts,2725,showVerification,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,2730,showVerification,void vscode.window.showWarningMessage(
+extension/src/workspaceController.ts,2735,showVerification,void vscode.window.showErrorMessage(
+extension/src/workspaceController.ts,2740,showVerification,void vscode.window.showWarningMessage(
+extension/src/workspaceController.ts,2832,selectWorkspace,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,3075,finishProjectScan,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,3087,finishProjectScan,"void vscode.window.showWarningMessage(""CODE SENTINEL: project scan coverage is incomplete. Open Security Workspace for details."");"
+extension/src/workspaceController.ts,3091,finishProjectScan,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,3097,finishProjectScan,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,3208,showScanHistory,"void vscode.window.showInformationMessage(""CODE SENTINEL: Open a workspace and finish the current scan or fix to view history."");"
+extension/src/workspaceController.ts,3215,showScanHistory,"void vscode.window.showInformationMessage(""CODE SENTINEL: No project scans have been saved."");"
+extension/src/workspaceController.ts,3218,showScanHistory,await vscode.window.showQuickPick(history.recent.map((scan) => ({
+extension/src/workspaceController.ts,3248,toggleSuppression,const reason = await vscode.window.showInputBox({
+extension/src/workspaceController.ts,3268,manageSuppressions,"void vscode.window.showInformationMessage(""CODE SENTINEL: No saved suppressions for this workspace folder."");"
+extension/src/workspaceController.ts,3271,manageSuppressions,const selected = await vscode.window.showQuickPick(suppressions.map((item) => ({
+extension/src/workspaceController.ts,3284,canChangeSuppression,"void vscode.window.showInformationMessage(""CODE SENTINEL: Suppression needs a trusted workspace and an idle scanner."");"
+extension/src/workspaceController.ts,3299,updateSuppression,"void vscode.window.showWarningMessage(""CODE SENTINEL: Install the matching Python engine to use suppression."");"
+extension/src/workspaceController.ts,3365,reportProjectFailure,".showErrorMessage(""CODE SENTINEL: project scan failed. "" + message, ""Show Output"")"
+extension/src/workspaceController.ts,3509,reportError,.showErrorMessage(
+extension/src/workspaceController.ts,3526,reportError,void vscode.window.showInformationMessage(
+extension/src/workspaceController.ts,3532,reportError,void vscode.window.showErrorMessage(
+extension/src/workspaceController.ts,3538,reportError,void vscode.window.showErrorMessage(
+extension/src/workspaceController.ts,3546,reportError,"void vscode.window.showErrorMessage(""CODE SENTINEL: "" + message);"
+extension/src/workspaceView.ts,54,resolveWebviewView,const subscription = webviewView.webview.onDidReceiveMessage((raw: unknown) => {
+extension/src/workspaceView.ts,57,resolveWebviewView,webviewView.onDidDispose(() => {
+extension/src/workspaceView.ts,62,resolveWebviewView,webviewView.onDidChangeVisibility(() => {
+extension/src/workspaceView.ts,92,push,"void Promise.resolve(view.webview.postMessage({ type: ""state"", state })).then((sent) => {"
+extension/src/workspaceView.ts,100,push,"void Promise.resolve(view.webview.postMessage({ type: ""showAssistant"" })).catch(() => undefined);"
+extension/src/workspaceView.ts,117,handle,const choice = await vscode.window.showErrorMessage(

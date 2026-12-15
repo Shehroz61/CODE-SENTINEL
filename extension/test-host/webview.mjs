@@ -125,7 +125,7 @@ function checks(baseline) {
       expect(window.sent.at(-1).type === "repairComponent" && window.sent.at(-1).name === "engine",
         "0.8.0 migration should use targeted engine setup");
       send({ ...state, engineSetup: { ...state.engineSetup, canInstall: true, components: [
-        { name: "engine", state: "ready", version: "0.8.4" },
+        { name: "engine", state: "ready", version: "0.8.5" },
         { name: "bandit", state: "ready", version: "1.9.4" },
         { name: "pip-audit", state: "ready", version: "2.10.1", detail: "Advisory lookups are off." },
         { name: "opengrep", state: "missing", version: null, detail: "Archive unavailable." },
@@ -143,6 +143,11 @@ function checks(baseline) {
       repairs.find((button) => button.textContent === "Set up Opengrep").click();
       expect(window.sent.at(-1).type === "repairComponent" && window.sent.at(-1).name === "opengrep",
         "Repair should identify exactly one component");
+      send({ ...state, activeFile: "one.py", scan: { ...state.scan, mode: "ai" } });
+      byId("scan-mode").value = "standard";
+      click("scan-file");
+      expect(window.sent.at(-1).type === "runSecurityScan" && window.sent.at(-1).mode === "standard" &&
+        window.sent.at(-1).scope === "active", "Standard active must replace the previous AI scan");
       send({ ...state, policyThreshold: "high" });
       expect(!byId("policy-summary").hidden && byId("policy-result").textContent.includes("High or higher. 1 active") &&
         byId("policy-result").textContent.includes("Coverage was limited"), "Severity policy did not reflect observed high findings");
@@ -231,16 +236,30 @@ function checks(baseline) {
       const manualCode = document.querySelector("textarea.manual-code");
       expect(manualCode && !manualCode.readOnly && manualCode.value === "safe_call(data)", "Missing editable manual suggestion");
       manualCode.value = "safe_call(other)";
+      const copies = [];
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+        writeText: async value => { copies.push(value); },
+      } });
+      const manualCopy = [...document.querySelectorAll("button")].find(b => b.textContent === "Copy for manual review");
+      manualCopy.click();
+      expect(copies.pop() === manualCode.value, "Copy lost the edited manual suggestion");
+      delete navigator.clipboard;
       expect(!byId("applyAiFix"), "A manual suggestion must not have an apply button");
       const aiFix = { id: "one", phase: "candidate", token, message: "AI candidate", rationale: "Safer loader" };
       send({ ...state, aiFix });
       expect(byId("applyAiFix").disabled, "A candidate could apply before simulation or diff review");
+      expect(byId("apply-reason").textContent.includes("Preview changes"), "Missing visible approval prerequisite");
       click("copyAiFix");
       expect(window.sent.at(-1).type === "copyAiFix" && window.sent.at(-1).token === token, "Copy targets the current proposal");
       send({ ...state, aiFix: { ...aiFix, unverified: true, reviewed: true } });
       expect(!byId("applyAiFix").disabled && byId("applyAiFix").textContent === "Apply changes" && byId("finding-detail").textContent.includes("No completed comparison"), "Missing explicit unverified path");
       send({ ...state, aiFix: { ...aiFix, reviewed: true, verified: false, unverified: false } });
       expect(byId("applyAiFix").disabled, "A simulation regression could be applied");
+      send({ ...state, aiFix: { ...aiFix, reviewed: true, message: "Saved file fails syntax at line 1" } });
+      expect(byId("apply-reason").textContent.includes("line 1"), "Blocked Apply omitted the failing location");
+      send({ ...state, fixBusy: true, aiFix: { ...aiFix, reviewed: true, verified: true } });
+      expect(byId("applyAiFix").disabled && byId("scan-button").disabled, "Repeated review and scan must be gated");
+      send({ ...state, aiFix: { ...aiFix, reviewed: true, verified: false, unverified: false } });
       click("openAiFix");
       expect(window.sent.at(-1).type === "openAiFix" && window.sent.at(-1).token === token, "Diff used a different proposal");
       send({ ...state, aiFix: { ...aiFix, verified: true, reviewed: true } });
@@ -316,7 +335,19 @@ function checks(baseline) {
         sections: [{kind: "answer", text: "```python\n" + example + "\n```", references: []}] } } });
       const code = document.querySelector(".answer-code");
       expect(code?.textContent === example && !code.querySelector("img"), "Code example was changed or interpreted as markup");
+      const copied = [];
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+        writeText: async value => { copied.push(value); },
+      } });
+      code.nextElementSibling.click();
+      expect(copied.pop() === example, "Copy changed the fenced example");
+      delete navigator.clipboard;
       expect(!byId("finding-detail").querySelector(".reference-list"), "Empty evidence list");
+      send({ ...state, ai: { ...ai, result: { ...answer, task: "proposal", proposal: true } } });
+      const preview = [...document.querySelectorAll("button")].find(b => b.textContent === "Preview supported edit");
+      preview.click();
+      expect(window.sent.at(-1).type === "previewFix" && window.sent.at(-1).id === row.id,
+        "The answer preview must target the selected finding");
     }
     send({ ...state, ai: { ...ai, result: answer } });
     rows().find(({ dataset }) => dataset.id === "two").click();
@@ -389,7 +420,112 @@ function checks(baseline) {
       expect(firstRows === 40, "Page size is not bounded");
       click("next-page");
       expect(byId("page-number").textContent.startsWith("2 / "), "Pagination did not advance");
+      click("prev-page");
+      expect(byId("page-number").textContent.startsWith("1 / ") && byId("prev-page").disabled, "Previous page did not reset");
       expect(document.documentElement.scrollWidth <= innerWidth, "Findings overflowed the webview horizontally");
+      const posts = (id, type, action) => {
+        const count = window.sent.length;
+        expect(byId(id)?.getClientRects().length && !byId(id).disabled, id + " is not reachable");
+        click(id);
+        expect(window.sent.length === count + 1 && window.sent.at(-1).type === type &&
+          (!action || window.sent.at(-1).action === action), id + " did not send the intended action");
+      };
+      click("tab-overview");
+      for (const workspace of [{ ...state.workspace, trusted: false }, { folders: [], selectedId: null, trusted: true }]) {
+        send({ ...state, workspace, scan: { ...state.scan, phase: "idle", finishedAt: null, findings: [] } });
+        expect(byId("scan-button").disabled && byId("scan-file").disabled && byId("scan-selected").disabled,
+          "No folder or restricted trust must prevent scanning");
+      }
+      const components = ["engine", "bandit", "pip-audit", "opengrep", "gitleaks"].map(name => ({name, state: "missing"}));
+      send({ ...state, workspace: { ...workspace, folders: [...workspace.folders, { id: "second", name: "Other" }] },
+        engineSetup: { phase: "unavailable", canInstall: true, customConfigured: true, components } });
+      select("workspace-select", "second");
+      expect(window.sent.at(-1).type === "selectWorkspace" && window.sent.at(-1).id === "second", "Folder selection mismatch");
+      byId("readiness-details").open = true;
+      byId("engine-install-steps").open = true;
+      posts("engine-setup", "setupEngine");
+      for (const {name} of components) {
+        posts("setup-" + name, "repairComponent");
+        expect(window.sent.at(-1).name === name, "Setup requested a different scanner");
+      }
+      posts("choose-engine", "chooseEngine");
+      posts("automatic-engine", "useAutomaticEngine");
+      posts("open-settings", "openSettings");
+      posts("run-diagnostics", "runDiagnostics");
+      send({ ...state, health: { level: "error", items: [
+        { level: "error", label: "Engine", detail: "Unavailable", action: "showOutput" },
+        { level: "warning", label: "Path", detail: "Invalid", action: "openSettings" }] } });
+      click("banner-action");
+      expect(byId("engine-install-steps").open && document.activeElement.id === "readiness-summary", "Diagnostics not revealed");
+      for (const [index, type] of ["showOutput", "openSettings"].entries()) {
+        byId("health-list").querySelectorAll("button")[index].click();
+        expect(window.sent.at(-1).type === type, "Diagnostic link mismatch");
+      }
+      posts("ai-summary", "summarizeAi");
+      click("readiness-ai");
+      const local = { ...ai, mode: "local", endpoint: "http://127.0.0.1:11434", sourceContext: true,
+        models: [{ name: "demo", bytes: 5000 }], selectedModel: "demo" };
+      send({ ...state, ai: local });
+      byId("ollama-managed").open = true;
+      for (const id of ["executable", "store", "recheck", "download", "test", "remove"]) posts("ollama-" + id, "ollamaAction", id);
+      posts("ollama-autostart", "setOllamaAutoStart");
+      posts("ai-source", "setAiSourceContext");
+      posts("ai-code", "setFixCodeContext");
+      send({ ...state, ai: { ...local, ollama: { ...ai.ollama, owned: true } } });
+      posts("ollama-stop", "ollamaAction", "stop");
+      send({ ...state, ai: { ...local, ollama: { ...ai.ollama, installed: false, phase: "missing" } } });
+      posts("ollama-install", "ollamaAction", "install");
+      expect(byId("ollama-start").disabled, "Cannot start missing Ollama");
+      send({ ...state, ai: { ...local, ollama: { ...ai.ollama, phase: "stopped" } } });
+      posts("ollama-start", "ollamaAction", "start");
+      select("ai-provider", "openai");
+      expect(window.sent.at(-1).provider === "openai", "Local provider selection");
+      send({ ...state, ai: { ...local, localProvider: "openai" } });
+      for (const [id, type] of [["ai-refresh", "refreshAiModels"], ["ai-test", "testAi"],
+        ["ai-key", "manageAiKey"], ["ai-endpoint", "editAiEndpoint"]]) posts(id, type);
+      select("ai-mode", "cloud");
+      expect(window.sent.at(-1).mode === "cloud", "AI mode mismatch");
+      send({ ...state, ai: { ...local, busy: true } });
+      posts("ai-cancel-settings", "cancelAi");
+      click("tab-overview");
+      posts("ai-cancel", "cancelAi");
+      click("tab-history");
+      send(state);
+      posts("scan-history", "showHistory");
+      posts("manage-suppressions", "manageSuppressions");
+      posts("export-report", "exportReport");
+      click("tab-findings");
+      send({ ...state, scan: { ...state.scan, findings: [{ ...row, suppression: { reason: "Reviewed" } }] } });
+      byId("empty-state").querySelector("button").click();
+      expect(rows().length === 1 && byId("show-suppressed").checked, "Show suppressed did not reveal records");
+      rows()[0].click();
+      posts("toggle-suppression", "toggleSuppression");
+      send({ ...state, ai: { ...local, busy: true, pending: row.id } });
+      click("explain-finding");
+      posts("cancel-finding-ai", "cancelAi");
+      send({ ...state, ai: local, aiFix: { id: row.id, phase: "candidate", token: "b".repeat(64),
+        verified: true, reviewed: true, message: "Checked", assumptions: ["Check input"] } });
+      click("proposal-notes-summary");
+      expect(byId("proposal-notes").open && byId("proposal-notes").textContent.includes("Check input"),
+        "Assumptions were unavailable in the review notes");
+      for (const id of ["editAiFix", "discardAiFix", "copyAiFix", "simulateAiFix", "reviewAiFix"]) posts(id, id);
+      posts("regenerate-ai-fix", "generateAiFix");
+      send({ ...state, ai: local, aiFix: { id: row.id, phase: "generating", message: "Generating" } });
+      posts("cancel-ai-fix", "cancelFixSimulation");
+      send({ ...state, ai: local });
+      posts("discuss-finding", "assistantFinding");
+      posts("assistant-general", "assistantContext");
+      posts("assistant-project", "assistantContext");
+      posts("assistant-selection", "assistantSelection");
+      for (const key of ["ctrlKey", "metaKey"]) {
+        const input = byId("assistant-question");
+        input.value = "Explain the code";
+        input.dispatchEvent(new Event("input"));
+        const count = window.sent.length;
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", [key]: true }));
+        expect(window.sent.length === count + 1 && window.sent.at(-1).type === "assistantAsk" && !input.value,
+          "Assistant shortcut missed or repeated submission");
+      }
     }
     parent.postMessage({ groupRendered, rebuiltOnSelect, misplacedAnswer, findings: findings.length, heapBytes, firstRows, firstBytes, bytes,
       firstMs: +firstMs.toFixed(2), updatesMs: +updatesMs.toFixed(2) }, "*");

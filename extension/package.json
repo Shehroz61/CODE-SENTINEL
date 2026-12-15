@@ -2,7 +2,7 @@
   "name": "code-sentinel",
   "displayName": "CODE SENTINEL",
   "description": "Local Python security analysis inside VS Code, with optional public dependency advisory lookup.",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "publisher": "code-sentinel-fyp",
   "private": true,
   "license": "UNLICENSED",

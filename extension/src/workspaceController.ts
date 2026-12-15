@@ -239,6 +239,7 @@ export class WorkspaceController {
   private aiFixState: { folder: string; view: AiFixState } | undefined;
   private aiProposal: AiFixProposal | undefined;
   private aiProposalSerial = 0;
+  private builtInPreview?: { uri: vscode.Uri; text: string };
   private fixSimulation: { folder: string; state: FixSimulationState } | undefined;
   private simulationTask: { abort: AbortController; done: Promise<void> } | undefined;
   private changeImpact: { folder: string; state: ChangeImpactState } | undefined;
@@ -297,6 +298,7 @@ export class WorkspaceController {
     this.disposables.push(
       vscode.workspace.registerTextDocumentContentProvider("sentinel-fix", {
         provideTextDocumentContent: (uri) => {
+          if (this.builtInPreview?.uri.toString() === uri.toString()) return this.builtInPreview.text;
           const proposal = this.aiProposal;
           if (!proposal || proposal.token !== uri.authority) return "";
           return uri.path === "/before.py" ? proposal.original : proposal.candidate.postText;
@@ -369,6 +371,7 @@ export class WorkspaceController {
           if (!this.simulationTask) this.fixSimulation = undefined;
           this.engineFailure = undefined;
           if (this.verifiedEngine?.setting !== this.effectivePython() && !this.engineInstall) {
+            this.clearEngineReadiness();
             this.engineSetup = { phase: "unchecked", message: "Check the updated engine configuration before scanning." };
             this.notify(true);
           }
@@ -438,6 +441,7 @@ export class WorkspaceController {
       healthChecking: this.healthChecking,
       fixSimulation: this.fixSimulation?.folder === selection ? this.fixSimulation.state : undefined,
       aiFix: this.aiFixState?.folder === selection ? this.aiFixState.view : undefined,
+      fixBusy: this.fixBusy,
       latestFix: update && { path: update.path, ruleId: update.ruleId, operation: update.operation,
         verification: update.scanVerification, canUndo: vscode.workspace.isTrusted && !this.scanRunning && !this.fixBusy &&
           !!undo && undo.planDigest === update.planDigest },
@@ -669,6 +673,7 @@ export class WorkspaceController {
       return;
     }
 
+    if (this.scan.mode && this.scan.mode !== "standard") return this.scanProject("standard", "active");
     if (await this.saveBeforeScan([editor.document])) await this.scanDocument(editor.document, false);
   }
 
@@ -796,7 +801,9 @@ export class WorkspaceController {
       );
       if (!current()) return;
       const coverage = scannerCoverage(result);
-      this.refreshScanFindings(folder, relative, decorated, parsed.rejected ? [] : coverage);
+      if (!fromSave || this.scan.mode !== "ai") {
+        this.refreshScanFindings(folder, relative, decorated, parsed.rejected ? [] : coverage);
+      }
       const incomplete = coverage.filter(({ status }) => status !== "complete" && status !== "not-applicable");
       if (!fromSave) {
         this.fileScan = {
@@ -1373,6 +1380,11 @@ export class WorkspaceController {
     return (vscode.workspace.workspaceFolders ?? []).filter(({ uri }) => uri.scheme === "file").map(({ uri }) => uri.fsPath);
   }
 
+  private clearEngineReadiness(): void {
+    this.verifiedEngine = undefined;
+    this.nativeSetup.clear();
+  }
+
   private setupComponents(): SetupComponent[] {
     const info = this.verifiedEngine?.info;
     const engine: SetupComponent = { name: "engine", version: typeof info?.engineVersion === "string" ? info.engineVersion : null,
@@ -1422,13 +1434,13 @@ export class WorkspaceController {
   async useAutomaticEngine(): Promise<void> {
     if (this.installIsBusy() || !vscode.workspace.isTrusted || !this.effectivePython()) return;
     await this.saveAutomaticEngine(this.engineSettingKey(this.configuredPython()));
-    this.engineFailure = undefined;
+    this.clearEngineReadiness();
     await this.runDiagnostics(true);
   }
 
   async setupEngine(target?: SetupComponentName): Promise<boolean> {
     if (!this.canInstallEngine() || !vscode.workspace.isTrusted || this.installIsBusy()) return false;
-    if (!target && this.verifiedEngine && supportsAiRemediation(this.verifiedEngine.info) &&
+    if (!target && this.engineSetup.phase === "ready" && this.verifiedEngine && supportsAiRemediation(this.verifiedEngine.info) &&
         this.setupComponents().every(({ state }) => state === "ready")) {
       void vscode.window.showInformationMessage("Code Sentinel security tools are ready.");
       return true;
@@ -1781,10 +1793,16 @@ export class WorkspaceController {
   }
 
   async generateAiFix(id: string, fromView = true): Promise<void> {
-    if (!this.aiFixAvailable()) return;
+    if (!this.aiFixAvailable()) {
+      void vscode.window.showInformationMessage("Code Sentinel: Wait for the current operation to finish before generating a fix.");
+      return;
+    }
     const located = this.locateFinding(id, fromView);
     const folder = located && vscode.workspace.getWorkspaceFolder(located.uri);
-    if (!located || !folder) return;
+    if (!located || !folder) {
+      void vscode.window.showWarningMessage("Code Sentinel: The finding is no longer available. Scan the workspace again.");
+      return;
+    }
     const { finding, uri } = located;
     const root = folder.uri.toString();
     const publish = (view: Omit<AiFixState, "id">) => this.publishAiFix(root, { ...view, id });
@@ -1924,7 +1942,14 @@ export class WorkspaceController {
       token: string): Promise<void> {
     const proposal = this.aiProposal;
     const state = this.aiFixState?.view;
-    if (!proposal || !state || proposal.token !== token || !this.aiFixAvailable()) return;
+    if (!proposal || !state || proposal.token !== token || state.token !== token) {
+      void vscode.window.showWarningMessage("Code Sentinel: This suggestion is no longer current. Review the latest fix or generate a new one.");
+      return;
+    }
+    if (!this.aiFixAvailable()) {
+      void vscode.window.showInformationMessage("Code Sentinel: Wait for the current operation to finish before reviewing or applying a fix.");
+      return;
+    }
     if (action === "discardAiFix") {
       this.aiProposal = undefined;
       this.aiFixState = undefined;
@@ -1938,6 +1963,7 @@ export class WorkspaceController {
       return;
     }
     this.fixBusy = true;
+    this.notify(true);
     try {
       switch (action) {
         case "openAiFix": await this.openAiFix(proposal); break;
@@ -1947,8 +1973,11 @@ export class WorkspaceController {
         case "applyAiFix": await this.applyAiFix(proposal, state); break;
       }
     } catch (error) {
+      const message = error instanceof AiError ? error.message : "The operation could not finish. Check the source and run simulation before trying again.";
+      void vscode.window.showWarningMessage("Code Sentinel: " + message);
+      if (this.aiProposal !== proposal) return;
       this.publishAiFix(proposal.folder.uri.toString(), { ...state, phase: "candidate", verified: false, unverified: !proposal.blocked,
-        message: error instanceof AiError ? error.message : "The operation could not finish. Check the source and run simulation before trying again." });
+        coverage: undefined, message });
       proposal.scanned = undefined;
     } finally {
       this.fixBusy = false;
@@ -2018,8 +2047,25 @@ export class WorkspaceController {
     const after = before.with({ path: "/after.py" });
     await vscode.commands.executeCommand("vscode.diff", before, after,
       "Suggested fix · " + path.basename(document.uri.fsPath), { preview: false });
-    if (!this.currentAiProposal(proposal) || !this.aiFixState) {
+    const bytes = this.currentAiProposal(proposal);
+    if (!bytes || !this.aiFixState) {
       throw new AiError("Source or evidence changed while opening the diff. Scan again.");
+    }
+    // Validate the exact reviewed candidate before offering approval. An edit
+    // replaces the proposal token and requires a fresh review.
+    if (!proposal.scanned && !proposal.reviewed) {
+      const engine = await this.ensureClient(folder.uri.fsPath);
+      const problem = await compareFixInIsolation({ pythonPath: engine.pythonPath, originalBytes: bytes,
+        workspaceRoots: this.scannerRoots(), signal: AbortSignal.timeout(15_000), postText: proposal.candidate.postText, syntaxOnly: true });
+      if (!this.currentAiProposal(proposal)) throw new AiError("Source changed during review. Save the file and scan again.");
+      if (problem) {
+        proposal.blocked = true;
+        proposal.reviewed = true;
+        this.publishAiFix(folder.uri.toString(), { ...this.aiFixState.view, reviewed: true, verified: false, unverified: false,
+          message: problem });
+        void vscode.window.showWarningMessage("Code Sentinel: Apply blocked. " + problem);
+        return;
+      }
     }
     proposal.reviewed = true;
     this.publishAiFix(folder.uri.toString(), { ...this.aiFixState.view, reviewed: true, unverified: !proposal.blocked && !proposal.scanned?.verified });
@@ -2038,7 +2084,12 @@ export class WorkspaceController {
     const value = await vscode.window.showInputBox({
       title: "Edit proposed Python line " + picked.edit.line, value: lines[index], ignoreFocusOut: true,
     });
-    if (value === undefined || value === lines[index] || !this.currentAiProposal(proposal)) return;
+    if (value === undefined) return;
+    if (!this.currentAiProposal(proposal)) throw new AiError("Source changed while editing. Save the file and scan again.");
+    if (value === lines[index]) {
+      void vscode.window.showInformationMessage("Code Sentinel: The replacement is unchanged. The previous suggestion is still available.");
+      return;
+    }
     lines[index] = value;
     picked.edit.replacement = lines.join("\n");
     const changed = checkAiCandidate(proposal.finding, original, proposal.context, edits, true);
@@ -2103,23 +2154,13 @@ export class WorkspaceController {
     const choice = await vscode.window.showWarningMessage("Apply the reviewed changes to " + finding.path + "?",
       { modal: true, detail: (verified ? "Security checks passed in simulation. " : scanned ?
         "Scanner comparison incomplete. " + state.message + " " :
-        "No completed scanner comparison. Only Python syntax will be checked before saving. ") +
+        "Python syntax passed. There is no completed scanner comparison. ") +
         "The saved file will be rescanned. Use Undo Last Applied Fix to restore the original.\n\nDiff SHA-256 " + candidate.digest },
       approve);
     if (choice !== approve) return;
     const engine = await this.ensureClient(folder.uri.fsPath);
     if (!supportsAiRemediation(await engine.request<InitializeResult>("initialize", {}))) {
       throw new AiError("Update to the bundled " + ENGINE_RELEASE + " companion before applying an AI patch.");
-    }
-    if (!scanned) {
-      const originalBytes = this.currentAiProposal(proposal);
-      if (!originalBytes) throw new AiError("The source changed. Scan again.");
-      const valid = await compareFixInIsolation({ pythonPath: engine.pythonPath, originalBytes,
-        workspaceRoots: this.scannerRoots(), signal: AbortSignal.timeout(15_000), postText: candidate.postText, syntaxOnly: true });
-      if (!valid) {
-        proposal.blocked = true;
-        throw new AiError("Python syntax validation failed. Edit or regenerate the proposal.");
-      }
     }
     const bytes = this.currentAiProposal(proposal);
     if (!bytes || proposal.scanned !== scanned || !proposal.reviewed) {
@@ -2196,6 +2237,7 @@ export class WorkspaceController {
     }
 
     this.fixBusy = true;
+    this.notify(true);
     try {
       if (!vscode.workspace.isTrusted || !folder || !this.containedFile(folder, located.uri, true)) {
         void vscode.window.showWarningMessage("Code Sentinel: A fix requires a trusted workspace and a regular source path inside it.");
@@ -2250,15 +2292,17 @@ export class WorkspaceController {
         return;
       }
 
-      // Preview: the real file on the left, the exact proposed text on the right.
-      const preview = await vscode.workspace.openTextDocument({
-        content: appliedText,
-        language: "python",
+      // A rejected diff must never leave an unsaved, editable copy behind.
+      const preview = vscode.Uri.from({
+        scheme: "sentinel-fix",
+        authority: sha256Text(JSON.stringify([this.sessionId, ++this.aiProposalSerial, appliedText])),
+        path: "/built-in.py",
       });
+      this.builtInPreview = { uri: preview, text: appliedText };
       await vscode.commands.executeCommand(
         "vscode.diff",
         document.uri,
-        preview.uri,
+        preview,
         "CODE SENTINEL fix preview: " + path.basename(document.uri.fsPath)
       );
 
@@ -2352,6 +2396,7 @@ export class WorkspaceController {
     } catch (error) {
       this.reportError(error);
     } finally {
+      this.builtInPreview = undefined;
       this.fixBusy = false;
       this.notify(true);
     }
@@ -3444,6 +3489,7 @@ export class WorkspaceController {
       }
     }
     if (stillCurrent()) {
+      this.clearEngineReadiness();
       this.engineFailure = { setting, message };
       this.engineSetup = { phase: "unavailable", message };
     } else {

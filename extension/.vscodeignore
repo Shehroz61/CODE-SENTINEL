@@ -12,4 +12,4 @@ engine-setup/**
 !engine-setup/install-engine.ps1
 !engine-setup/native_tools.py
 !engine-setup/scanner-setup.py
-!engine-setup/sentinel_engine-0.8.4-py3-none-any.whl
+!engine-setup/sentinel_engine-0.8.5-py3-none-any.whl

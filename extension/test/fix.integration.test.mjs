@@ -237,7 +237,13 @@ test("an unverified application still compiles candidate bytes in isolation with
   const { compareFixInIsolation, original, options } = await simulationSetup();
   const check = (postText) => compareFixInIsolation({ pythonPath: options.pythonPath, originalBytes: options.originalBytes,
     workspaceRoots: options.workspaceRoots, postText, syntaxOnly: true, signal: AbortSignal.timeout(15000) });
-  assert.equal(await check(original), true);
-  assert.equal(await check("return 123\n"), false);
-  assert.equal(await check("def invalid(:\n"), false);
+  assert.equal(await check(original), null);
+  assert.match(await check("return 123\n"), /proposed Python file fails syntax validation/);
+  assert.match(await check("def invalid(:\n"), /proposed Python file fails syntax validation/);
+  const shell = "cd 'folder'\n@'\nimport yaml\n";
+  const checkMixed = (postText) => compareFixInIsolation({ pythonPath: options.pythonPath,
+    originalBytes: Buffer.from(shell), workspaceRoots: options.workspaceRoots,
+    postText, syntaxOnly: true, signal: AbortSignal.timeout(15000) });
+  assert.match(await checkMixed(shell + "x = 1\n"), /saved file already fails Python syntax validation/);
+  assert.equal(await checkMixed("import yaml\nx = 1\n"), null);
 });

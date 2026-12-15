@@ -38,6 +38,19 @@ export interface FixScanEvidence {
   findings: Finding[];
   coverage: ScannerOutcome[];
   syntaxValid?: boolean;
+  syntaxErrorLine?: number | null;
+}
+
+function syntaxProblem(before: Pick<ScanResult, "syntaxValid" | "syntaxErrorLine">,
+    after: Pick<ScanResult, "syntaxValid" | "syntaxErrorLine">): string {
+  const location = (line?: number | null) => line && Number.isSafeInteger(line) && line > 0 ? " at line " + line : "";
+  if (after.syntaxValid !== false) return "Python syntax could not be checked. Recheck the engine and retry.";
+  if (before.syntaxValid === false) {
+    return "The saved file already fails Python syntax validation" + location(before.syntaxErrorLine) +
+      ". The proposed file also fails" + location(after.syntaxErrorLine) +
+      ". Fix the original Python file and rescan, or edit the proposal to correct both errors.";
+  }
+  return "The proposed Python file fails syntax validation" + location(after.syntaxErrorLine) + ". Edit or regenerate the fix.";
 }
 
 async function scanCandidate(worker: EngineClient, validateSyntax: boolean) {
@@ -49,7 +62,7 @@ async function scanCandidate(worker: EngineClient, validateSyntax: boolean) {
     path !== candidateName || !scanners.some((scanner) => scanner === findingScanner(ruleId)))) {
     throw new Error("The engine did not return valid single-file evidence.");
   }
-  return { findings, coverage: result.scanners, syntaxValid: result.syntaxValid };
+  return { findings, coverage: result.scanners, syntaxValid: result.syntaxValid, syntaxErrorLine: result.syntaxErrorLine };
 }
 
 /** Require the original observation and comparable syntax/scanner evidence on both images. */
@@ -60,7 +73,7 @@ export function assessAiFix(finding: FindingView, required: readonly string[],
   const result = (status: "verified" | "incomplete" | "unresolved" | "regression", message: string) =>
     ({ status, message, scanners: checked });
   if (after.syntaxValid !== true) {
-    return result("incomplete", "Python syntax validation failed or the installed engine does not support it.");
+    return result("incomplete", syntaxProblem(before, after));
   }
   let incomplete = before.syntaxValid === true ? "" : "The original Python syntax could not be validated.";
   // Project only unchanged lines. A replaced line can survive inside a multiline
@@ -145,11 +158,11 @@ interface IsolatedFixOptions {
   signal: AbortSignal;
 }
 
-export function compareFixInIsolation(options: IsolatedFixOptions & { postText: string; syntaxOnly: true }): Promise<boolean>;
+export function compareFixInIsolation(options: IsolatedFixOptions & { postText: string; syntaxOnly: true }): Promise<string | null>;
 export function compareFixInIsolation(options: IsolatedFixOptions & { plan: FixPlan }): Promise<FixSimulationComparison>;
 export function compareFixInIsolation(options: IsolatedFixOptions & { postText: string }): Promise<{ before: FixScanEvidence; after: FixScanEvidence }>;
 export async function compareFixInIsolation(options: IsolatedFixOptions & ({ plan: FixPlan } | { postText: string; syntaxOnly?: boolean })): Promise<
-  boolean | FixSimulationComparison | { before: FixScanEvidence; after: FixScanEvidence }> {
+  string | null | FixSimulationComparison | { before: FixScanEvidence; after: FixScanEvidence }> {
   const { originalBytes } = options;
   const plan = "plan" in options ? options.plan : undefined;
   const syntaxOnly = "syntaxOnly" in options && options.syntaxOnly;
@@ -181,11 +194,18 @@ export async function compareFixInIsolation(options: IsolatedFixOptions & ({ pla
     worker = new EngineClient(options.pythonPath, directory, () => undefined, undefined, options.workspaceRoots);
     signal.addEventListener("abort", cancel, { once: true });
     if (syntaxOnly) {
-      const result = await worker.request<ScanResult>("scan.file", {
-        path: candidateName, profile: "all", dependencyAudit: false, validateSyntax: true, syntaxOnly: true,
-      });
-      signal.throwIfAborted();
-      return result.path === candidateName && result.syntaxValid === true;
+      const syntax = async () => {
+        const result = await worker!.request<ScanResult>("scan.file", {
+          path: candidateName, profile: "all", dependencyAudit: false, validateSyntax: true, syntaxOnly: true,
+        });
+        signal.throwIfAborted();
+        if (result.path !== candidateName) throw new Error("Unexpected syntax validation target.");
+        return result;
+      };
+      const after = await syntax();
+      if (after.syntaxValid === true) return null;
+      await fs.promises.writeFile(file, originalBytes, { flag: "w" });
+      return syntaxProblem(await syntax(), after);
     }
     const before = await scanCandidate(worker, !plan);
     signal.throwIfAborted();

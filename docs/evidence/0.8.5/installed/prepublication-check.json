@@ -1,0 +1,17 @@
+{
+  "profile": "Default",
+  "extension": "0.8.5",
+  "engine": "0.8.5",
+  "protocol": 1,
+  "ping": {
+    "ok": true,
+    "framesRejected": 0
+  },
+  "verified_payload_entries": 33,
+  "settings_unchanged": true,
+  "manifests_unchanged": 3,
+  "verified_original_model_blobs": 19,
+  "previous_runtime_retained": true,
+  "sample_unchanged": true,
+  "pending_TLS_unchanged": true
+}

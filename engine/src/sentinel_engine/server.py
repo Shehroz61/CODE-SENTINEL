@@ -615,7 +615,7 @@ class EngineServer:
                 ))
             if target.syntax_only:
                 return protocol.ok_response(request_id, {
-                    "path": target.relative, "syntaxValid": self._valid_python_syntax(target.path),
+                    "path": target.relative, **self._python_syntax(target.path),
                 })
             if target.all_scanners and self._scanners is not None:
                 findings, coverage, inventory = self._scanners.scan(
@@ -640,7 +640,7 @@ class EngineServer:
                     "findings": [finding.model_dump() for finding in findings],
                     "evidence": evidence,
                     **({"dependencyInventory": inventory} if inventory is not None else {}),
-                    **({"syntaxValid": self._valid_python_syntax(target.path)} if target.validate_syntax else {}),
+                    **(self._python_syntax(target.path) if target.validate_syntax else {}),
                 })
             findings, version = self._adapter.scan(target.path)
             scanner = self._adapter.describe()
@@ -668,21 +668,24 @@ class EngineServer:
             )
 
     @staticmethod
-    def _valid_python_syntax(path: str) -> bool:
+    def _python_syntax(path: str) -> dict:
         # Compile for syntax and scope errors without importing or executing the file.
         if not path.lower().endswith(".py"):
-            return False
+            return {"syntaxValid": False}
         try:
             with open(path, "rb") as source:
                 data = source.read(512 * 1024 + 1)
             if len(data) > 512 * 1024:
-                return False
+                return {"syntaxValid": False}
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", SyntaxWarning)
                 compile(data, "<candidate>", "exec", dont_inherit=True)
-            return True
-        except (OSError, SyntaxError, ValueError, LookupError, RecursionError):
-            return False
+            return {"syntaxValid": True}
+        except SyntaxError as error:
+            # Neither the offending line's contents nor the exception message is public.
+            return {"syntaxValid": False, "syntaxErrorLine": error.lineno}
+        except (OSError, ValueError, LookupError, RecursionError):
+            return {"syntaxValid": False}
 
     def _finish_scan(self, response: Optional[dict]) -> None:
         # CM4': the response frame is written *before* the flag is cleared, both

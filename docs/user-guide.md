@@ -2,7 +2,7 @@
 
 ## Install on Windows
 
-1. Install [the local 0.8.4 VSIX](../INSTALL.md#verify-the-release) (`code-sentinel-0.8.4-acceptance.vsix`) with **Extensions → Install from VSIX** in VS Code 1.146 or later.
+1. Install [the local 0.8.5 VSIX](../INSTALL.md#verify-the-release) (`code-sentinel-0.8.5.vsix`) with **Extensions → Install from VSIX** in VS Code 1.146 or later.
 2. Open a trusted local folder and the CODE SENTINEL shield. In **Overview → Readiness**, select **Install missing tools** if setup is needed.
 3. When verification finishes, select **Scan project**. The extension uses the managed engine automatically.
 
@@ -10,7 +10,7 @@ Managed setup runs in a local Windows x64 extension host with 64-bit CPython 3.1
 
 Setup installs the bundled engine with Bandit and pip-audit 2.10.1 in a new per-user environment. It downloads pinned Opengrep and Gitleaks archives from their official GitHub releases unless an approved offline wheelhouse is configured. **Tools and AI status** lists readiness for each check. **Recheck tools** refreshes those states. Set up or repair individual missing or failed components from their rows. Repairing the engine, Bandit, or pip-audit verifies a replacement Python runtime before activating it. A failed scanner install leaves successful components usable. Managed tools are discovered in other workspaces and after restart.
 
-**Migrating from an earlier build** — Check the engine version in **Tools and AI status**. A compatible 0.7.1 engine can run core scans. Choose **Update tools** for AI patch validation. A compatible earlier 0.8.x engine keeps its original coverage. Choose **Update engine to 0.8.4** on the engine row for the matching companion. A valid explicit interpreter outside the open projects retains priority. If an old interpreter is missing or inside a workspace, select **Use automatic discovery** once. This remembers the choice and preserves the configured value. Recheck tools after changing paths.
+**Migrating from an earlier build** — Check the engine version in **Tools and AI status**. A compatible 0.7.1 engine can run core scans. Choose **Update tools** for AI patch validation. A compatible earlier 0.8.x engine keeps its original coverage. Choose **Update engine to 0.8.5** on the engine row for the matching companion. A valid explicit interpreter outside the open projects retains priority. If an old interpreter is missing or inside a workspace, select **Use automatic discovery** once. This remembers the choice and preserves the configured value. Recheck tools after changing paths.
 
 Advisory lookups have their own opt-in setting. Installing pip-audit leaves that setting off. Explicit scanner paths from the process environment take precedence over managed copies and trusted system discovery. A broken explicit path is reported so it can be corrected.
 
@@ -122,6 +122,7 @@ performs no installation or lookup and requires unchanged manifest files.
 - Select **Generate fix** on a current finding. Names such as `password` and `token` can appear in approved context. Confidential values are masked where recognized. A fix may remove a literal without reproducing it. Rotate any exposed value independently. Review cross-file and dependency suggestions manually.
 - Use **Edit fix**, **Copy code** or **Regenerate** as needed. An incomplete response may still supply editable text. Manual text cannot write a file. Read the reason and check imports, return values and behavior before copying code.
 - Choose **Preview changes** and **Simulate fix**. **Review changes** reopens a reviewed diff. Editing invalidates the review. An unresolved or relocated target or a new warning blocks the simulated edit. For B603, check the executable and allowed arguments even when the shell is disabled.
+- If the proposed Python fails validation, inspect the line number next to Apply. When the saved file also fails, correct it and rescan or edit the proposal to address both errors. A shell wrapper saved with a Python extension must be separated from the Python source.
 - **Apply changes** asks for confirmation. A skipped or incomplete comparison requires explicit acknowledgment and valid syntax. It cannot establish resolution. After applying, check the saved-file rescan. A passing simulation alone changes no source. Use **Undo Last Applied Fix** with the unchanged file open in the same session. Refresh project evidence with **Scan project**.
 - Apply and undo use a guarded file replacement that bypasses editor save
   participants such as format-on-save. Keep the source buffer clean and wait
@@ -253,3 +254,6 @@ opt-in. For the webview regression, set `SENTINEL_CHROME` if Chromium is
 installed outside the default Windows Chrome path. Benchmark commands and
 denominators are in the
 [evaluation record](evaluation.md).
+
+
+[Installed 0.8.5 results and external-service limits](evidence/0.8.5-installed.md)
