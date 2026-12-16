@@ -1,14 +1,14 @@
-# CODE SENTINEL user guide
+# Code Sentinel user guide
 
 ## Install on Windows
 
-1. Install [the local 0.8.5 VSIX](../INSTALL.md#verify-the-release) (`code-sentinel-0.8.5.vsix`) with **Extensions → Install from VSIX** in VS Code 1.146 or later.
-2. Open a trusted local folder and the CODE SENTINEL shield. In **Overview → Readiness**, select **Install missing tools** if setup is needed.
-3. When verification finishes, select **Scan project**. The extension uses the managed engine automatically.
+[Build the extension and engine](../INSTALL.md#build-from-source) for a local Windows x64 installation. Open a trusted folder, select **Code Sentinel: Choose Engine Interpreter** and choose the external Python executable that contains the installed wheel. In the shield view, check **Tools and AI status**. Start with the [sample workspace](../demo/classroom/README.md) or scan a saved Python file.
 
-Managed setup runs in a local Windows x64 extension host with 64-bit CPython 3.14. If setup reports that Python is missing, use **Get Python**, complete the Python installation, and retry from **Readiness**.
+### Managed installation
 
-Setup installs the bundled engine with Bandit and pip-audit 2.10.1 in a new per-user environment. It downloads pinned Opengrep and Gitleaks archives from their official GitHub releases unless an approved offline wheelhouse is configured. **Tools and AI status** lists readiness for each check. **Recheck tools** refreshes those states. Set up or repair individual missing or failed components from their rows. Repairing the engine, Bandit, or pip-audit verifies a replacement Python runtime before activating it. A failed scanner install leaves successful components usable. Managed tools are discovered in other workspaces and after restart.
+As an alternative to the explicit source environment, **Install missing tools** can install a managed engine. Managed setup requires 64-bit CPython 3.14. If setup reports that Python is missing, use **Get Python**, complete the installation and retry.
+
+Managed setup installs the bundled engine with Bandit and pip-audit 2.10.1 in a new per-user environment. It downloads pinned Opengrep and Gitleaks archives from their official GitHub releases unless an approved offline wheelhouse is configured. **Tools and AI status** lists readiness for each check. **Recheck tools** refreshes those states. Set up or repair individual missing or failed components from their rows. Repairing the engine, Bandit, or pip-audit verifies a replacement Python runtime before activating it. A failed scanner install leaves successful components usable. Managed tools are discovered in other workspaces and after restart.
 
 **Migrating from an earlier build** — Check the engine version in **Tools and AI status**. A compatible 0.7.1 engine can run core scans. Choose **Update tools** for AI patch validation. A compatible earlier 0.8.x engine keeps its original coverage. Choose **Update engine to 0.8.5** on the engine row for the matching companion. A valid explicit interpreter outside the open projects retains priority. If an old interpreter is missing or inside a workspace, select **Use automatic discovery** once. This remembers the choice and preserves the configured value. Recheck tools after changing paths.
 
@@ -16,13 +16,30 @@ Advisory lookups have their own opt-in setting. Installing pip-audit leaves that
 
 Repairing the engine builds and verifies a fresh isolated environment before activating it. A failed setup leaves the previous working engine available. **Use automatic discovery** lets the extension ignore a custom setting without erasing it. An advanced user can still choose a custom interpreter. To retry a startup failure, use **Overview → Tools and AI status → Recheck tools**. Interpreter options and detailed checks are under **Tool settings and diagnostics**. Setup controls become available after Workspace Trust is granted.
 
-See the [two Medium installation limits](../INSTALL.md#two-medium-installation-limits). Use one setup window and independently verified wheels when repeatability matters.
+[Troubleshoot startup and incomplete setup](installation.md). Use one setup window and independently verified wheels when repeatability matters.
 
-### Build from source
+### Offline setup
 
 An offline managed setup accepts a trusted `SENTINEL_ENGINE_WHEELHOUSE` directory outside the workspace. Populate it with Windows x64 CPython 3.14 wheels for the bundled engine's `[audit]` extra and the exact release ZIPs listed in [dependencies](dependencies.md). For example, run `python -m pip download --only-binary=:all: --dest <wheelhouse> "<engine-wheel>[audit]"` from the supported development runtime. A core-only wheelhouse can set up the engine and report the two native tools as missing.
 
-For a development checkout follow [Build from source](../INSTALL.md#build-from-source).
+## Settings
+
+Open **Code Sentinel: Open Settings** or search VS Code Settings for `codeSentinel`. These names and defaults come from the [manifest](../extension/package.json).
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `codeSentinel.pythonPath` | Empty | Select an external interpreter with the installed engine, or use discovery. |
+| `codeSentinel.scanOnSave` | `false` | Scan a saved Python file while idle in a trusted workspace. |
+| `codeSentinel.policy.severityThreshold` | `off` | Show a workspace summary for `low`, `medium` or `high` and above. |
+| `codeSentinel.dependencyAudit` | `false` | Allow exact package pins to be checked against PyPI. |
+| `codeSentinel.ai.mode` | `off` | Choose `auto` for Ollama discovery, `local` for a configured server or `cloud` for approved HTTPS requests. |
+| `codeSentinel.ai.localProvider` and `localEndpoint` | `ollama` at `http://127.0.0.1:11434` | Local also accepts `openai` for a loopback OpenAI-compatible API. Set `localModel` to an exact model name in Local mode. |
+| `codeSentinel.ai.cloudEndpoint` and `cloudModel` | Empty | Configure an HTTPS API base and exact model ID. Store keys through **Manage AI API Key**. |
+| `codeSentinel.ai.sourceContext` and `fixCodeContext` | Both `false` | Separately permit masked source, then richer context for fixes. |
+| `codeSentinel.ai.ollamaAutoStart` | `false` | Permit starting a trusted local runtime when requested. |
+| `codeSentinel.ai.timeoutSeconds` | `90` | Set the inference timeout from 5 to 120 seconds. |
+
+Read [security and privacy](../SECURITY.md) before enabling external requests.
 
 ## Scanner setup
 
@@ -41,7 +58,7 @@ Select **Standard Scan** on Overview for ordinary use. Choose **Scan project**, 
 
 - **Standard Scan** runs conventional tools and semantic analysis. New working-tree inputs include environment variants, extensionless files and the workspace root Git config. Binary, oversized and linked files are outside scope.
 - **AI Security Scan (experimental)** independently reviews eligible Python with the configured provider. Enable **Include masked Python context**. Review each cited operation. The tested local models missed vulnerabilities and flagged secure code.
-- **Deep Hybrid Scan** shows conventional results during inference, adds independent AI observations and attaches a separate **AI evidence review** to selected scanner findings. Use **Detection source** to filter observations. A review is a model assessment. [0.8.4 measurements](evidence/0.8.4-closure.md) · [Published 0.8.2 comparison](evidence/unseen-code-0.8.2.md)
+- **Deep Hybrid Scan** shows conventional results during inference, adds independent AI observations and attaches a separate **AI evidence review** to selected scanner findings. Use **Detection source** to filter observations. A review is a model assessment. [0.8.4 measurements](evidence/0.8.4-closure.md) · [Historical 0.8.2 comparison](evidence/unseen-code-0.8.2.md)
 
 ## Run and review a scan
 
@@ -63,7 +80,6 @@ Select **Standard Scan** on Overview for ordinary use. Choose **Scan project**, 
    saved finding file directly or through other files, and supported function
    call sites that use those imports. The check follows up to three import hops
    across up to 48 Python files and omits runtime behavior and dynamic imports.
-   The 0.8.2 engine supports this operation.
 4. Re-scan findings marked **Needs re-scan** after editing affected files.
    The finding may still apply. Reports retain it with its freshness status.
 5. Use **History** for comparisons between recorded project scans.
@@ -242,10 +258,10 @@ by default. **Privacy and source context** has separate switches for masked
 Python and richer fix context. Names and query structure can be sensitive.
 Cloud requests still require individual approval. [Local model measurements](evaluation.md)
 
-## Demonstration and checks
+## Practice and verification
 
-Use a fresh [classroom copy](../demo/classroom/README.md) and see the
-[0.8.2 installed acceptance](evidence/capability-0.8.2.md) and [source map](source-map.md).
+Use a fresh [sample workspace](../demo/classroom/README.md) and see the
+[source verification](evidence/source-verification.md) and [source map](source-map.md).
 Use the [reproduction commands](evaluation.md#reproduction) for the engine, extension, webview and host suites.
 
 Set the native scanner environment variables before running tests that

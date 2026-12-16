@@ -101,11 +101,10 @@ process cancellation, scanner normalization and framed RPC have different
 invariants. They remain in their existing modules. No second AI or undo
 implementation was added.
 
-## Source map for the defense
+## Source map
 
 Paths below start in `extension/src` for TypeScript and
-`engine/src/sentinel_engine` for Python. Existing student responsibilities and
-individual handovers are unchanged.
+`engine/src/sentinel_engine` for Python.
 
 | Follow this operation | Entry points and algorithms | Tests to open |
 |---|---|---|

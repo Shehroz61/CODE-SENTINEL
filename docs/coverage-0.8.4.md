@@ -4,7 +4,7 @@ Use Standard Scan for unfamiliar Python projects. Tool coverage describes the ch
 
 | Check | Evidence and scope |
 | --- | --- |
-| Bandit, Opengrep and Gitleaks | The applicable conventional tools ran in the installed classroom workflow. Coverage and attribution remain distinct. The [32-rule Opengrep inventory](opengrep-0.8.2.md) and [Bandit plugin inventory](bandit-0.8.2.md) remain the published rule references. |
+| Bandit, Opengrep and Gitleaks | The applicable conventional tools ran in the installed sample workflow. Coverage and attribution remain distinct. The [32-rule Opengrep inventory](opengrep-0.8.2.md) and [Bandit plugin inventory](bandit-0.8.2.md) remain the published rule references. |
 | Semantic source-to-sink analysis | Supported response-attribute expressions, indirect deserialization and `pathlib.Path` operations were checked with frozen positive and negative controls. Unsupported control flow, dynamic dispatch and framework-dependent guards can still prevent inference. |
 | Experimental independent AI | Numbered masked Python, bounded local or approved cloud requests, verified source references and explicit partial coverage. Tested local model findings require human review. |
 | Deep Hybrid | The two-file installed test retained three conventional rows. Two independently discovered observations attached as related AI evidence. A separate guided pass returned three valid unsafe-operation assessments. This test checked workflow and attribution and used no recall comparison. |

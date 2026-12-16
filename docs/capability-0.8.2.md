@@ -1,10 +1,6 @@
-# CODE SENTINEL 0.8.2 capability guide
+# Code Sentinel 0.8.2 capability guide
 
-Use the academic release with desktop VS Code 1.146 or later and the 0.8.2 companion engine on Windows x64 with 64-bit CPython 3.14. Keep the verified 0.8.1 classroom VSIX available for the demonstration.
-
-## Installation
-
-Use the released VSIX and SHA-256 manifest. The [installation guide](../INSTALL.md) gives the isolated profile command, Windows requirements and offline setup steps.
+This historical snapshot describes version 0.8.2 on Windows x64. See the [current source installation](../INSTALL.md) and [0.8.5 coverage](coverage-0.8.5.md) for the present workflow.
 
 ## Scan modes
 

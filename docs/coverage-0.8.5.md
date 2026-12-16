@@ -4,7 +4,7 @@ Start with **Standard Scan**. Keep each tool’s completion status visible. A qu
 
 | Area | Installed observation | Boundary |
 |---|---|---|
-| Conventional scanning | The eight-file classroom run returned ten records. Bandit, Opengrep and Gitleaks each completed eight files. | Related scanner filters overlap. The rule inventories remain unchanged. |
+| Conventional scanning | The eight-file sample run returned ten records. Bandit, Opengrep and Gitleaks each completed eight files. | Related scanner filters overlap. The rule inventories remain unchanged. |
 | Semantic analysis | Seven files complete and one partial. | Dynamic dispatch, guards and unsupported expressions can hide flows. |
 | Independent AI | One deserialization observation in each scope on the same YAML input. | Experimental. Small samples and partial responses limit interpretation. |
 | Deep Hybrid | Reviewed two conventional observations per scope on this input. | No additional detection here. On the earlier matched holdout Hybrid added four false positives and no labeled detections. |

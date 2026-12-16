@@ -1,4 +1,4 @@
-# Classroom VSIX acceptance
+# 0.8.1 maintenance build acceptance
 
 14 December 2026 · Windows · VS Code 1.150.0 · local build from the AI remediation correction at `3548299`
 
@@ -52,7 +52,7 @@ On the final build, B324 Explain hit the local generation limit and the request 
 
 The installed controller found all 13 records. A separate Chromium check replayed the observed rules, lines, severities and built-in fix availability against the installed JS and CSS at all four widths. For each record the first action opened guidance with AI off, then sent the selected ID exactly once with local AI enabled. The tested lines were 4, 5, 10, 11, 29, 34, 39, 43, 47, 51, 55, 64 and 72. These were routing checks, not 13 new model calls. None of these sample observations offered a one-click deterministic edit.
 
-## Classroom walkthrough
+## Sample workspace results
 
 The driver reopened the same installed VSIX and isolated profile in a new copy of the classroom folder. It used VS Code commands and the registered view handler. The driver selected confirmation choices programmatically. The browser-based webview checks ran separately.
 
@@ -65,13 +65,13 @@ The driver reopened the same installed VSIX and isolated profile in a new copy o
 - The cross-file response suggested parameter binding in catalog.py. It omitted the existing return statement and indentation. The editable text stayed manual. The project summary reported nine findings including five High, matching the exported counts of five High, three Medium and one Low.
 - Cancelling a local request cleared the busy state. A five-second timeout displayed the built-in fallback and cleared the busy state. The final byte comparison matched all nine classroom files.
 
-## Boundaries for the demonstration
+## Scope of verification
 
-Use a disposable copy of `demo/classroom`. Scan the project, open the cross-file SQL trace, then preview and simulate the built-in TLS or YAML change. Approve the reviewed change, wait for its rescan and undo it. For local AI, check the connection and enable the source permissions you intend to use. Use lookup.py to show binding and review the exact diff. Scanner findings and the saved-file result are authoritative for this demonstration. The model's prose can include unsupported claims.
+The tests used a disposable copy of `demo/classroom`. The recorded scanner results and saved-file comparisons support the observations below. Model explanations can include unsupported claims. See the [current sample workflow](../../demo/classroom/README.md).
 
 The [prior evidence](ai-remediation-context.md#remaining-limits-and-what-each-protects) describes the provider, source, edit size, file ownership and undo controls. This build accepts longer notes within the overall response budget and explicit deletions as part of a replacement. It keeps the following boundaries.
 
 - AI defaults to off. Provider trust, source permissions, masked values and per-request cloud consent protect source and credentials. A short context and output budget limit work on local hardware. A timeout, malformed response or blocked edit cannot authorize a write. Recoverable suggestions are shown for editing or copying.
 - Only a current, bounded edit to one regular workspace Python file can be verified and reversed by this workflow. Linked projects and dependency updates require manual review. Unchanged code, pure deletions, suppression comments, unsafe placeholder use and the known invalid scrypt bytes method cannot establish a useful repair.
 - Approval is tied to the exact reviewed diff. Editing invalidates it. Python syntax, source identity and saved bytes are checked. A remaining or moved target or new warning blocks application after simulation. B603 still requires checking executable choice and arguments even with the shell disabled. Skipped or incomplete comparisons require separate informed approval and cannot establish resolution. Undo requires the unchanged saved result and the current in-memory recovery record.
-- The sample's semantic coverage was partial because of unresolved branching, control flow and expressions. The classroom report also disclosed partial coverage. A successful target rescan does not establish whole-project security or runtime equivalence.
+- The sample's semantic coverage was partial because of unresolved branching, control flow and expressions. The sample report also disclosed partial coverage. A successful target rescan does not establish whole-project security or runtime equivalence.

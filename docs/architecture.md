@@ -14,7 +14,7 @@ The extension owns the companion process. It checks protocol and feature capabil
 
 ## From editor to finding
 
-The view posts a command and the host selects the trusted workspace. Before active-file or project scans, the user can save modified inputs or cancel. Results retain scanner coverage and can become stale after edits. During a project scan, the engine normalizes locations, follows supported Python flows and records local history. The extension groups related observations and computes a priority score from severity, confidence, trace and corroboration. See the [source map](source-map.md).
+The view posts a command and the host selects the trusted workspace. Before active-file or project scans, the user can save modified inputs or cancel. Results retain scanner coverage and can become stale after edits. During a project scan, the engine normalizes locations, follows supported Python flows and records local history. The extension groups unambiguous observations for the same location and weakness. The [priority function](../extension/src/findingModel.ts#L145) weights severity rank by 20 and confidence rank by 6, adds 10 for a trace and 5 for related evidence. The score orders review. It does not estimate exploit probability. See the [source map](source-map.md).
 
 ## Scan paths
 
@@ -34,7 +34,7 @@ The semantic status reports bounded analysis, and the [unseen-code test](evidenc
 
 ## Data and remediation boundaries
 
-Core analysis is local. The dependency service receives only validated package names and exact versions after opt-in. Optional model requests use bounded, redacted context as applicable, with cloud authorization per request and credentials stored in VS Code SecretStorage.
+See [security and privacy](../SECURITY.md) for local storage and network controls. Core analysis is local. The dependency service receives only validated package names and exact versions after opt-in. Optional model requests use bounded, redacted context as applicable, with cloud authorization per request and credentials stored in VS Code SecretStorage.
 
 Simulation compares supported checks on isolated copies. A supported edit still goes through diff preview, approval, and source checks. Recovery depends on a matching saved file and the retained snapshot. Receipt verification checks integrity and supplies no proof of authenticity.
 

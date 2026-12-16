@@ -2,7 +2,7 @@
 
 The project uses private release metadata with no public project license grant. See the [extension notice](../extension/NOTICE.md).
 
-The 0.8.2 VSIX and the 0.8.1 packages carry the first-party engine wheel and installer. Runtime
+The 0.8.5 VSIX and earlier builds since 0.7.1 carry the first-party engine wheel and installer. Runtime
 dependencies are obtained during approved setup. The [wheel notice inventory](evidence/runtime-wheel-notices.json)
 describes the historical offline build. Preserve upstream license and copyright notices
 on any separately distributed components.
@@ -21,9 +21,9 @@ The npm lockfile records development tools, including the MIT-licensed declarati
 | [Ollama 0.40.21](https://github.com/ollama/ollama/blob/v0.40.21/LICENSE) and model files | Ollama carries its upstream license. Model weights have their own terms. | Optional local runtime and separate models |
 | Node toolchain | Direct and transitive metadata in `extension/package-lock.json`, with license texts in upstream packages | Developer tooling. No npm runtime dependencies declared. |
 
-The VSIX and project wheel contain first-party modules and assets.
+The VSIX contains the extension, the project wheel and installation helpers.
 The scanner binaries, Python packages, npm tools and model weights are
-installed separately. The 0.8.2 wheel bundles seven project-authored Opengrep rules and 25 MIT-licensed GitLab Python rules from the pinned Qodana collection. The wheel carries the full upstream license. [Rule inventory and attribution](opengrep-0.8.2.md) · [Packaged notice](../extension/NOTICE.md)
+installed separately. The 0.8.5 wheel bundles seven project-authored Opengrep rules and 25 MIT-licensed GitLab Python rules from the pinned Qodana collection. The wheel carries the full upstream license. [Rule inventory and attribution](opengrep-0.8.2.md) · [Packaged notice](../extension/NOTICE.md)
 
 Keep original license and copyright notices when redistributing
 third-party copies, and include applicable NOTICE files. Before bundling

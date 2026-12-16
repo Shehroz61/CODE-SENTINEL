@@ -1,4 +1,4 @@
-# Classroom source map
+# Code Sentinel source map
 
 The [0.8.5 tag](https://github.com/Shehroz61/CODE-SENTINEL/tree/v0.8.5) identifies the tested source. The [event index](evidence/0.8.5-events.csv) connects 252 interaction sites to their source locations. The [action matrix](evidence/0.8.5-installed-actions.csv) identifies the observed behavior and supporting traces. Trace paths are relative to the installed acceptance ZIP or the repository root.
 
@@ -31,7 +31,7 @@ Line numbers refer to the tagged source. Start with the project scan, follow the
 - [Python package](../engine/pyproject.toml) pins dependencies. [Engine installation](../scripts/install-engine.ps1) and [scanner setup](../scripts/scanner-setup.py) prepare the managed tools.
 - [Demo instructions](../demo/classroom/README.md) use the [temporary copy script](../demo/new-classroom.ps1). The files are static inputs.
 - [Mutation Lab](../benchmark/mutation/README.md) explains ground truth. [Evaluation](evaluation.md) explains denominators and includes reproduction commands.
-- Compare [original 0.8.1 evidence and screenshots](evidence/final-0.8.1.md), [contextual remediation](evidence/ai-remediation-context.md) and [classroom verification](evidence/classroom-final.md), [0.8.2 build](evidence/capability-0.8.2.md) and [unseen-code evaluation](evidence/unseen-code-0.8.2.md). The [academic summary](academic-changes-0.8.2.md) connects the changes to the handovers.
+- Compare [original 0.8.1 evidence and screenshots](evidence/final-0.8.1.md), [contextual remediation](evidence/ai-remediation-context.md) and [maintenance verification](evidence/classroom-final.md), [0.8.2 build](evidence/capability-0.8.2.md) and [unseen-code evaluation](evidence/unseen-code-0.8.2.md).
 
 
 ## 0.8.4 release closure
